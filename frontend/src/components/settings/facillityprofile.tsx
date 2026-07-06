@@ -1,0 +1,263 @@
+'use client'
+import { useForm } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { z } from "zod"
+import { Button, Form, Spinner, Card } from "react-bootstrap"
+import { useRef, useState, useEffect } from "react"
+import { toast } from "sonner"
+import { customFetch, customPostMultipart } from "@/lib/api"
+
+const formSchema = z.object({
+  facilityName: z.string().min(2, "Name must be at least 2 characters"),
+  address: z.string().min(5, "Enter a valid address"),
+  phone: z.string().min(10, "Enter a valid phone number"),
+  email: z.string().email("Invalid email address").or(z.literal('')).optional(),
+  website: z.string().url("Invalid website URL").or(z.literal('')).optional(),
+  image: z.instanceof(File).optional()
+})
+
+export default function FacillityProfile() {
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const [preview, setPreview] = useState<string | null>(null)
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      facilityName: "",
+      address: "",
+      phone: "",
+      email: "",
+      website: "",
+      image: undefined
+    },
+  })
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file) {
+      form.setValue('image', file)
+      const reader = new FileReader()
+      reader.onloadend = () => {
+        setPreview(reader.result as string)
+      }
+      reader.readAsDataURL(file)
+    }
+  }
+
+  useEffect(() => {
+    async function loadFacility() {
+      try {
+        const response = await customFetch<{
+          data: Array<{
+            ID: number
+            FacilityName: string
+            Address: string
+            Phone: string
+            Email: string
+            Website: string
+            Image: string
+          }>
+          meta: {
+            page: number
+            pageSize: number
+            total: number
+          }
+        }>({
+          path: '/facilities',
+        })
+
+        if (response.data && response.data.length > 0) {
+          const facility = response.data[0]
+          form.reset({
+            facilityName: facility.FacilityName,
+            address: facility.Address,
+            phone: facility.Phone,
+            email: facility.Email,
+            website: facility.Website,
+            image: undefined
+          })
+
+          if (facility.Image) {
+            setPreview(`${process.env.NEXT_PUBLIC_API_URL}/facilities/images/${facility.Image}`)
+          }
+        }
+      } catch {
+        toast.error('Failed to load facility data')
+      }
+    }
+
+    loadFacility()
+  }, [])
+
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    try {
+      const formData = new FormData();
+      formData.append('facilityName', values.facilityName);
+      formData.append('address', values.address);
+      formData.append('phone', values.phone);
+      if (values.email) formData.append('email', values.email);
+      if (values.website) formData.append('website', values.website);
+      if (values.image) formData.append('image', values.image);
+
+      const response = await customPostMultipart<{ status: string, data: any[] }>({
+        path: '/facilities',
+        body: formData,
+        headers: {
+          'Accept': 'application/json',
+        },
+      });
+
+      if (response?.status && response.status == "success") {
+        toast.success('Facility profile updated successfully');
+        if (response.data && response.data.length > 0) {
+          const facility = response.data[0];
+          form.reset({
+            facilityName: facility.FacilityName,
+            address: facility.Address,
+            phone: facility.Phone,
+            email: facility.Email || '',
+            website: facility.Website || '',
+            image: undefined
+          });
+
+          if (facility.Image) {
+            setPreview(`${process.env.NEXT_PUBLIC_API_URL}/facilities/images/${facility.Image}`);
+          }
+        }
+      } else {
+        toast.error('Failed to update facility profile');
+      }
+      setPreview(null);
+    } catch {
+      toast.error('Failed to update facility profile');
+    }
+  }
+
+  return (
+    <Card className="">
+      <Card.Header>
+        <Card.Title>Facility Profile</Card.Title>
+        <div className="text-muted small">Update your facility information</div>
+      </Card.Header>
+      <Card.Body className="p-4">
+        <Form onSubmit={form.handleSubmit(onSubmit)}>
+          <div className="row g-3">
+            <div className="col-12">
+              <Form.Group>
+                <Form.Label>Facility Name</Form.Label>
+                <Form.Control
+                  {...form.register("facilityName")}
+                  placeholder="Medical Center"
+                  isInvalid={!!form.formState.errors.facilityName}
+                />
+                <Form.Control.Feedback type="invalid">
+                  {form.formState.errors.facilityName?.message as string}
+                </Form.Control.Feedback>
+              </Form.Group>
+            </div>
+            <div className="col-12">
+              <Form.Group>
+                <Form.Label>Address</Form.Label>
+                <Form.Control
+                  {...form.register("address")}
+                  placeholder="123 Main Street"
+                  isInvalid={!!form.formState.errors.address}
+                />
+                <Form.Control.Feedback type="invalid">
+                  {form.formState.errors.address?.message as string}
+                </Form.Control.Feedback>
+              </Form.Group>
+            </div>
+
+            <div className="col-md-6">
+              <Form.Group>
+                <Form.Label>Phone</Form.Label>
+                <Form.Control
+                  {...form.register("phone")}
+                  placeholder="(555) 123-4567"
+                  isInvalid={!!form.formState.errors.phone}
+                />
+                <Form.Control.Feedback type="invalid">
+                  {form.formState.errors.phone?.message as string}
+                </Form.Control.Feedback>
+              </Form.Group>
+            </div>          <div className="col-md-6">
+              <Form.Group>
+                <Form.Label>Email (Optional)</Form.Label>
+                <Form.Control
+                  {...form.register("email")}
+                  type="email"
+                  placeholder="contact@example.com"
+                  isInvalid={!!form.formState.errors.email}
+                />
+                <Form.Control.Feedback type="invalid">
+                  {form.formState.errors.email?.message as string}
+                </Form.Control.Feedback>
+              </Form.Group>
+            </div>
+
+            <div className="col-12">
+              <Form.Group>
+                <Form.Label>Website (Optional)</Form.Label>
+                <Form.Control
+                  {...form.register("website")}
+                  placeholder="https://example.com"
+                  isInvalid={!!form.formState.errors.website}
+                />
+                <Form.Control.Feedback type="invalid">
+                  {form.formState.errors.website?.message as string}
+                </Form.Control.Feedback>
+              </Form.Group>
+            </div>
+
+            <div className="col-12">
+              <Form.Group>
+                <Form.Label>Facility Image</Form.Label>
+                <div className="d-flex flex-column gap-3">
+                  <div className="d-flex align-items-center gap-3">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      ref={fileInputRef}
+                      onChange={handleImageChange}
+                      className="d-none"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline-secondary"
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      Upload Image
+                    </Button>
+                    {form.watch("image")?.name && (
+                      <span className="small text-muted">{form.watch("image")?.name}</span>
+                    )}
+                  </div>
+                  {preview && (
+                    <div>
+                      <img
+                        src={preview}
+                        alt="Preview"
+                        className="img-thumbnail"
+                        style={{ width: '128px', height: '128px', objectFit: 'cover' }}
+                      />
+                    </div>
+                  )}
+                </div>
+              </Form.Group>
+            </div>
+          </div>
+
+          <div className="mt-4">
+            <Button
+              type="submit"
+              disabled={form.formState.isSubmitting}
+            >
+              {form.formState.isSubmitting && <Spinner animation="border" size="sm" className="me-2" />}
+              Save Changes
+            </Button>
+          </div>
+        </Form>
+      </Card.Body>
+    </Card>
+  )
+}

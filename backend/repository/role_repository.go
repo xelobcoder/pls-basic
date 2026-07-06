@@ -1,0 +1,76 @@
+package repository
+
+import (
+	"gorm.io/gorm"
+	"primebasic/models"
+)
+
+type RoleRepository struct {
+	db *gorm.DB
+}
+
+func NewRoleRepository(db *gorm.DB) *RoleRepository {
+	return &RoleRepository{db: db}
+}
+
+func (r *RoleRepository) FindByUsername(username string) (*models.Role, error) {
+	var role models.Role
+	err := r.db.Where("username = ?", username).First(&role).Error
+	return &role, err
+}
+
+func (r *RoleRepository) FindByID(id uint) (*models.Role, error) {
+	var role models.Role
+	err := r.db.First(&role, id).Error
+	return &role, err
+}
+
+func (r *RoleRepository) Create(role *models.Role) error {
+	return r.db.Create(role).Error
+}
+
+func (r *RoleRepository) GetByID(id uint) (*models.Role, error) {
+	var role models.Role
+	err := r.db.First(&role, id).Error
+	return &role, err
+}
+
+func (r *RoleRepository) GetByUsername(username string) (*models.Role, error) {
+	var role models.Role
+	err := r.db.Where("username = ?", username).First(&role).Error
+	return &role, err
+}
+
+func (r *RoleRepository) Update(role *models.Role) error {
+	return r.db.Save(role).Error
+}
+
+func (r *RoleRepository) DeactivateUser(employeeID uint) error {
+    return r.db.Model(&models.Role{}).
+        Where("employeeid = ?", employeeID).
+        Update("action_status", models.Deactivated).Error
+}
+
+func (r *RoleRepository) ActivateUser(employeeID uint) error {
+    return r.db.Model(&models.Role{}).
+        Where("employeeid = ?", employeeID).
+        Update("action_status", models.Activated).Error
+}
+
+func (r *RoleRepository) GetActiveUsers() ([]models.Role, error) {
+    var roles []models.Role
+    err := r.db.Where("action_status = ?", models.Activated).Find(&roles).Error
+    return roles, err
+}
+
+func (r *RoleRepository) GetUserByID(employeeID uint) (*models.Role, error) {
+    var role models.Role
+    err := r.db.Where("employeeid = ? AND action_status = ?", employeeID, models.Activated).First(&role).Error
+    return &role, err
+}
+
+func (r *RoleRepository) List() ([]models.Role, error) {
+	var roles []models.Role
+	err := r.db.Find(&roles).Error
+	return roles, err
+}

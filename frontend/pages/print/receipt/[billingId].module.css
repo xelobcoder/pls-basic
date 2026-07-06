@@ -1,0 +1,216 @@
+.page {
+  min-height: 100vh;
+  background: #eef2f6;
+  padding: 24px;
+  color: #111827;
+}
+
+.toolbar {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.modeButton {
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #0f172a;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-size: 13px;
+}
+
+.modeButtonActive {
+  border-color: #0f766e;
+  background: #0f766e;
+  color: #fff;
+}
+
+.printCard {
+  margin: 0 auto;
+  background: #fff;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.12);
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.printCardThermal {
+  width: 80mm;
+  max-width: 100%;
+}
+
+.printCardA4 {
+  width: min(820px, 100%);
+}
+
+.receipt {
+  padding: 18px 16px 22px;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.receiptA4 {
+  font-size: 14px;
+  padding: 28px 32px 36px;
+}
+
+.center {
+  text-align: center;
+}
+
+.facilityName {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
+  text-transform: uppercase;
+}
+
+.receiptA4 .facilityName {
+  font-size: 24px;
+}
+
+.mutedLine {
+  color: #475569;
+  margin-bottom: 2px;
+  word-break: break-word;
+}
+
+.divider {
+  border-top: 1px dashed #94a3b8;
+  margin: 12px 0;
+}
+
+.sectionTitle {
+  font-weight: 700;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  letter-spacing: 0.04em;
+}
+
+.metaGrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.rowLabel {
+  color: #475569;
+  flex: 1;
+}
+
+.rowValue {
+  font-weight: 600;
+  text-align: right;
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: start;
+}
+
+.itemName {
+  font-weight: 600;
+}
+
+.itemMeta {
+  color: #64748b;
+  font-size: 11px;
+  margin-top: 2px;
+}
+
+.receiptA4 .itemMeta {
+  font-size: 12px;
+}
+
+.totals {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.totalStrong {
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.receiptA4 .totalStrong {
+  font-size: 16px;
+}
+
+.statusPaid {
+  color: #166534;
+}
+
+.statusPending {
+  color: #b45309;
+}
+
+.footer {
+  text-align: center;
+  color: #475569;
+  margin-top: 14px;
+}
+
+.errorState,
+.loadingState {
+  width: min(720px, 100%);
+  margin: 80px auto 0;
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.12);
+  padding: 32px;
+  text-align: center;
+}
+
+@media print {
+  @page {
+    margin: 6mm;
+  }
+
+  .page {
+    padding: 0;
+    background: #fff;
+  }
+
+  .toolbar {
+    display: none !important;
+  }
+
+  .printCard,
+  .printCardThermal,
+  .printCardA4 {
+    width: 100%;
+    max-width: 100%;
+    box-shadow: none;
+    border-radius: 0;
+  }
+
+  .thermalPrint {
+    width: 72mm;
+    margin: 0 auto;
+  }
+
+  .receipt,
+  .receiptA4 {
+    padding: 0;
+  }
+}

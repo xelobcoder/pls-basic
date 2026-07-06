@@ -1,0 +1,453 @@
+/* Outer page wrapper */
+.page {
+	font-size: 13px;
+	color: black;
+	background-color: white;
+	width: 210mm;
+	min-height: 297mm;
+	margin: 5px auto;
+	padding: 5mm 5mm;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	font-family: 'Times New Roman', Times, serif;
+}
+
+.toolbar {
+	display: flex;
+	justify-content: flex-end;
+	margin-bottom: 8px;
+}
+
+.testSelectionPanel {
+	/* Empty for now, but we'll add hide in print */
+}
+
+.result {
+	flex: 1 1 auto;
+	display: flex;
+	flex-direction: column;
+}
+
+.panelBlock {
+	break-inside: avoid;
+	page-break-inside: avoid;
+	margin-top: 6px;
+}
+
+.result section:last-child {
+	margin-top: auto;
+}
+
+/* Company header */
+.companyInfo {
+	display: grid;
+	grid-template-columns: 15% 85%;
+	gap: 10px;
+	margin-bottom: 0;
+	padding-bottom: 4px;
+	border-bottom: 2px solid #333;
+}
+
+/* Report title bar — "MEDICAL LABORATORY REPORT" */
+.reportTitleBar {
+	background-color: royalblue;
+	color: white;
+	text-align: center;
+	padding: 5px 0;
+	font-size: 13pt;
+	font-weight: bold;
+	margin: 6px 0;
+	letter-spacing: 1px;
+	text-transform: uppercase;
+	-webkit-print-color-adjust: exact;
+	print-color-adjust: exact;
+}
+
+.logoBox {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+}
+
+.logo {
+	width: 100px;
+	height: 70px;
+	object-fit: cover;
+	border-radius: 4px;
+	display: block;
+}
+
+.logoFallback {
+	width: 100px;
+	height: 70px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border: 1px solid #ccc;
+	font-size: 11px;
+	text-align: center;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	color: #555;
+	border-radius: 4px;
+	padding: 6px;
+}
+
+.companyText {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+}
+
+.companyName {
+	font-size: 28px;
+	font-weight: bold;
+	text-transform: uppercase;
+	letter-spacing: 3px;
+	text-decoration: underline;
+	color: black;
+	line-height: 1.1;
+}
+
+.companyAddress {
+	font-size: 14px;
+	color: #222;
+	line-height: 1.4;
+	margin-top: 2px;
+}
+
+.companyContact {
+	font-size: 14px;
+	color: #222;
+	line-height: 1.4;
+}
+
+/* Patient information section */
+.patientSection {
+	border-bottom: 2px solid #444;
+	padding-bottom: 6px;
+	margin-top: 4px;
+}
+
+.sectionHeader {
+	font-weight: bold;
+	text-align: center;
+	text-transform: uppercase;
+	font-size: 1rem;
+	border-bottom: 2px solid #444;
+	margin-top: 4px;
+	margin-bottom: 4px;
+	padding-bottom: 2px;
+}
+
+.patientGrid {
+	display: grid;
+	grid-template-columns: 1.2fr 1fr;
+	gap: 0 20px;
+	font-size: 1rem;
+	text-transform: uppercase;
+}
+
+.infoPair {
+	display: flex;
+	line-height: 1.6;
+}
+
+.infoLabel {
+	font-weight: 500;
+	flex-shrink: 0;
+}
+
+.infoValue {
+	font-weight: bold;
+	margin-left: 8px;
+	color: #000;
+	word-break: break-word;
+}
+
+/* Per-panel test name banner */
+.testNameBand {
+	background-color: royalblue;
+	color: white;
+	text-align: center;
+	padding: 5px 0;
+	font-size: 13pt;
+	font-weight: bold;
+	margin: 8px 0 0 0;
+	letter-spacing: 1px;
+	text-transform: uppercase;
+	-webkit-print-color-adjust: exact;
+	print-color-adjust: exact;
+}
+
+/* Results table */
+.resultsTable {
+	width: 100%;
+	border-collapse: collapse;
+	table-layout: fixed;
+	font-size: 12px;
+}
+
+.resultsTable thead tr {
+	background-color: orange;
+	color: black;
+	-webkit-print-color-adjust: exact;
+	print-color-adjust: exact;
+}
+
+.resultsTable thead th {
+	padding: 6px 8px;
+	font-weight: bold;
+	font-size: 13px;
+	text-transform: capitalize;
+	border: none;
+}
+
+.resultsTable tbody tr td {
+	padding: 3px 8px;
+	vertical-align: top;
+	word-break: break-word;
+	border: none;
+	border-bottom: 1px solid #ebebeb;
+}
+
+.resultsTable thead {
+	display: table-header-group;
+}
+
+.resultsTable tfoot {
+	display: table-footer-group;
+}
+
+.resultsTable tr {
+	break-inside: avoid;
+	page-break-inside: avoid;
+}
+
+/* Category separator row */
+.categoryRow td {
+	font-weight: 600;
+	font-size: 14px;
+	color: black;
+	text-decoration: underline;
+	padding: 4px 8px;
+	border-top: 1px solid #ddd;
+}
+
+/* Flag colors */
+.flagHigh {
+	color: #b04545;
+	font-weight: 500;
+}
+
+.flagLow {
+	color: #1eb870;
+	font-weight: 500;
+}
+
+.valueHigh {
+	color: #b04545;
+	font-weight: 500;
+}
+
+.valueLow {
+	color: #1eb870;
+	font-weight: 500;
+}
+
+/* Comments */
+.commentsBlock {
+	margin-top: 6px;
+	font-size: 12px;
+	line-height: 1.5;
+}
+
+.commentsLabel {
+	font-weight: bold;
+}
+
+/* Entry scientist rows */
+.entrySection {
+	font-size: 0.75rem;
+	line-height: 1.2;
+	margin-top: 6px;
+	width: 100%;
+}
+
+.entryRow {
+	display: grid;
+	grid-template-columns: 25% 50% 25%;
+	gap: 2px;
+	margin-bottom: 4px;
+	width: 100%;
+}
+
+/* End of report */
+.endOfReport {
+	display: flex;
+	justify-content: center;
+	color: #6b7280;
+	font-size: 13px;
+	margin-top: 12px;
+	margin-bottom: 4px;
+}
+
+/* Developer / version footer */
+.versionFooter {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	font-size: 11px;
+	color: #0d6efd;
+	padding: 6px 0 4px;
+	border-top: 1px solid #e2e8f0;
+	text-align: center;
+	margin-top: 8px;
+}
+
+/* Disclaimer */
+.disclaimer {
+	font-size: 10px;
+	color: #555;
+	border-top: 1px dotted #aaa;
+	padding-top: 4px;
+	margin-top: 4px;
+	line-height: 1.45;
+}
+
+/* Loading / empty state */
+.emptyState {
+	padding: 32px;
+	text-align: center;
+	color: #64748b;
+	font-size: 14px;
+}
+
+@media (max-width: 800px) {
+	.page {
+		width: 100%;
+		padding: 12px;
+		min-height: unset;
+	}
+
+	.companyInfo,
+	.patientGrid {
+		grid-template-columns: 1fr;
+	}
+
+	.entryRow {
+		grid-template-columns: 1fr;
+	}
+}
+
+@media print {
+	@page {
+		size: A4;
+		margin: 0;
+	}
+
+	.page {
+		margin: 0 !important;
+		padding: 5mm 5mm !important;
+		width: 100% !important;
+		min-height: initial !important;
+		box-shadow: none !important;
+		border: none !important;
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+	}
+
+	.toolbar,
+	.test-selection-panel,
+	.testSelectionPanel,
+	.versionFooter {
+		display: none !important;
+	}
+
+	/* Force company header to stay in one row: logo | text */
+	.companyInfo {
+		display: grid !important;
+		grid-template-columns: 15% 85% !important;
+		gap: 10px !important;
+		break-inside: avoid;
+		page-break-inside: avoid;
+	}
+
+	.logoBox {
+		display: flex !important;
+	}
+
+	.companyText {
+		display: flex !important;
+		flex-direction: column !important;
+	}
+
+	/* Force patient info to stay as two columns */
+	.patientGrid {
+		display: grid !important;
+		grid-template-columns: 1.2fr 1fr !important;
+		gap: 0 20px !important;
+	}
+
+	.testNameBand {
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+	}
+
+	.reportTitleBar {
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+		margin: 6px 0 !important;
+	}
+
+	.versionFooter {
+		display: flex !important;
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+	}
+
+	.entryRow {
+		display: grid !important;
+		grid-template-columns: 25% 50% 25% !important;
+		width: 100% !important;
+	}
+
+	.resultsTable thead tr {
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+	}
+
+	.resultsTable thead {
+		display: table-header-group;
+	}
+
+	.resultsTable tfoot {
+		display: table-footer-group;
+	}
+
+	.resultsTable tr {
+		break-inside: avoid;
+		page-break-inside: avoid;
+	}
+
+	.panelBlock {
+		break-inside: avoid-page;
+		page-break-inside: avoid;
+		page-break-before: auto;
+		page-break-after: auto;
+	}
+
+	.panelBlock .testNameBand,
+	.panelBlock .resultsTable,
+	.panelBlock .commentsBlock,
+	.panelBlock .entrySection {
+		break-inside: avoid-page;
+		page-break-inside: avoid;
+	}
+
+	.panelBlock .resultsTable tbody {
+		break-inside: avoid-page;
+		page-break-inside: avoid;
+	}
+}

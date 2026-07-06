@@ -1,0 +1,628 @@
+{
+  "tests": [
+    {
+      "testInformation": {
+        "testname": "Full Blood Count",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "fbc.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Syphilis Screening",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "syphilis.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Urine Routine Examination",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "urineroutine.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Stool Routine Examination",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "stoolroutine.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Semen Analysis",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "semenanalysis.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Culture & Sensitivity - Pus",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "pus_culture.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Culture Sensitivity-Stool",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "stool_culture.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Pap Smear (Cervical & Vaginal Cytology)",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "pap_smear.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Alberts Stain Report",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "alberts_stain.json"
+    },
+    {
+      "testInformation": {
+        "testname": "QUADRUPLE MARKER TEST",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "quadruple_marker.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Culture Sensitivity- Sputum",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "sputum_culture.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Toxoplasma - IgG Antibody",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "toxoplasma.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Toxoplasma - IgM Antibody",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "toxoplasma.json"
+    },
+    {
+      "testInformation": {
+        "testname": "TPHA (Treponema Pallidium Haemagglutination Assay)",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "tpha.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Transferrin",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "transferrin.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Triglyceride",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "triglyceride.json"
+    },
+    {
+      "testInformation": {
+        "testname": "TSH (Thyroid Stimulating Hormone)",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "tsh.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Tuberculin Test (TT) (Montoux Test)",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "tuberculin.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Urine For Ketone Bodies (Acetone)",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "urine_ketone.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Urine For Microalbumin",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "urine_microalbumin.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Urine For Occult Blood",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "urine_occult_blood.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Urine Pregnancy Test",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "urine_pregnancy.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Glucose Tolerance Test (GTT) Extended",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "gtt_extended.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Beta Thalassemia Screening",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "beta_thalassemia.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Hepatitis B Virus (HBV) Qualitative PCR",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "hbv_pcr.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Anti Diuretic Hormone (ADH) / Vasopressin",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "adh.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Gene Expert Plus MTB/RIF",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "genexpert_mtb.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Leptospira Antibody IgG & IgM",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "leptospira_combined.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Leptospira Antibody IgG",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "leptospira_igg.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Serum Pregnancy Test",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "serum_pregnancy.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Vitamin B6",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "vitamin_b6.json"
+    },
+    {
+      "testInformation": {
+        "testname": "VLDL Cholesterol",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "vldl.json"
+    },
+    {
+      "testInformation": {
+        "testname": "24 Hrs. Urine Metanephrine",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "urine_metanephrine.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Adrenal Ganglioneuroma",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "adrenal_ganglioneuroma.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Adrenal Phaeochromocytoma",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "adrenal_pheochromocytoma.json"
+    },
+    {
+      "testInformation": {
+        "testname": "FSH (Follicle Stimulating Hormone)",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "fsh.json"
+    },
+    {
+      "testInformation": {
+        "testname": "LH (Luteinizing Hormone)",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "lh.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Hormonal Profile",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "hormonal_profile.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Glucose Fasting",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "glucose_fasting.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Lipid Profile",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "lipid_profile.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Kidney Function Test",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "kidney_function.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Liver Function Test",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "liver_function.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Random Blood Glucose",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "random_glucose.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Testosterone Total",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "testosterone.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Prolactin",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "prolactin.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Progesterone",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "progesterone.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Estradiol (E2)",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "estradiol.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Anti-Mullerian Hormone",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "amh.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Beta HCG",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "beta_hcg.json"
+    },
+    {
+      "testInformation": {
+        "testname": "G6PD",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "g6pd.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Hepatitis B Surface Antigen (HBsAg)",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "hbsag.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Hepatitis C Antibody (Anti-HCV)",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "hcv.json"
+    },
+    {
+      "testInformation": {
+        "testname": "HIV I & II",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "hiv.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Chlamydia IgA & IgM",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "chlamydia.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Gonorrhea Test",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "gonorrhea.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Vitamin B12",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "vitamin_b12.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Vitamin D (25-OH)",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "vitamin_d.json"
+    },
+    {
+      "testInformation": {
+        "testname": "C-Reactive Protein",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "crp.json"
+    },
+    {
+      "testInformation": {
+        "testname": "DHEA-Sulfate",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "dhea.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Folate",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "folate.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Magnesium",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "magnesium.json"
+    },
+    {
+      "testInformation": {
+        "testname": "ESR (Erythrocyte Sedimentation Rate)",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "esr.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Coagulation Profile (PT/INR/APTT)",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "coagulation_profile.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Reticulocyte Count",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "reticulocyte.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Iron Studies",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "iron_studies.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Calcium",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "calcium.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Phosphorus",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "phosphorus.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Uric Acid",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "uric_acid.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Protein Profile",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "protein_profile.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Pancreatic Enzymes",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "pancreatic_enzymes.json"
+    },
+    {
+      "testInformation": {
+        "testname": "HbA1c",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "hba1c.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Electrolytes",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "electrolytes.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Parathyroid Hormone (PTH)",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "pth.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Tumor Markers Panel",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "tumor_markers.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Autoimmune Markers",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "autoimmune_markers.json"
+    },
+    {
+      "testInformation": {
+        "testname": "ASO Titer",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "aso.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Dengue Serology",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "dengue_serology.json"
+    },
+    {
+      "testInformation": {
+        "testname": "Rubella Serology",
+        "actualPrice": "0",
+        "sellingPrice": "0"
+      },
+      "filename": "rubella_serology.json"
+    }
+  ]
+}
