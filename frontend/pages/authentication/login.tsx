@@ -1,5 +1,5 @@
 import { FormEvent, useState } from 'react';
-import { useRouter } from 'next/router';
+import { useRouter } from 'next/navigation';
 import { Alert, Spinner } from 'react-bootstrap';
 import { useApp } from '@/context/AppContext';
 import { Shield, Mail, Lock, Eye, EyeOff } from 'lucide-react';
@@ -42,36 +42,11 @@ export default function LoginPage() {
                 return; // Don't continue, app won't break
             }
 
-            // Fetch facility data to get lab name (optional)
-            try {
-                const facilityResponse = await fetch('/api/v1/facilities', {
-                    method: 'GET',
-                    credentials: 'include',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                });
 
-                if (facilityResponse.ok) {
-                    const facilities = await facilityResponse.json();
-                    if (Array.isArray(facilities) && facilities.length > 0) {
-                        setCompany(facilities[0].FacilityName);
-                    } else if (facilities && facilities.FacilityName) {
-                        setCompany(facilities.FacilityName);
-                    }
-                }
-            } catch (facilityError) {
-                console.warn('Failed to fetch facility data:', facilityError);
-                // Continue anyway, facility data is optional
-            }
 
             setLoginStatus('success');
             setMessage('Login successful. Redirecting...');
-
-            // Redirect after a short delay
-            setTimeout(() => {
-                router.push('/');
-            }, 1000);
+            window.location.reload()
         } catch (error) {
             console.error('Login error:', error);
             setLoginStatus('error');
