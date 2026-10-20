@@ -19,12 +19,12 @@ func NewPatientRepository(db *gorm.DB) *PatientRepository {
 
 func (r *PatientRepository) Create(patient *models.Client) error {
 	return r.db.Transaction(func(tx *gorm.DB) error {
-	var lastPatient models.Client
-	if err := tx.Order("id desc").First(&lastPatient).Error; err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
-		return err
-	}
-	patient.PatientID = models.GeneratePatientID(lastPatient.ID)
-	return tx.Create(patient).Error
+		var lastPatient models.Client
+		if err := tx.Order("id desc").First(&lastPatient).Error; err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+			return err
+		}
+		patient.PatientID = models.GeneratePatientID(lastPatient.ID)
+		return tx.Create(patient).Error
 	})
 }
 

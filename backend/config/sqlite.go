@@ -55,7 +55,7 @@ func OpenSQLite(path string) (*gorm.DB, error) {
 	connection.SetMaxOpenConns(1)
 	connection.SetMaxIdleConns(1)
 	db, err := gorm.Open(sqlite.Dialector{DriverName: "sqlite", Conn: connection}, &gorm.Config{
-		Logger: logger.Default.LogMode(logger.Silent),
+		Logger:  logger.Default.LogMode(logger.Silent),
 		NowFunc: func() time.Time { return time.Now().UTC() },
 	})
 	if err != nil {
@@ -97,14 +97,23 @@ func CheckIntegrity(db *gorm.DB) error {
 func MigrateSQLite(db *gorm.DB) error {
 	if db.Migrator().HasTable("schema_migrations") {
 		var version int
-		if err := db.Raw("SELECT COALESCE(MAX(version), 0) FROM schema_migrations").Scan(&version).Error; err != nil { return err }
+		if err := db.Raw("SELECT COALESCE(MAX(version), 0) FROM schema_migrations").Scan(&version).Error; err != nil {
+			return err
+		}
 		if version > 0 && version < 2 {
-			var databases []struct { Name string; File string }
-			if err := db.Raw("PRAGMA database_list").Scan(&databases).Error; err != nil { return err }
+			var databases []struct {
+				Name string
+				File string
+			}
+			if err := db.Raw("PRAGMA database_list").Scan(&databases).Error; err != nil {
+				return err
+			}
 			for _, database := range databases {
 				if database.Name == "main" && database.File != "" {
-					destination := filepath.Join(filepath.Dir(database.File), "backups", "before-v2-" + time.Now().UTC().Format("20060102T150405.000000000") + ".sqlite")
-					if err := BackupSQLite(db, destination); err != nil { return fmt.Errorf("schema upgrade aborted: %w", err) }
+					destination := filepath.Join(filepath.Dir(database.File), "backups", "before-v2-"+time.Now().UTC().Format("20060102T150405.000000000")+".sqlite")
+					if err := BackupSQLite(db, destination); err != nil {
+						return fmt.Errorf("schema upgrade aborted: %w", err)
+					}
 				}
 			}
 		}
@@ -127,17 +136,19 @@ func MigrateSQLite(db *gorm.DB) error {
 			return nil
 		}
 		if version == 0 {
-		if err := tx.AutoMigrate(
-			&models.Client{}, &models.Organization{}, &models.Practitioner{}, &models.Role{},
-			&models.DrugCategory{}, &models.Drug{}, &models.TestCategory{}, &models.TestPanel{},
-			&models.TestPanelDrug{}, &models.TestCreationRuleCategory{}, &models.TestCreationRule{},
-			&models.Billing{}, &models.Service{}, &models.TestAscension{}, &models.TestResult{},
-			&models.TestResultComment{}, &models.TestResultAudit{}, &models.PaymentMode{},
-			&models.PaymentHistory{}, &models.BillingAudit{}, &models.BillingDailySummary{}, &models.Facility{},
-		); err != nil {
-			return fmt.Errorf("initialize database schema: %w", err)
-		}
-		if err := tx.Exec("INSERT INTO schema_migrations (version) VALUES (1)").Error; err != nil { return err }
+			if err := tx.AutoMigrate(
+				&models.Client{}, &models.Organization{}, &models.Practitioner{}, &models.Role{},
+				&models.DrugCategory{}, &models.Drug{}, &models.TestCategory{}, &models.TestPanel{},
+				&models.TestPanelDrug{}, &models.TestCreationRuleCategory{}, &models.TestCreationRule{},
+				&models.Billing{}, &models.Service{}, &models.TestAscension{}, &models.TestResult{},
+				&models.TestResultComment{}, &models.TestResultAudit{}, &models.PaymentMode{},
+				&models.PaymentHistory{}, &models.BillingAudit{}, &models.BillingDailySummary{}, &models.Facility{},
+			); err != nil {
+				return fmt.Errorf("initialize database schema: %w", err)
+			}
+			if err := tx.Exec("INSERT INTO schema_migrations (version) VALUES (1)").Error; err != nil {
+				return err
+			}
 		}
 		statements := []string{
 			"CREATE UNIQUE INDEX IF NOT EXISTS idx_result_service_unique ON test_results(serviceid)",
@@ -150,7 +161,9 @@ func MigrateSQLite(db *gorm.DB) error {
 			BEGIN SELECT RAISE(ABORT, 'result does not match its ordered patient and test'); END`,
 		}
 		for _, statement := range statements {
-			if err := tx.Exec(statement).Error; err != nil { return fmt.Errorf("schema upgrade aborted; retain original database and review duplicate or inconsistent records: %w", err) }
+			if err := tx.Exec(statement).Error; err != nil {
+				return fmt.Errorf("schema upgrade aborted; retain original database and review duplicate or inconsistent records: %w", err)
+			}
 		}
 		return tx.Exec("INSERT INTO schema_migrations (version) VALUES (2)").Error
 	})

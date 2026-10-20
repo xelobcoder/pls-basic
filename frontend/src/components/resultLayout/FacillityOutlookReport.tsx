@@ -24,9 +24,9 @@ export default function FacillityOutlookReport({
     <div>
       <header className={styles.header}>
         <div className={styles.logoContainer}>
-        <Image 
+          <Image
             src={image ? `/api/backend/facilities/images/${encodeURIComponent(image)}` : "/favicon.ico"}
-            alt="Facility Logo" 
+            alt="Facility Logo"
             width="200"
             height="50"
             className="print:grayscale object-contain w-auto h-auto"

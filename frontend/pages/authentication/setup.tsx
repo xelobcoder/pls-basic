@@ -28,7 +28,7 @@ export default function SetupPage() {
           try {
                const response = await fetch('/api/backend/setup', {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
-                     body: JSON.stringify({ username, password, laboratoryName }),
+                    body: JSON.stringify({ username, password, laboratoryName }),
                });
                const data = await response.json();
                if (!response.ok) throw new Error(data.error || 'Setup failed');
@@ -46,7 +46,7 @@ export default function SetupPage() {
           {required === false && <><Alert variant="success">Administrator setup is complete.</Alert><Link href="/authentication/login" className="btn btn-primary">Sign In</Link></>}
           {required && <Form onSubmit={submit}>
                <h2 className="h5 mb-4">Create Administrator</h2>
-                 <Form.Group className="mb-3" controlId="setup-laboratory"><Form.Label>Laboratory Name</Form.Label><Form.Control required maxLength={255} value={laboratoryName} onChange={event => setLaboratoryName(event.target.value)} /></Form.Group>
+               <Form.Group className="mb-3" controlId="setup-laboratory"><Form.Label>Laboratory Name</Form.Label><Form.Control required maxLength={255} value={laboratoryName} onChange={event => setLaboratoryName(event.target.value)} /></Form.Group>
                <Form.Group className="mb-3" controlId="setup-username"><Form.Label>Username</Form.Label><Form.Control autoComplete="username" minLength={3} maxLength={100} required value={username} onChange={event => setUsername(event.target.value)} /></Form.Group>
                <Form.Group className="mb-3" controlId="setup-password"><Form.Label>Password</Form.Label><Form.Control type="password" autoComplete="new-password" minLength={12} maxLength={72} required value={password} onChange={event => setPassword(event.target.value)} /></Form.Group>
                <Form.Group className="mb-4" controlId="setup-confirmation"><Form.Label>Confirm Password</Form.Label><Form.Control type="password" autoComplete="new-password" minLength={12} maxLength={72} required value={confirmation} onChange={event => setConfirmation(event.target.value)} /></Form.Group>

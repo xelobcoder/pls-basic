@@ -475,9 +475,8 @@ export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [],
                                 return (
                                     <div
                                         key={report.service.id}
-                                        className={`d-flex align-items-center gap-2 px-2 py-1 rounded border ${
-                                            isSelected ? 'border-primary bg-primary bg-opacity-10' : 'border-secondary'
-                                        }`}
+                                        className={`d-flex align-items-center gap-2 px-2 py-1 rounded border ${isSelected ? 'border-primary bg-primary bg-opacity-10' : 'border-secondary'
+                                            }`}
                                         style={{ cursor: 'pointer', fontSize: '0.85rem' }}
                                         onClick={() => toggleInternalSelect(report.service.id)}
                                     >

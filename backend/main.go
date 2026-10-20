@@ -2,14 +2,13 @@ package main
 
 import (
 	"crypto/subtle"
-	"fmt"
 	"flag"
-	"path/filepath"
-	"time"
+	"fmt"
 	"log"
 	"net"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"primebasic/config"
 	"primebasic/handlers"
 	"primebasic/middleware"
@@ -18,6 +17,7 @@ import (
 	"primebasic/routes"
 	"primebasic/utils"
 	"syscall"
+	"time"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
@@ -29,7 +29,9 @@ func main() {
 	destination := flag.String("destination", "", "New absolute database path for restore; never overwrites")
 	flag.Parse()
 	if *restore != "" {
-		if err := config.RestoreSQLite(*restore, *destination); err != nil { log.Fatal(err) }
+		if err := config.RestoreSQLite(*restore, *destination); err != nil {
+			log.Fatal(err)
+		}
 		fmt.Println("Restore verified. The original database was not changed. Select the restored database path before launching.")
 		return
 	}
@@ -40,7 +42,9 @@ func main() {
 	connection, _ := db.DB()
 	defer connection.Close()
 	if *backup != "" {
-		if err := config.BackupSQLite(db, *backup); err != nil { log.Fatal(err) }
+		if err := config.BackupSQLite(db, *backup); err != nil {
+			log.Fatal(err)
+		}
 		fmt.Println("Database backup created and verified.")
 		return
 	}
@@ -121,7 +125,9 @@ func main() {
 	api.Post("/refresh-token", authHandler.RefreshToken)
 	api.Post("/maintenance/backup", middleware.RoleAuth(models.Admin, models.Manager), func(c *fiber.Ctx) error {
 		path, err := config.DatabasePath()
-		if err != nil { return c.SendStatus(fiber.StatusInternalServerError) }
+		if err != nil {
+			return c.SendStatus(fiber.StatusInternalServerError)
+		}
 		name := "primebasic-" + time.Now().UTC().Format("20060102T150405.000000000") + ".sqlite"
 		backup := filepath.Join(filepath.Dir(path), "backups", name)
 		if err := config.BackupSQLite(db, backup); err != nil {

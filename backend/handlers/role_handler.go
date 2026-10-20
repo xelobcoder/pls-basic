@@ -1,10 +1,11 @@
 package handlers
 
 import (
-	"github.com/gofiber/fiber/v2"
 	"primebasic/models"
 	"primebasic/repository"
 	"strconv"
+
+	"github.com/gofiber/fiber/v2"
 )
 
 type RoleHandler struct {
@@ -16,7 +17,10 @@ func NewRoleHandler(repo *repository.RoleRepository) *RoleHandler {
 }
 
 func (h *RoleHandler) Create(c *fiber.Ctx) error {
-	var request struct { models.Role; Password string `json:"password"` }
+	var request struct {
+		models.Role
+		Password string `json:"password"`
+	}
 	if err := c.BodyParser(&request); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
 	}
@@ -54,14 +58,19 @@ func (h *RoleHandler) List(c *fiber.Ctx) error {
 }
 
 func (h *RoleHandler) Update(c *fiber.Ctx) error {
-	var request struct { models.Role; Password string `json:"password"` }
+	var request struct {
+		models.Role
+		Password string `json:"password"`
+	}
 	if err := c.BodyParser(&request); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
 	}
 	role := request.Role
 	role.Password = request.Password
 	identifier, err := strconv.ParseUint(c.Params("id"), 10, 32)
-	if err != nil { return c.SendStatus(fiber.StatusBadRequest) }
+	if err != nil {
+		return c.SendStatus(fiber.StatusBadRequest)
+	}
 	role.EmployeeID = uint(identifier)
 
 	if err := h.repo.Update(&role); err != nil {
