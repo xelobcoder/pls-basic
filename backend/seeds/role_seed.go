@@ -2,8 +2,9 @@ package seeds
 
 import (
 	"fmt"
-	"gorm.io/gorm"
 	"primebasic/models"
+
+	"gorm.io/gorm"
 )
 
 func SeedAdminRole(db *gorm.DB) error {

@@ -211,7 +211,11 @@ func TestDailyRequestGroupingPaginationAndStages(t *testing.T) {
 	}
 	day := time.Now().UTC()
 	day = time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, time.UTC)
-	if err := db.Session(&gorm.Session{SkipHooks: true}).Model(&models.Billing{}).Where("patient_id = ?", patient.PatientID).Updates(map[string]interface{}{"total_paid": 20, "total_payable": 20, "billing_date": day.Add(23*time.Hour + 59*time.Minute)}).Error; err != nil { t.Fatal(err) }
+	if err := db.Session(&gorm.Session{SkipHooks: true}).Model(&models.Billing{}).Where("patient_id = ?", patient.PatientID).Updates(map[string]interface{}{"total_paid": 20, "total_payable": 20, "billing_date": day.Add(23*time.Hour + 59*time.Minute)}).Error; err != nil {
+		t.Fatal(err)
+	}
 	allPayments, total, err := repository.DailyRequests(1, 10, DailyRequestFilter{StartDate: day, EndDate: day, ResultStatus: "completed"})
-	if err != nil || total != 1 || len(allPayments) != 1 || allPayments[0].PaymentStatus != "paid" { t.Fatalf("paid completed request disappeared from selected date: total=%d error=%v", total, err) }
+	if err != nil || total != 1 || len(allPayments) != 1 || allPayments[0].PaymentStatus != "paid" {
+		t.Fatalf("paid completed request disappeared from selected date: total=%d error=%v", total, err)
+	}
 }

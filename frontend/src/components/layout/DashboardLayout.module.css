@@ -52,7 +52,9 @@
     flex: 1;
 }
 
-.headerCompany img { flex: 0 0 32px; }
+.headerCompany img {
+    flex: 0 0 32px;
+}
 
 .companyName {
     font-size: 1.125rem;
@@ -306,14 +308,34 @@
     min-height: 0;
 }
 
-.classical { --theme-sidebar-width: 248px; }
-.portal .contentWrapper { max-width: 1320px; padding: 22px 24px; }
-.portal .darkHeader { padding-inline: 24px; }
-.workspace .contentWrapper { max-width: none; padding: 20px 24px; }
-.portal .leftColumn, .workspace .leftColumn { border-right: 1px solid var(--theme-sidebar-border); }
-.mobileOverlay { display: none; }
+.classical {
+    --theme-sidebar-width: 248px;
+}
 
-.headerActions > .layoutSwitch {
+.portal .contentWrapper {
+    max-width: 1320px;
+    padding: 22px 24px;
+}
+
+.portal .darkHeader {
+    padding-inline: 24px;
+}
+
+.workspace .contentWrapper {
+    max-width: none;
+    padding: 20px 24px;
+}
+
+.portal .leftColumn,
+.workspace .leftColumn {
+    border-right: 1px solid var(--theme-sidebar-border);
+}
+
+.mobileOverlay {
+    display: none;
+}
+
+.headerActions>.layoutSwitch {
     width: 122px;
     min-width: 0;
     max-width: 122px;
@@ -361,10 +383,30 @@
         transform: translateX(-105%);
     }
 
-    .mobileOpen { visibility: visible; transform: translateX(0); }
-    .mobileOverlay { display: block; position: fixed; inset: var(--header-height) 0 0; background: rgba(0, 0, 0, .3); border: 0; z-index: 1050; }
-    .portal .contentWrapper, .workspace .contentWrapper { padding: 12px; }
-    .headerActions > .layoutSwitch { width: 105px; max-width: 105px; flex-basis: 105px; }
+    .mobileOpen {
+        visibility: visible;
+        transform: translateX(0);
+    }
+
+    .mobileOverlay {
+        display: block;
+        position: fixed;
+        inset: var(--header-height) 0 0;
+        background: rgba(0, 0, 0, .3);
+        border: 0;
+        z-index: 1050;
+    }
+
+    .portal .contentWrapper,
+    .workspace .contentWrapper {
+        padding: 12px;
+    }
+
+    .headerActions>.layoutSwitch {
+        width: 105px;
+        max-width: 105px;
+        flex-basis: 105px;
+    }
 
     .headerActions {
         gap: 4px;

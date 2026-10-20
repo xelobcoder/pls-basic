@@ -193,9 +193,13 @@ func MigrateSQLite(db *gorm.DB) error {
 			return err
 		}
 		if version < 3 {
-			if err := tx.Exec("INSERT INTO schema_migrations (version) VALUES (3)").Error; err != nil { return err }
+			if err := tx.Exec("INSERT INTO schema_migrations (version) VALUES (3)").Error; err != nil {
+				return err
+			}
 		}
-		if err := tx.Exec("CREATE TABLE IF NOT EXISTS appearance_settings (id INTEGER PRIMARY KEY CHECK (id = 1), layout TEXT NOT NULL, font_family TEXT NOT NULL, report_font_family TEXT NOT NULL, updated_at DATETIME NOT NULL)").Error; err != nil { return err }
+		if err := tx.Exec("CREATE TABLE IF NOT EXISTS appearance_settings (id INTEGER PRIMARY KEY CHECK (id = 1), layout TEXT NOT NULL, font_family TEXT NOT NULL, report_font_family TEXT NOT NULL, updated_at DATETIME NOT NULL)").Error; err != nil {
+			return err
+		}
 		return tx.Exec("INSERT INTO schema_migrations (version) VALUES (4)").Error
 	})
 }

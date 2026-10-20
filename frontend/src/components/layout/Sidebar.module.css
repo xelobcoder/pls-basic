@@ -129,20 +129,81 @@
     display: none;
 }
 
-.brandMark { flex-shrink: 0; object-fit: contain; border-radius: 6px; }
-.slack .sidebarHeader { min-height: 58px; padding: 10px 14px; gap: 10px; border-color: #613563; }
-.portal .sidebarHeader { min-height: 64px; padding: 0 14px; gap: 10px; border-color: #263244; }
-.portal .sidebarTitle, .slack .sidebarTitle { text-transform: none; font-size: 14px; line-height: 1.2; white-space: normal; }
-.portal .sidebarNav { padding: 18px 10px; }
-.slack .sidebarNav { padding: 10px 10px 16px; }
-.portal .navItem { border-radius: 6px; padding: 10px 12px; font-size: 14px; }
-.slack .navItem { min-height: 32px; border-radius: 6px; padding: 5px 9px; font-size: 14px; line-height: 1.4; border-left: 0; }
-.slack .navItemActive { color: #3f0e40; font-weight: 700; }
-.portal .navIcon { color: #9aa6b8; }
-.slack .navIcon { color: #d4bfd5; }
-.portal .navItemActive .navIcon { color: white; }
-.slack .navItemActive .navIcon { color: #3f0e40; }
-.quickLinksCollapsed .brandMark { display: none; }
+.brandMark {
+    flex-shrink: 0;
+    object-fit: contain;
+    border-radius: 6px;
+}
+
+.slack .sidebarHeader {
+    min-height: 58px;
+    padding: 10px 14px;
+    gap: 10px;
+    border-color: #613563;
+}
+
+.portal .sidebarHeader {
+    min-height: 64px;
+    padding: 0 14px;
+    gap: 10px;
+    border-color: #263244;
+}
+
+.portal .sidebarTitle,
+.slack .sidebarTitle {
+    text-transform: none;
+    font-size: 14px;
+    line-height: 1.2;
+    white-space: normal;
+}
+
+.portal .sidebarNav {
+    padding: 18px 10px;
+}
+
+.slack .sidebarNav {
+    padding: 10px 10px 16px;
+}
+
+.portal .navItem {
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 14px;
+}
+
+.slack .navItem {
+    min-height: 32px;
+    border-radius: 6px;
+    padding: 5px 9px;
+    font-size: 14px;
+    line-height: 1.4;
+    border-left: 0;
+}
+
+.slack .navItemActive {
+    color: #3f0e40;
+    font-weight: 700;
+}
+
+.portal .navIcon {
+    color: #9aa6b8;
+}
+
+.slack .navIcon {
+    color: #d4bfd5;
+}
+
+.portal .navItemActive .navIcon {
+    color: white;
+}
+
+.slack .navItemActive .navIcon {
+    color: #3f0e40;
+}
+
+.quickLinksCollapsed .brandMark {
+    display: none;
+}
 
 @media (max-width: 768px) {
     .quickLinksSidebar {
@@ -155,16 +216,21 @@
         padding: 16px;
     }
 
-    .sidebarTitle, .navLabel, .quickLinksCollapsed .sidebarTitle, .quickLinksCollapsed .navLabel {
+    .sidebarTitle,
+    .navLabel,
+    .quickLinksCollapsed .sidebarTitle,
+    .quickLinksCollapsed .navLabel {
         display: block;
     }
 
-    .navItem, .quickLinksCollapsed .navItem {
+    .navItem,
+    .quickLinksCollapsed .navItem {
         justify-content: flex-start;
         padding: 10px 16px;
     }
 
-    .navIcon, .quickLinksCollapsed .navIcon {
+    .navIcon,
+    .quickLinksCollapsed .navIcon {
         margin-right: 12px;
     }
 }

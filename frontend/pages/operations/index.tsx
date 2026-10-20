@@ -75,7 +75,7 @@ export default function Page() {
   }, [router.isReady, router.query.billingId, router.query.requestDate])
 
   useEffect(() => {
-    try { sessionStorage.setItem(filterStorageKey, JSON.stringify({ filters: applied, dateFilter })) } catch {}
+    try { sessionStorage.setItem(filterStorageKey, JSON.stringify({ filters: applied, dateFilter })) } catch { }
   }, [applied, dateFilter])
 
   useEffect(() => {

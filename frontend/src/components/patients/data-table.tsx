@@ -52,75 +52,75 @@ export function DataTable<TData, TValue>({
   return (
     <div className={`${styles.tablewrapper} mt-0`}>
       <div className="table-responsive">
-      <table className={styles.table}>
-        <thead className="table-light">
-          {table.getHeaderGroups().map((headerGroup) => (
-            <tr key={headerGroup.id}>
-              {headerGroup.headers.map((header) => (
-                <th
-                  key={header.id}
-                  className="fw-semibold user-select-none"
-                  onClick={header.column.getToggleSortingHandler()}
-                  style={{ minWidth: '120px' }}
-                >
-                  <div className="d-flex align-items-center justify-content-between">
-                    <span>
-                      {header.isPlaceholder
-                        ? null
-                        : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext()
-                        )}
-                    </span>
-                    <span className="ms-2">
-                      {{
-                        asc: <ChevronUp size={16} />,
-                        desc: <ChevronDown size={16} />,
-                      }[header.column.getIsSorted() as string] ?? null}
-                    </span>
-                  </div>
-                </th>
-              ))}
-            </tr>
-          ))}
-        </thead>
-        <tbody>
-          {isLoading ? (
-            <tr>
-              <td colSpan={columns.length} className="text-center py-4 text-muted">
-                <div className="d-flex justify-content-center align-items-center">
-                  <div className="spinner-border spinner-border-sm text-primary me-2" role="status">
-                    <span className="visually-hidden">Loading...</span>
-                  </div>
-                  Loading...
-                </div>
-              </td>
-            </tr>
-          ) : table.getRowModel().rows?.length ? (
-            table.getRowModel().rows.map((row) => (
-              <tr key={row.id} className="align-middle">
-                {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id}>
-                    {flexRender(
-                      cell.column.columnDef.cell,
-                      cell.getContext()
-                    )}
-                  </td>
+        <table className={styles.table}>
+          <thead className="table-light">
+            {table.getHeaderGroups().map((headerGroup) => (
+              <tr key={headerGroup.id}>
+                {headerGroup.headers.map((header) => (
+                  <th
+                    key={header.id}
+                    className="fw-semibold user-select-none"
+                    onClick={header.column.getToggleSortingHandler()}
+                    style={{ minWidth: '120px' }}
+                  >
+                    <div className="d-flex align-items-center justify-content-between">
+                      <span>
+                        {header.isPlaceholder
+                          ? null
+                          : flexRender(
+                            header.column.columnDef.header,
+                            header.getContext()
+                          )}
+                      </span>
+                      <span className="ms-2">
+                        {{
+                          asc: <ChevronUp size={16} />,
+                          desc: <ChevronDown size={16} />,
+                        }[header.column.getIsSorted() as string] ?? null}
+                      </span>
+                    </div>
+                  </th>
                 ))}
               </tr>
-            ))
-          ) : (
-            <tr>
-              <td
-                colSpan={columns.length}
-                className="text-center py-4 text-muted"
-              >
-                No results found.
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+            ))}
+          </thead>
+          <tbody>
+            {isLoading ? (
+              <tr>
+                <td colSpan={columns.length} className="text-center py-4 text-muted">
+                  <div className="d-flex justify-content-center align-items-center">
+                    <div className="spinner-border spinner-border-sm text-primary me-2" role="status">
+                      <span className="visually-hidden">Loading...</span>
+                    </div>
+                    Loading...
+                  </div>
+                </td>
+              </tr>
+            ) : table.getRowModel().rows?.length ? (
+              table.getRowModel().rows.map((row) => (
+                <tr key={row.id} className="align-middle">
+                  {row.getVisibleCells().map((cell) => (
+                    <td key={cell.id}>
+                      {flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext()
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td
+                  colSpan={columns.length}
+                  className="text-center py-4 text-muted"
+                >
+                  No results found.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
       </div>
       <div className="pls-pagination-bar">
         <div className="text-muted small">

@@ -158,38 +158,38 @@ export function PrimeTable<TData, TValue>({
                     </tbody>
                     <tfoot>
                         <tr>
-                                                        <td colSpan={columns.length}>
-                                                            <div className="pls-pagination-bar border-0 p-0">
-                                                            <div className="small text-muted">
-                                <span>Current Page: {table.getState().pagination.pageIndex + 1}</span>
-                                <span className={styles.paginationSeparator}>|</span>
-                                <span>Item Count: {totalCount}</span>
-                                                            </div>
-                                <div className={styles.paginationContainer}>
-                                    <Button
-                                        aria-label="Previous page"
-                                        title="Previous page"
-                                        variant="outline-secondary"
-                                        size="sm"
-                                        onClick={() => table.previousPage()}
-                                        disabled={!table.getCanPreviousPage()}
-                                        className={styles.paginationBtn}
-                                    >
-                                        <ChevronLeft size={16} aria-label="Previous page" />
-                                    </Button>
-                                    <Button
-                                        aria-label="Next page"
-                                        title="Next page"
-                                        variant="outline-secondary"
-                                        size="sm"
-                                        onClick={() => table.nextPage()}
-                                        disabled={!table.getCanNextPage()}
-                                        className={styles.paginationBtn}
-                                    >
-                                        <ChevronRight size={16} aria-label="Next page" />
-                                    </Button>
+                            <td colSpan={columns.length}>
+                                <div className="pls-pagination-bar border-0 p-0">
+                                    <div className="small text-muted">
+                                        <span>Current Page: {table.getState().pagination.pageIndex + 1}</span>
+                                        <span className={styles.paginationSeparator}>|</span>
+                                        <span>Item Count: {totalCount}</span>
+                                    </div>
+                                    <div className={styles.paginationContainer}>
+                                        <Button
+                                            aria-label="Previous page"
+                                            title="Previous page"
+                                            variant="outline-secondary"
+                                            size="sm"
+                                            onClick={() => table.previousPage()}
+                                            disabled={!table.getCanPreviousPage()}
+                                            className={styles.paginationBtn}
+                                        >
+                                            <ChevronLeft size={16} aria-label="Previous page" />
+                                        </Button>
+                                        <Button
+                                            aria-label="Next page"
+                                            title="Next page"
+                                            variant="outline-secondary"
+                                            size="sm"
+                                            onClick={() => table.nextPage()}
+                                            disabled={!table.getCanNextPage()}
+                                            className={styles.paginationBtn}
+                                        >
+                                            <ChevronRight size={16} aria-label="Next page" />
+                                        </Button>
+                                    </div>
                                 </div>
-                                                            </div>
                             </td>
                         </tr>
                     </tfoot>

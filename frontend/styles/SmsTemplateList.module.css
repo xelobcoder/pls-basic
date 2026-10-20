@@ -108,7 +108,7 @@
 }
 
 .table th {
-    padding:12px 16px;
+    padding: 12px 16px;
     text-align: left;
     font-weight: 600;
     background-color: #f7fafc;
@@ -306,11 +306,62 @@
     letter-spacing: 0.01em;
 }
 
-.tablewrapper { border: 1px solid var(--pt-primary-border, #dee2e6); border-radius: 6px; background: var(--pt-cell-bg, white); }
-.table { font-family: inherit; font-size: 0.9rem; color: var(--pt-text-strong, #212529); border-collapse: separate; border-spacing: 0; }
-.table th { padding: 10px 12px; background: var(--pt-header-bg, #e9ecef); color: var(--pt-text-strong, #212529); font-size: 0.8125rem; font-weight: 600; letter-spacing: 0; border-bottom: 1px solid var(--pt-primary-border, #dee2e6); cursor: default; }
-.table td { padding: 11px 12px; font-size: 0.875rem; line-height: 1.45; vertical-align: middle; color: inherit; background: inherit; border-bottom: 1px solid var(--pt-row-border, #dee2e6); }
-.table tbody tr:nth-child(even) td { background: inherit; }
-.paginationBtn { min-height: 34px; padding: 0 10px; border-radius: 4px; border: 1px solid var(--pt-primary-border, #dee2e6); background: var(--pt-cell-bg, white); color: var(--pt-text-soft, #6c757d); font-size: 0.8rem; font-weight: 600; }
-.paginationBtn:disabled { opacity: .5; cursor: not-allowed; }
-.noDataText { font-size: .875rem; letter-spacing: 0; }
+.tablewrapper {
+    border: 1px solid var(--pt-primary-border, #dee2e6);
+    border-radius: 6px;
+    background: var(--pt-cell-bg, white);
+}
+
+.table {
+    font-family: inherit;
+    font-size: 0.9rem;
+    color: var(--pt-text-strong, #212529);
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.table th {
+    padding: 10px 12px;
+    background: var(--pt-header-bg, #e9ecef);
+    color: var(--pt-text-strong, #212529);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    border-bottom: 1px solid var(--pt-primary-border, #dee2e6);
+    cursor: default;
+}
+
+.table td {
+    padding: 11px 12px;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    vertical-align: middle;
+    color: inherit;
+    background: inherit;
+    border-bottom: 1px solid var(--pt-row-border, #dee2e6);
+}
+
+.table tbody tr:nth-child(even) td {
+    background: inherit;
+}
+
+.paginationBtn {
+    min-height: 34px;
+    padding: 0 10px;
+    border-radius: 4px;
+    border: 1px solid var(--pt-primary-border, #dee2e6);
+    background: var(--pt-cell-bg, white);
+    color: var(--pt-text-soft, #6c757d);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.paginationBtn:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.noDataText {
+    font-size: .875rem;
+    letter-spacing: 0;
+}
