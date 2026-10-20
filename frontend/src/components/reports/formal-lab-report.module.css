@@ -14,7 +14,9 @@
 	font-family: 'Times New Roman', Times, serif;
 }
 
-.page :is(h1, h2, h3, h4, h5, h6, table, th, td) { font-family: inherit; }
+.page :is(h1, h2, h3, h4, h5, h6, table, th, td) {
+	font-family: inherit;
+}
 
 .toolbar {
 	display: flex;

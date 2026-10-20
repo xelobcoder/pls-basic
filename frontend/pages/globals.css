@@ -271,8 +271,15 @@ textarea {
   }
 
   .pls-result-entry-table input,
-  .pls-result-entry-table select { max-width: 100%; min-width: 100px; font-size: 12px; }
-  .pls-result-entry-table label { margin-bottom: 0; }
+  .pls-result-entry-table select {
+    max-width: 100%;
+    min-width: 100px;
+    font-size: 12px;
+  }
+
+  .pls-result-entry-table label {
+    margin-bottom: 0;
+  }
 
   [data-pls-tables] .table-responsive {
     max-width: 100%;
