@@ -1,6 +1,6 @@
 /* Outer page wrapper */
 .page {
-	font-size: 13px;
+	font-size: 12px;
 	color: black;
 	background-color: white;
 	width: 210mm;
@@ -36,19 +36,19 @@
 	margin-top: 6px;
 }
 
-.result section:last-child {
-	margin-top: auto;
-}
-
 /* Company header */
 .companyInfo {
 	display: grid;
-	grid-template-columns: minmax(0, 15fr) minmax(0, 85fr);
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 	gap: 10px;
-	margin-bottom: 0;
-	padding-bottom: 4px;
-	border-bottom: 2px solid #333;
+	margin-bottom: 10px;
+	padding-bottom: 5px;
+	align-items: start;
 }
+
+.brandIdentity { display: flex; align-items: center; min-width: 0; gap: 8px; }
+.companySubName { font-size: 12px; text-transform: uppercase; overflow-wrap: anywhere; }
+.labContactHeader { text-align: right; font-size: 10pt; line-height: 1.3; }
 
 /* Report title bar — "MEDICAL LABORATORY REPORT" */
 .reportTitleBar {
@@ -58,8 +58,8 @@
 	padding: 5px 0;
 	font-size: 13pt;
 	font-weight: bold;
-	margin: 6px 0;
-	letter-spacing: 1px;
+	margin: 10px 0;
+	letter-spacing: 0;
 	text-transform: uppercase;
 	-webkit-print-color-adjust: exact;
 	print-color-adjust: exact;
@@ -72,10 +72,9 @@
 }
 
 .logo {
-	width: 100px;
-	height: 70px;
-	object-fit: cover;
-	border-radius: 4px;
+	width: 40px;
+	height: auto;
+	object-fit: contain;
 	display: block;
 }
 
@@ -102,33 +101,32 @@
 }
 
 .companyName {
-	font-size: 28px;
+	font-size: 14px;
 	font-weight: bold;
 	text-transform: uppercase;
 	letter-spacing: 0;
 	overflow-wrap: anywhere;
-	text-decoration: underline;
 	color: black;
 	line-height: 1.1;
 }
 
 .companyAddress {
-	font-size: 14px;
+	font-size: 10pt;
 	color: #222;
 	line-height: 1.4;
 	margin-top: 2px;
 }
 
 .companyContact {
-	font-size: 14px;
+	font-size: 10pt;
 	color: #222;
 	line-height: 1.4;
 }
 
 /* Patient information section */
 .patientSection {
-	border-bottom: 2px solid #444;
-	padding-bottom: 6px;
+	border-bottom: 1px solid black;
+	padding-bottom: 10px;
 	margin-top: 4px;
 }
 
@@ -147,7 +145,7 @@
 	display: grid;
 	grid-template-columns: 1.2fr 1fr;
 	gap: 0 20px;
-	font-size: 1rem;
+	font-size: 14px;
 	text-transform: uppercase;
 }
 
@@ -170,14 +168,15 @@
 
 /* Per-panel test name banner */
 .testNameBand {
-	background-color: royalblue;
-	color: white;
+	background-color: white;
+	color: black;
 	text-align: center;
 	padding: 5px 0;
-	font-size: 13pt;
+	font-size: 16px;
 	font-weight: bold;
 	margin: 8px 0 0 0;
-	letter-spacing: 1px;
+	letter-spacing: 0;
+	border-bottom: 2px solid #f8f9fa;
 	text-transform: uppercase;
 	-webkit-print-color-adjust: exact;
 	print-color-adjust: exact;
@@ -188,11 +187,11 @@
 	width: 100%;
 	border-collapse: collapse;
 	table-layout: fixed;
-	font-size: 12px;
+	font-size: 15px;
 }
 
 .resultsTable thead tr {
-	background-color: orange;
+	background-color: #4169e1;
 	color: black;
 	-webkit-print-color-adjust: exact;
 	print-color-adjust: exact;
@@ -211,8 +210,10 @@
 	vertical-align: top;
 	word-break: break-word;
 	border: none;
-	border-bottom: 1px solid #ebebeb;
+	line-height: 1.25;
 }
+
+.resultsTable td:first-child { font-weight: bold; }
 
 .resultsTable thead {
 	display: table-header-group;
@@ -346,7 +347,7 @@
 @media print {
 	@page {
 		size: A4;
-		margin: 0;
+		margin: 10mm;
 	}
 
 	.page {
@@ -370,7 +371,7 @@
 	/* Force company header to stay in one row: logo | text */
 	.companyInfo {
 		display: grid !important;
-		grid-template-columns: 15% 85% !important;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
 		gap: 10px !important;
 		break-inside: avoid;
 		page-break-inside: avoid;
@@ -400,11 +401,11 @@
 	.reportTitleBar {
 		-webkit-print-color-adjust: exact;
 		print-color-adjust: exact;
-		margin: 6px 0 !important;
+		margin: 10px 0 !important;
 	}
 
 	.versionFooter {
-		display: flex !important;
+		display: none !important;
 		-webkit-print-color-adjust: exact;
 		print-color-adjust: exact;
 	}

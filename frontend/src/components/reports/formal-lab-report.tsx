@@ -1,21 +1,12 @@
 'use client'
 
 import { Fragment, useEffect, useState } from 'react'
-import { Button, Form } from 'react-bootstrap'
+import { Button } from 'react-bootstrap'
 import { Printer } from 'lucide-react'
 import { customFetch } from '@/lib/api'
 import { toast } from 'sonner'
 import styles from './formal-lab-report.module.css'
-
-const FONT_OPTIONS = [
-    { name: 'Times New Roman', value: '"Times New Roman", Times, serif' },
-    { name: 'Arial', value: 'Arial, sans-serif' },
-    { name: 'Calibri', value: 'Calibri, sans-serif' },
-    { name: 'Verdana', value: 'Verdana, sans-serif' },
-    { name: 'Candara', value: "'Candara', Calibri, Segoe, 'Segoe UI', Optima, Arial, sans-serif" },
-]
-
-const LOCAL_STORAGE_KEY = 'formal-lab-report-font-family'
+import { resolveFontFamily, useLayoutPreference } from '@/hooks/useLayoutPreference'
 
 interface ResultItem {
     id?: number
@@ -287,12 +278,8 @@ function buildAge(patient: PatientInfo): string {
 export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [], serviceIds = [] }: FormalLabReportProps) {
     const [reports, setReports] = useState<ReportResponse[]>([])
     const [loading, setLoading] = useState(true)
-    const [selectedFont, setSelectedFont] = useState<string>(() => {
-        if (typeof window !== 'undefined') {
-            return localStorage.getItem(LOCAL_STORAGE_KEY) || FONT_OPTIONS[0].value
-        }
-        return FONT_OPTIONS[0].value
-    })
+    const { reportFontFamily } = useLayoutPreference()
+    const selectedFont = resolveFontFamily(reportFontFamily, true)
     const [internallySelectedServiceIds, setInternallySelectedServiceIds] = useState<number[]>([])
 
     // Initialize internal selection when reports load
@@ -389,13 +376,6 @@ export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [],
         loadReport()
     }, [serviceId, billingId, serviceIdsKey, selectedServiceIdsKey])
 
-    // Save font preference to localStorage
-    useEffect(() => {
-        if (typeof window !== 'undefined') {
-            localStorage.setItem(LOCAL_STORAGE_KEY, selectedFont)
-        }
-    }, [selectedFont])
-
     if (loading) {
         return <div className={styles.emptyState}>Loading report...</div>
     }
@@ -424,8 +404,9 @@ export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [],
 
     const patientName = buildPatientName(primary.patient)
     const ageGender = `${buildAge(primary.patient)} (${primary.patient.gender || 'N/A'})`
-    const patientIdBillId = `${primary.patient.patientId} (${primary.service.billingId})`
-    const reportDate = new Date().toLocaleString()
+    const laboratoryRef = `${primary.service.billingId} (${primary.service.id})`
+    const finalReportDate = primary.result.validatedAt
+    const facilityNameParts = facility.FacilityName.split(' ')
 
     const allSelected = reports.length > 0 && internallySelectedServiceIds.length === reports.length
 
@@ -433,20 +414,6 @@ export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [],
         <div className={styles.page} style={{ fontFamily: selectedFont }} data-laboratory-report>
             {/* Print toolbar */}
             <div className={styles.toolbar}>
-                <Form.Select
-                    size="sm"
-                    className="me-2"
-                    style={{ width: '180px' }}
-                    value={selectedFont}
-                    onChange={(e) => setSelectedFont(e.target.value)}
-                >
-                    {FONT_OPTIONS.map((font) => (
-                        <option key={font.value} value={font.value}>
-                            {font.name}
-                        </option>
-                    ))}
-                </Form.Select>
-
                 <Button variant="outline-secondary" size="sm" onClick={() => window.print()}>
                     <Printer size={14} className="me-1" />
                     Print
@@ -500,7 +467,7 @@ export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [],
                 {/* ── SECTION 1: Company header ── */}
                 <section>
                     <div className={styles.companyInfo}>
-                        <div className={styles.logoBox}>
+                        <div className={styles.brandIdentity}>
                             {logoUrl ? (
                                 <img
                                     src={logoUrl}
@@ -508,14 +475,10 @@ export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [],
                                     className={styles.logo}
                                     crossOrigin="anonymous"
                                 />
-                            ) : (
-                                <div className={styles.logoFallback}>
-                                    {facility.FacilityName}
-                                </div>
-                            )}
+                            ) : null}
+                            <div className={styles.companyText}><div className={styles.companyName}>{facilityNameParts[0]}</div>{facilityNameParts.length > 1 && <div className={styles.companySubName}>{facilityNameParts.slice(1).join(' ')}</div>}</div>
                         </div>
-                        <div className={styles.companyText}>
-                            <div className={styles.companyName}>{facility.FacilityName}</div>
+                        <div className={styles.labContactHeader}>
                             {facility.AdditionalInfo && (
                                 <div className={styles.companyAddress}>{facility.AdditionalInfo}</div>
                             )}
@@ -536,26 +499,29 @@ export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [],
                 {/* ── SECTION 2: Patient information ── */}
                 <section>
                     <div className={styles.patientSection}>
-                        <h6 className={styles.sectionHeader}>Personal Information</h6>
                         <div className={styles.patientGrid}>
                             <div>
                                 <div className={styles.infoPair}>
-                                    <span className={styles.infoLabel}>Full Name:</span>
+                                    <span className={styles.infoLabel}>Patient Name:</span>
                                     <span className={styles.infoValue}>{patientName}</span>
                                 </div>
                                 <div className={styles.infoPair}>
-                                    <span className={styles.infoLabel}>Age (Gender):</span>
+                                    <span className={styles.infoLabel}>Patient Ref:</span>
+                                    <span className={styles.infoValue}>{primary.patient.patientId}</span>
+                                </div>
+                                <div className={styles.infoPair}>
+                                    <span className={styles.infoLabel}>Age/Sex:</span>
                                     <span className={styles.infoValue}>{ageGender}</span>
                                 </div>
                             </div>
                             <div>
                                 <div className={styles.infoPair}>
-                                    <span className={styles.infoLabel}>Patient ID / Bill ID:</span>
-                                    <span className={styles.infoValue}>{patientIdBillId}</span>
+                                    <span className={styles.infoLabel}>Lab Ref.:</span>
+                                    <span className={styles.infoValue}>{laboratoryRef}</span>
                                 </div>
                                 <div className={styles.infoPair}>
-                                    <span className={styles.infoLabel}>Report Date:</span>
-                                    <span className={styles.infoValue}>{reportDate}</span>
+                                    <span className={styles.infoLabel}>{finalReportDate ? 'Final Report Date:' : 'Result Entry Date:'}</span>
+                                    <span className={styles.infoValue}>{new Date(finalReportDate || primary.result.createdAt).toLocaleString()}</span>
                                 </div>
                             </div>
                         </div>
@@ -685,7 +651,7 @@ export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [],
 
             {/* ── Developer info footer ── */}
             <footer className={styles.versionFooter}>
-                Software by leonides intell,PLS v0.0.1 copyright @{new Date().getFullYear()}. Tell: 0249434803 || 0595964565
+                Prime Laboratory System Basic
             </footer>
         </div>
     )

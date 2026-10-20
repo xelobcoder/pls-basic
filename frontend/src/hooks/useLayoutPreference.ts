@@ -17,6 +17,17 @@ export const FONT_OPTIONS = [
      { value: 'segoe-ui', label: 'Segoe UI', family: '"Segoe UI", Tahoma, sans-serif' },
      { value: 'lato', label: 'Lato', family: 'Lato, "Helvetica Neue", sans-serif' },
      { value: 'inter', label: 'Inter', family: 'Inter, "Segoe UI", sans-serif' },
+     { value: 'roboto', label: 'Roboto', family: 'Roboto, "Segoe UI", sans-serif' },
+     { value: 'nunito-sans', label: 'Nunito Sans', family: '"Nunito Sans", "Segoe UI", sans-serif' },
+     { value: 'source-sans-3', label: 'Source Sans', family: '"Source Sans 3", "Segoe UI", sans-serif' },
+     { value: 'poppins', label: 'Poppins', family: 'Poppins, "Segoe UI", sans-serif' },
+     { value: 'ibm-plex-sans', label: 'IBM Plex Sans', family: '"IBM Plex Sans", "Segoe UI", sans-serif' },
+     { value: 'noto-sans', label: 'Noto Sans', family: '"Noto Sans", "Segoe UI", sans-serif' },
+     { value: 'work-sans', label: 'Work Sans', family: '"Work Sans", "Segoe UI", sans-serif' },
+     { value: 'dm-sans', label: 'DM Sans', family: '"DM Sans", "Segoe UI", sans-serif' },
+     { value: 'public-sans', label: 'Public Sans', family: '"Public Sans", "Segoe UI", sans-serif' },
+     { value: 'fira-sans', label: 'Fira Sans', family: '"Fira Sans", "Segoe UI", sans-serif' },
+     { value: 'lexend-deca', label: 'Lexend Deca', family: '"Lexend Deca", "Segoe UI", sans-serif' },
 ] as const;
 export const REPORT_FONT_OPTIONS = [{ value: 'times-new-roman', label: 'Times New Roman', family: '"Times New Roman", Times, serif' }, ...FONT_OPTIONS];
 export interface AppearanceSettings { layout: LayoutPreference; fontFamily: string; reportFontFamily: string }

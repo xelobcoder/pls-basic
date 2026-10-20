@@ -57,6 +57,10 @@ test('approved PLS layouts share the reference default typography', () => {
      assert.equal(preferences.DEFAULT_APPEARANCE.fontFamily, 'raleway');
      assert.match(preferences.resolveFontFamily('raleway'), /Raleway/);
      assert.match(preferences.resolveFontFamily('times-new-roman', true), /Times New Roman/);
+     for (const font of ['inter', 'open-sans', 'raleway', 'lato', 'roboto', 'nunito-sans', 'source-sans-3', 'poppins', 'ibm-plex-sans', 'noto-sans', 'work-sans', 'dm-sans', 'public-sans', 'fira-sans', 'lexend-deca']) {
+          assert.ok(preferences.FONT_OPTIONS.some(option => option.value === font), `Missing lobnos font: ${font}`);
+          assert.ok(preferences.REPORT_FONT_OPTIONS.some(option => option.value === font), `Missing report font: ${font}`);
+     }
 });
 
 test('workflow navigation preserves request identity and rejects external return paths', () => {

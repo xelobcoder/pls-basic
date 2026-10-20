@@ -243,13 +243,15 @@ export function TestResultsForm({
 			</div>
 			<Form onSubmit={methods.handleSubmit(onSubmit)}>
 				<div className="table-responsive">
-					<table className={styles.table} aria-label="Laboratory result entry">
+					<table className={`${styles.table} pls-result-entry-table`} aria-label="Laboratory result entry">
 						<thead>
 							<tr>
-								<th style={{ width: '45%' }}>Investigation</th>
-								<th style={{ width: '25%' }}>Observed Value</th>
-								<th>Units</th>
-								<th>Range</th>
+								<th style={{ width: '35%' }}>Parameter</th>
+								<th style={{ width: '25%' }}>Value</th>
+								<th>Unit</th>
+								<th>Reference</th>
+								<th className="d-none d-md-table-cell">Mode</th>
+								<th className="d-none d-md-table-cell">Constraints</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -277,6 +279,8 @@ export function TestResultsForm({
 												: null
 										})()}
 									</td>
+									<td className="d-none d-md-table-cell">{rule.plan}</td>
+									<td className="d-none d-md-table-cell small">{rule.plan === 'options' ? rule.options : rule.textReference || ''}</td>
 								</tr>
 							))}
 						</tbody>

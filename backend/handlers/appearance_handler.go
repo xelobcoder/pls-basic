@@ -40,9 +40,8 @@ func (h *AppearanceHandler) Update(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid appearance settings"})
 	}
 	validLayout := settings.Layout == "classical" || settings.Layout == "slack" || settings.Layout == "portal"
-	fonts := map[string]bool{"raleway": true, "inter": true, "lato": true, "open-sans": true, "candara": true, "segoe-ui": true}
-	reportFonts := map[string]bool{"times-new-roman": true, "raleway": true, "inter": true, "lato": true, "open-sans": true, "candara": true, "segoe-ui": true}
-	if !validLayout || !fonts[settings.FontFamily] || !reportFonts[settings.ReportFontFamily] {
+	fonts := map[string]bool{"raleway": true, "inter": true, "lato": true, "open-sans": true, "candara": true, "segoe-ui": true, "roboto": true, "nunito-sans": true, "source-sans-3": true, "poppins": true, "ibm-plex-sans": true, "noto-sans": true, "work-sans": true, "dm-sans": true, "public-sans": true, "fira-sans": true, "lexend-deca": true}
+	if !validLayout || !fonts[settings.FontFamily] || !(fonts[settings.ReportFontFamily] || settings.ReportFontFamily == "times-new-roman") {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Select a supported PLS layout and font family"})
 	}
 	settings.ID = 1
