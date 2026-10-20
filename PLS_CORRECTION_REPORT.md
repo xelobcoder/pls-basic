@@ -119,7 +119,7 @@ No real facility database was used for destructive tests. The browser verificati
 - Existing general patient/settings table sorting is still page-local where it was page-local before; daily-request ordering is backend-controlled.
 - Facilities must review bundled clinical definitions, configure local prices/classification and verify real-world reporting before clinical deployment.
 - Live MySQL migration, installed-app upgrade/uninstall and interrupted-power hardware testing were not performed.
-- The earlier Tauri release executable compiled, but NSIS installer bundling failed on a long traced pnpm resource path. This UI/seeding correction does not claim an installer success.
+- Windows NSIS installer creation was subsequently verified on 2026-10-20. The standalone copy now excludes pnpm's deep `.pnpm` store while preserving explicit short runtime dependency trees. Packaging and runtime restart tests pass, and the full Tauri build produced `frontend/src-tauri/target/release/bundle/nsis/Prime Laboratory Basic_0.1.0_x64-setup.exe`. Installer execution, upgrade and uninstall smoke tests have not been performed.
 - Next.js emits its existing React 18 deprecation warning. React was not upgraded as part of these corrections.
 
 ## Main Files Changed

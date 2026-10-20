@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { assertRuntimeAvailable } = require('./prepare-desktop.cjs');
+const { assertRuntimeAvailable, includeStandaloneFile } = require('./prepare-desktop.cjs');
 
 test('runtime preflight preserves existing runtime files', () => {
      const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'pls-runtime-preflight-'));
@@ -39,4 +39,24 @@ test('running backend is detected even when web directory is absent', () => {
 
 test('first preparation does not require an existing runtime', () => {
      assert.doesNotThrow(() => assertRuntimeAvailable('synthetic-missing-runtime', { existsSync: () => false }));
+});
+
+test('standalone copy excludes pnpm store paths and environment files', () => {
+     const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'pls-runtime-resources-'));
+     try {
+          const source = path.join(directory, 'source');
+          const target = path.join(directory, 'packaged');
+          const store = path.join(source, 'node_modules', '.pnpm', 'synthetic-package-with-long-peer-dependency-name', 'node_modules', 'next');
+          fs.mkdirSync(store, { recursive: true });
+          fs.writeFileSync(path.join(store, 'unused-traced-copy.js'), 'synthetic duplicate');
+          fs.mkdirSync(path.join(source, 'node_modules', 'next'), { recursive: true });
+          fs.writeFileSync(path.join(source, 'node_modules', 'next', 'server.js'), 'synthetic runtime dependency');
+          fs.writeFileSync(path.join(source, 'server.js'), 'synthetic standalone server');
+          fs.writeFileSync(path.join(source, '.env.local'), 'synthetic private configuration');
+          fs.cpSync(source, target, { recursive: true, dereference: true, filter: includeStandaloneFile });
+          assert.equal(fs.existsSync(path.join(target, 'node_modules', '.pnpm')), false);
+          assert.equal(fs.existsSync(path.join(target, '.env.local')), false);
+          assert.equal(fs.readFileSync(path.join(target, 'node_modules', 'next', 'server.js'), 'utf8'), 'synthetic runtime dependency');
+          assert.equal(fs.existsSync(path.join(target, 'server.js')), true);
+     } finally { fs.rmSync(directory, { recursive: true, force: true }); }
 });

@@ -6,6 +6,11 @@ const { createRequire } = require('node:module');
 const frontend = path.resolve(__dirname, '..');
 const runtime = path.join(frontend, 'desktop-runtime');
 
+function includeStandaloneFile(source) {
+    const name = path.basename(source);
+    return name !== '.pnpm' && !name.startsWith('.env');
+}
+
 function assertRuntimeAvailable(directory, filesystem = fs) {
     const web = path.join(directory, 'web');
     const probe = path.join(directory, `.web-check-${process.pid}`);
@@ -36,7 +41,7 @@ function prepareDesktop() {
     fs.mkdirSync(runtime, { recursive: true });
     const server = path.join(runtime, 'web');
     fs.rmSync(server, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
-    fs.cpSync(standalone, server, { recursive: true, dereference: true, filter: source => !path.basename(source).startsWith('.env') });
+    fs.cpSync(standalone, server, { recursive: true, dereference: true, filter: includeStandaloneFile });
     function includeRuntimeDependencies(manifest, destinationModules, ancestors = new Set()) {
         const metadata = JSON.parse(fs.readFileSync(manifest, 'utf8'));
         const identity = `${metadata.name}@${metadata.version}`;
@@ -64,7 +69,7 @@ function prepareDesktop() {
     console.log('Prepared bundled Go backend, Node runtime and offline Next.js assets. No database or environment file is included.');
 }
 
-module.exports = { assertRuntimeAvailable, prepareDesktop };
+module.exports = { assertRuntimeAvailable, includeStandaloneFile, prepareDesktop };
 if (require.main === module) {
     try { prepareDesktop(); }
     catch (error) { console.error(error.message); process.exitCode = 1; }
