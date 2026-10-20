@@ -1,4 +1,6 @@
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL
+import { API_CONFIG } from '@/config/api'
+
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL?.trim() || API_CONFIG.getBaseURL()
 
 interface FetchOptions {
   path: string
@@ -15,7 +17,7 @@ interface MultipartRequestOptions extends Omit<RequestOptions, 'body'> {
 }
 
 const buildUrl = (path: string, params?: Record<string, string | number>) => {
-  const url = new URL(`${BASE_URL}${path}`)
+  const url = new URL(`${BASE_URL.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`)
   if (params) {
     Object.entries(params).forEach(([key, value]) => {
       url.searchParams.append(key, String(value))
