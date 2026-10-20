@@ -25,13 +25,13 @@ export default function FacillityOutlookReport({
       <header className={styles.header}>
         <div className={styles.logoContainer}>
         <Image 
-            src={image ? `${process.env.NEXT_PUBLIC_API_URL}/facilities/images/${image}` : "/logo.png"}
+            src={image ? `/api/backend/facilities/images/${encodeURIComponent(image)}` : "/favicon.ico"}
             alt="Facility Logo" 
             width="200"
             height="50"
             className="print:grayscale object-contain w-auto h-auto"
             onError={(e) => {
-              e.currentTarget.src = "/logo.png"
+              e.currentTarget.src = "/favicon.ico"
             }}
           />
         </div>

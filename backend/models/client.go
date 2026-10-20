@@ -22,7 +22,7 @@ type Client struct {
 	PatientOrganization string `json:"patientOrganization"`
 	MaritalStatus       string `json:"maritalstatus"`
 	ReferredBy          string `json:"refered"`
-	ContactBelongsTo    string `json:"contactBelongsTo" gorm:"type:varchar(20);default:'self"` // Values: 'self', 'relative', 'friend', 'other'
+	ContactBelongsTo    string `json:"contactBelongsTo" gorm:"type:varchar(20);default:'self'"`
 }
 
 func GeneratePatientID(lastID uint) string {

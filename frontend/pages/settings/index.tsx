@@ -3,6 +3,8 @@ import { useState, Suspense, lazy, useEffect } from "react"
 import { Button, Card, Form } from "react-bootstrap"
 import { toast } from "sonner"
 import { getReceiptPreferences, setReceiptPreferences, type ReceiptPrintMode } from "@/lib/receipt-preferences"
+import { useApp } from '@/context/AppContext'
+import { Download } from 'lucide-react'
 
 
 // Lazy load tab contents
@@ -26,6 +28,24 @@ export default function SettingsPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [activeTab, setActiveTab] = useState("test-panel")
   const [receiptMode, setReceiptMode] = useState<ReceiptPrintMode>('thermal')
+  const [backingUp, setBackingUp] = useState(false)
+  const { user } = useApp()
+
+  async function downloadBackup() {
+    setBackingUp(true)
+    try {
+      const response = await fetch('/api/backend/maintenance/backup', { method: 'POST' })
+      if (!response.ok) throw new Error('Unable to create a verified backup')
+      const url = URL.createObjectURL(await response.blob())
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `primebasic-backup-${new Date().toISOString().replace(/[:.]/g, '-')}.sqlite`
+      link.click()
+      URL.revokeObjectURL(url)
+      toast.success('Verified backup downloaded')
+    } catch (error) { toast.error(error instanceof Error ? error.message : 'Backup failed') }
+    finally { setBackingUp(false) }
+  }
 
   useEffect(() => {
     const preferences = getReceiptPreferences()
@@ -55,6 +75,7 @@ export default function SettingsPage() {
       <div className="mb-4">
         <div className="mb-4">
           <h2 className="h3 fw-bold">Settings</h2>
+          {['admin', 'manager'].includes(user?.role || '') && <Button variant="outline-secondary" size="sm" disabled={backingUp} onClick={downloadBackup}><Download size={16} className="me-2" />{backingUp ? 'Verifying Backup...' : 'Download Backup'}</Button>}
           <p className="text-muted">Manage laboratory settings and configurations</p>
         </div>
 

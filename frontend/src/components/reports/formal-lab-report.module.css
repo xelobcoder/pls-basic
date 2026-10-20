@@ -4,6 +4,7 @@
 	color: black;
 	background-color: white;
 	width: 210mm;
+	max-width: 100%;
 	min-height: 297mm;
 	margin: 5px auto;
 	padding: 5mm 5mm;
@@ -42,7 +43,7 @@
 /* Company header */
 .companyInfo {
 	display: grid;
-	grid-template-columns: 15% 85%;
+	grid-template-columns: minmax(0, 15fr) minmax(0, 85fr);
 	gap: 10px;
 	margin-bottom: 0;
 	padding-bottom: 4px;
@@ -104,7 +105,8 @@
 	font-size: 28px;
 	font-weight: bold;
 	text-transform: uppercase;
-	letter-spacing: 3px;
+	letter-spacing: 0;
+	overflow-wrap: anywhere;
 	text-decoration: underline;
 	color: black;
 	line-height: 1.1;
@@ -432,22 +434,22 @@
 	}
 
 	.panelBlock {
-		break-inside: avoid-page;
-		page-break-inside: avoid;
+		break-inside: auto;
+		page-break-inside: auto;
 		page-break-before: auto;
 		page-break-after: auto;
 	}
 
 	.panelBlock .testNameBand,
-	.panelBlock .resultsTable,
 	.panelBlock .commentsBlock,
 	.panelBlock .entrySection {
 		break-inside: avoid-page;
 		page-break-inside: avoid;
 	}
 
+	.panelBlock .resultsTable,
 	.panelBlock .resultsTable tbody {
-		break-inside: avoid-page;
-		page-break-inside: avoid;
+		break-inside: auto;
+		page-break-inside: auto;
 	}
 }

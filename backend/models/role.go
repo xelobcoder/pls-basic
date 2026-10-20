@@ -22,7 +22,7 @@ type Role struct {
 	EmployeeID  uint         `json:"employeeId" gorm:"primaryKey;autoIncrement;column:employeeid"`
 	Username    string       `json:"username" gorm:"not null"`
 	Role        RoleType     `json:"role" gorm:"type:varchar(20);not null"`
-	Password    string       `json:"password" gorm:"not null"`
+	Password    string       `json:"-" gorm:"not null"`
 	DateCreated time.Time    `json:"dateCreated" gorm:"column:date_created;autoCreateTime"`
 	Email       *string      `json:"email,omitempty" gorm:"size:200"`
 	Mobile      string       `json:"mobile" gorm:"size:10;not null"`

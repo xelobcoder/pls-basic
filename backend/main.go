@@ -3,6 +3,9 @@ package main
 import (
 	"crypto/subtle"
 	"fmt"
+	"flag"
+	"path/filepath"
+	"time"
 	"log"
 	"net"
 	"os"
@@ -21,12 +24,26 @@ import (
 )
 
 func main() {
+	backup := flag.String("backup", "", "Create a verified SQLite backup at a new absolute path")
+	restore := flag.String("restore", "", "Restore a SQLite backup to a new database file")
+	destination := flag.String("destination", "", "New absolute database path for restore; never overwrites")
+	flag.Parse()
+	if *restore != "" {
+		if err := config.RestoreSQLite(*restore, *destination); err != nil { log.Fatal(err) }
+		fmt.Println("Restore verified. The original database was not changed. Select the restored database path before launching.")
+		return
+	}
 	db, err := config.InitDB()
 	if err != nil {
 		log.Fatal("Failed to connect to database:", err)
 	}
 	connection, _ := db.DB()
 	defer connection.Close()
+	if *backup != "" {
+		if err := config.BackupSQLite(db, *backup); err != nil { log.Fatal(err) }
+		fmt.Println("Database backup created and verified.")
+		return
+	}
 	if err := utils.InitializeSigningKey(db); err != nil {
 		log.Fatal("Failed to initialize authentication: ", err)
 	}
@@ -102,6 +119,16 @@ func main() {
 	api := app.Group("/api/v1", middleware.AuthMiddleware(db))
 	api.Get("/session", authHandler.Session)
 	api.Post("/refresh-token", authHandler.RefreshToken)
+	api.Post("/maintenance/backup", middleware.RoleAuth(models.Admin, models.Manager), func(c *fiber.Ctx) error {
+		path, err := config.DatabasePath()
+		if err != nil { return c.SendStatus(fiber.StatusInternalServerError) }
+		name := "primebasic-" + time.Now().UTC().Format("20060102T150405.000000000") + ".sqlite"
+		backup := filepath.Join(filepath.Dir(path), "backups", name)
+		if err := config.BackupSQLite(db, backup); err != nil {
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Backup could not be verified. Existing records are unchanged."})
+		}
+		return c.Download(backup, name)
+	})
 
 	routes.SetupClientRoutes(api, patientRepo, organizationRepo)
 	routes.SetupServiceRoutes(api, serviceRepo, billingHandler)

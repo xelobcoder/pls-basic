@@ -25,7 +25,7 @@ interface FacilityResponse {
 
 export function FacilityHeader() {
 	const [facility, setFacility] = useState<FacilityInfo | null>(null)
-	const imageUrl = `${process.env.NEXT_PUBLIC_API_URL}/facilities/images/${facility?.Image}`
+	const imageUrl = `/api/backend/facilities/images/${encodeURIComponent(facility?.Image || '')}`
 	useEffect(() => {
 		async function loadFacilityInfo() {
 			try {

@@ -419,7 +419,7 @@ export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [],
         AdditionalInfo: '',
     }
     const logoUrl = facility.Image
-        ? `${process.env.NEXT_PUBLIC_API_URL}/facilities/images/${facility.Image}`
+        ? `/api/backend/facilities/images/${encodeURIComponent(facility.Image)}`
         : ''
 
     const patientName = buildPatientName(primary.patient)
@@ -583,9 +583,9 @@ export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [],
                                 <thead>
                                     <tr>
                                         <th style={{ width: '45%' }}>Investigation</th>
-                                        <th style={{ width: '20%' }}>Result</th>
+                                        <th style={{ width: '20%' }}>Observed Value</th>
                                         <th style={{ width: '10%' }}>Units</th>
-                                        <th style={{ width: '20%' }}>Reference</th>
+                                        <th style={{ width: '20%' }}>Range</th>
                                         <th style={{ width: '5%' }}>Flag</th>
                                     </tr>
                                 </thead>

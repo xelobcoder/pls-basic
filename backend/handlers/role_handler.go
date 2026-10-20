@@ -16,10 +16,12 @@ func NewRoleHandler(repo *repository.RoleRepository) *RoleHandler {
 }
 
 func (h *RoleHandler) Create(c *fiber.Ctx) error {
-	var role models.Role
-	if err := c.BodyParser(&role); err != nil {
+	var request struct { models.Role; Password string `json:"password"` }
+	if err := c.BodyParser(&request); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
 	}
+	role := request.Role
+	role.Password = request.Password
 
 	if err := h.repo.Create(&role); err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
@@ -52,10 +54,15 @@ func (h *RoleHandler) List(c *fiber.Ctx) error {
 }
 
 func (h *RoleHandler) Update(c *fiber.Ctx) error {
-	var role models.Role
-	if err := c.BodyParser(&role); err != nil {
+	var request struct { models.Role; Password string `json:"password"` }
+	if err := c.BodyParser(&request); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
 	}
+	role := request.Role
+	role.Password = request.Password
+	identifier, err := strconv.ParseUint(c.Params("id"), 10, 32)
+	if err != nil { return c.SendStatus(fiber.StatusBadRequest) }
+	role.EmployeeID = uint(identifier)
 
 	if err := h.repo.Update(&role); err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})

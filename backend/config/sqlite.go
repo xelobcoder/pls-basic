@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"primebasic/models"
 	"strings"
+	"time"
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -42,6 +43,7 @@ func OpenSQLite(path string) (*gorm.DB, error) {
 	}
 	fileURL := url.URL{Scheme: "file", Path: uriPath}
 	query := url.Values{}
+	query.Set("_txlock", "immediate")
 	query.Add("_pragma", "foreign_keys(1)")
 	query.Add("_pragma", "busy_timeout(10000)")
 	query.Add("_pragma", "synchronous(FULL)")
@@ -54,6 +56,7 @@ func OpenSQLite(path string) (*gorm.DB, error) {
 	connection.SetMaxIdleConns(1)
 	db, err := gorm.Open(sqlite.Dialector{DriverName: "sqlite", Conn: connection}, &gorm.Config{
 		Logger: logger.Default.LogMode(logger.Silent),
+		NowFunc: func() time.Time { return time.Now().UTC() },
 	})
 	if err != nil {
 		connection.Close()
@@ -92,6 +95,20 @@ func CheckIntegrity(db *gorm.DB) error {
 }
 
 func MigrateSQLite(db *gorm.DB) error {
+	if db.Migrator().HasTable("schema_migrations") {
+		var version int
+		if err := db.Raw("SELECT COALESCE(MAX(version), 0) FROM schema_migrations").Scan(&version).Error; err != nil { return err }
+		if version > 0 && version < 2 {
+			var databases []struct { Name string; File string }
+			if err := db.Raw("PRAGMA database_list").Scan(&databases).Error; err != nil { return err }
+			for _, database := range databases {
+				if database.Name == "main" && database.File != "" {
+					destination := filepath.Join(filepath.Dir(database.File), "backups", "before-v2-" + time.Now().UTC().Format("20060102T150405.000000000") + ".sqlite")
+					if err := BackupSQLite(db, destination); err != nil { return fmt.Errorf("schema upgrade aborted: %w", err) }
+				}
+			}
+		}
+	}
 	return db.Transaction(func(tx *gorm.DB) error {
 		if err := tx.Exec("CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").Error; err != nil {
 			return err
@@ -103,12 +120,13 @@ func MigrateSQLite(db *gorm.DB) error {
 		if err := tx.Raw("SELECT MAX(version) FROM schema_migrations").Scan(&version).Error; err != nil {
 			return err
 		}
-		if version > 1 {
+		if version > 2 {
 			return fmt.Errorf("database schema is newer than this application; install the newer application")
 		}
-		if version == 1 {
+		if version == 2 {
 			return nil
 		}
+		if version == 0 {
 		if err := tx.AutoMigrate(
 			&models.Client{}, &models.Organization{}, &models.Practitioner{}, &models.Role{},
 			&models.DrugCategory{}, &models.Drug{}, &models.TestCategory{}, &models.TestPanel{},
@@ -119,6 +137,21 @@ func MigrateSQLite(db *gorm.DB) error {
 		); err != nil {
 			return fmt.Errorf("initialize database schema: %w", err)
 		}
-		return tx.Exec("INSERT INTO schema_migrations (version) VALUES (1)").Error
+		if err := tx.Exec("INSERT INTO schema_migrations (version) VALUES (1)").Error; err != nil { return err }
+		}
+		statements := []string{
+			"CREATE UNIQUE INDEX IF NOT EXISTS idx_result_service_unique ON test_results(serviceid)",
+			"CREATE UNIQUE INDEX IF NOT EXISTS idx_role_username_unique ON roles(username COLLATE NOCASE)",
+			`CREATE TRIGGER IF NOT EXISTS result_service_identity_insert BEFORE INSERT ON test_results
+			WHEN NOT EXISTS (SELECT 1 FROM services WHERE id = NEW.serviceid AND patient_id = NEW.patientid AND test_id = NEW.testid)
+			BEGIN SELECT RAISE(ABORT, 'result does not match its ordered patient and test'); END`,
+			`CREATE TRIGGER IF NOT EXISTS result_service_identity_update BEFORE UPDATE OF serviceid, patientid, testid ON test_results
+			WHEN NOT EXISTS (SELECT 1 FROM services WHERE id = NEW.serviceid AND patient_id = NEW.patientid AND test_id = NEW.testid)
+			BEGIN SELECT RAISE(ABORT, 'result does not match its ordered patient and test'); END`,
+		}
+		for _, statement := range statements {
+			if err := tx.Exec(statement).Error; err != nil { return fmt.Errorf("schema upgrade aborted; retain original database and review duplicate or inconsistent records: %w", err) }
+		}
+		return tx.Exec("INSERT INTO schema_migrations (version) VALUES (2)").Error
 	})
 }

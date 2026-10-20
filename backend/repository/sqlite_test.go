@@ -6,6 +6,7 @@ import (
 	"primebasic/config"
 	"primebasic/models"
 	"testing"
+	"sync"
 	"time"
 
 	"gorm.io/datatypes"
@@ -106,4 +107,26 @@ func TestSQLiteLaboratoryWorkflow(t *testing.T) {
 	if err := restored.First(&saved, result.ID).Error; err != nil || saved.Status != "validated" {
 		t.Fatalf("result missing from restored database: status=%s error=%v", saved.Status, err)
 	}
+}
+
+func TestSQLiteConcurrentRegistration(t *testing.T) {
+	db, err := config.OpenSQLite(filepath.Join(t.TempDir(), "concurrent.sqlite"))
+	if err != nil { t.Fatal(err) }
+	connection, _ := db.DB()
+	defer connection.Close()
+	if err := config.MigrateSQLite(db); err != nil { t.Fatal(err) }
+	var group sync.WaitGroup
+	failures := make(chan error, 20)
+	for index := 0; index < 20; index++ {
+		group.Add(1)
+		go func() {
+			defer group.Done()
+			failures <- NewPatientRepository(db).Create(&models.Client{FirstName: "Synthetic", LastName: "Concurrent"})
+		}()
+	}
+	group.Wait()
+	close(failures)
+	for err := range failures { if err != nil { t.Fatal(err) } }
+	var count int64
+	if err := db.Model(&models.Client{}).Count(&count).Error; err != nil || count != 20 { t.Fatalf("lost registrations: count=%d error=%v", count, err) }
 }

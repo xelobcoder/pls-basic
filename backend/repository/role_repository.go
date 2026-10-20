@@ -1,6 +1,8 @@
 package repository
 
 import (
+	"fmt"
+	"golang.org/x/crypto/bcrypt"
 	"primebasic/models"
 
 	"gorm.io/gorm"
@@ -29,6 +31,10 @@ func (r *RoleRepository) FindByID(id uint) (*models.Role, error) {
 }
 
 func (r *RoleRepository) Create(role *models.Role) error {
+	if len(role.Password) < 12 || len(role.Password) > 72 { return fmt.Errorf("password must contain 12-72 bytes") }
+	hash, err := bcrypt.GenerateFromPassword([]byte(role.Password), bcrypt.DefaultCost)
+	if err != nil { return err }
+	role.Password = string(hash)
 	return r.db.Create(role).Error
 }
 
@@ -45,6 +51,16 @@ func (r *RoleRepository) GetByUsername(username string) (*models.Role, error) {
 }
 
 func (r *RoleRepository) Update(role *models.Role) error {
+	if role.Password == "" {
+		existing, err := r.FindByID(role.EmployeeID)
+		if err != nil { return err }
+		role.Password = existing.Password
+	} else {
+		if len(role.Password) < 12 || len(role.Password) > 72 { return fmt.Errorf("password must contain 12-72 bytes") }
+		hash, err := bcrypt.GenerateFromPassword([]byte(role.Password), bcrypt.DefaultCost)
+		if err != nil { return err }
+		role.Password = string(hash)
+	}
 	return r.db.Save(role).Error
 }
 

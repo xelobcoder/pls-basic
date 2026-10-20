@@ -77,7 +77,7 @@ export default function FacillityProfile() {
           })
 
           if (facility.Image) {
-            setPreview(`${process.env.NEXT_PUBLIC_API_URL}/facilities/images/${facility.Image}`)
+            setPreview(`/api/backend/facilities/images/${encodeURIComponent(facility.Image)}`)
           }
         }
       } catch {
@@ -120,7 +120,7 @@ export default function FacillityProfile() {
           });
 
           if (facility.Image) {
-            setPreview(`${process.env.NEXT_PUBLIC_API_URL}/facilities/images/${facility.Image}`);
+            setPreview(`/api/backend/facilities/images/${encodeURIComponent(facility.Image)}`);
           }
         }
       } else {

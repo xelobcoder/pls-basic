@@ -26,7 +26,7 @@ export function DashboardLayout({
     showActionButtons = true,
 }: DashboardLayoutProps) {
     const { toggleSidebar } = useSidebar();
-    const { user, company, daysToExpiration } = useApp();
+    const { user, company } = useApp();
     const { theme, setTheme } = useTheme();
 
     const [mounted, setMounted] = useState(false);
@@ -97,18 +97,6 @@ export function DashboardLayout({
         if (!window.localStorage.getItem('primebasic-font')) applyFontPreference(value === 'slack' ? 'lato' : 'inter', false);
     }
 
-    function getLicenseColor() {
-        if (daysToExpiration <= 7) {
-            return '#dc3545';
-        }
-
-        if (daysToExpiration <= 30) {
-            return '#ffc107';
-        }
-
-        return '#28a745';
-    }
-
     const labName = (company || '').trim() || 'Prime Laboratory Basic';
 
     return (
@@ -138,13 +126,6 @@ export function DashboardLayout({
 
                         <div className={styles.userInfoBlock}>
                             <span className={styles.userPrimary}>{user?.username || 'User'}({user?.role || 'Role'})</span>
-                            <span className={styles.userSecondary} style={{ color: getLicenseColor() }}>
-                                {daysToExpiration > 0
-                                    ? `${daysToExpiration} days to expiration of license`
-                                    : daysToExpiration === 0
-                                        ? 'Expires today'
-                                        : 'Expired'}
-                            </span>
                         </div>
 
                         {showActionButtons && (

@@ -5,7 +5,7 @@ export const config = { api: { bodyParser: false, responseLimit: '20mb' } };
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
      const segments = req.query.path;
-     if (!Array.isArray(segments) || segments.some(segment => !/^[a-zA-Z0-9_.-]+$/.test(segment) || segment === '.' || segment === '..')) {
+     if (!Array.isArray(segments) || segments.some(segment => /[\\/\u0000?#]/.test(segment) || segment === '.' || segment === '..')) {
           return res.status(400).json({ error: 'Invalid API path' });
      }
      if (!['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method || '')) {
