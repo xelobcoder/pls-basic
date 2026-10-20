@@ -4,7 +4,6 @@ import (
 	"errors"
 	"primebasic/models"
 	"primebasic/repository"
-	"primebasic/seeds"
 	"primebasic/utils"
 	"strings"
 
@@ -142,9 +141,6 @@ func (h *AuthHandler) Setup(c *fiber.Ctx) error {
 		}
 		admin := models.Role{Username: request.Username, Password: string(hash), Role: models.Admin, Status: models.Activated}
 		if err := tx.Create(&admin).Error; err != nil {
-			return err
-		}
-		if err := seeds.SeedPaymentModes(tx); err != nil {
 			return err
 		}
 		if name := strings.TrimSpace(request.LaboratoryName); name != "" {

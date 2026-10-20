@@ -122,6 +122,9 @@ func main() {
 
 	api := app.Group("/api/v1", middleware.AuthMiddleware(db))
 	api.Get("/session", authHandler.Session)
+	appearanceHandler := handlers.NewAppearanceHandler(db)
+	api.Get("/appearance", appearanceHandler.Get)
+	api.Put("/appearance", middleware.RoleAuth(models.Admin), appearanceHandler.Update)
 	api.Post("/refresh-token", authHandler.RefreshToken)
 	api.Post("/maintenance/backup", middleware.RoleAuth(models.Admin, models.Manager), func(c *fiber.Ctx) error {
 		path, err := config.DatabasePath()

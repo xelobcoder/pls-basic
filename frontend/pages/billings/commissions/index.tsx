@@ -115,7 +115,7 @@ export default function CommissionsPage() {
                                                             <td>{commission.refererId}</td>
                                                             <td>{commission.referrer}</td>
                                                             <td>
-                                                                 <span className={`badge ${commission.refererType === 'practitioner' ? 'bg-primary' : 'bg-success'}`}>
+                                                                 <span>
                                                                       {commission.refererType.charAt(0).toUpperCase() + commission.refererType.slice(1)}
                                                                  </span>
                                                             </td>

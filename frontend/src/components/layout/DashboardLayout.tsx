@@ -1,14 +1,15 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { ReactNode, useEffect, useMemo, useState } from 'react';
-import { Dropdown, Modal, Button } from 'react-bootstrap';
+import { Dropdown } from 'react-bootstrap';
 import { useTheme } from 'next-themes';
-import { useSidebar } from '@/context/SidebarContext';
 import { useApp } from '@/context/AppContext';
 import { Sidebar } from '@/components/layout/Sidebar';
+import { resolveFontFamily, useLayoutPreference } from '@/hooks/useLayoutPreference';
 import { Toaster } from 'sonner';
-import { Menu, LayoutDashboard, PanelsLeftBottom, House, FlaskConical, Users, Settings, Sun, Moon, Type, LogOut, Building2, Receipt, Stethoscope } from 'lucide-react';
+import { Menu, House, Users, Settings, Sun, Moon, LogOut, Building2, Receipt, Stethoscope } from 'lucide-react';
 import styles from './DashboardLayout.module.css';
 
 interface DashboardLayoutProps {
@@ -25,33 +26,12 @@ export function DashboardLayout({
     customActions,
     showActionButtons = true,
 }: DashboardLayoutProps) {
-    const { toggleSidebar } = useSidebar();
     const { user, company } = useApp();
+    const { layout, fontFamily } = useLayoutPreference(user?.employeeid);
     const { theme, setTheme } = useTheme();
 
     const [mounted, setMounted] = useState(false);
-    const [isFontSelectorOpen, setIsFontSelectorOpen] = useState(false);
-    const [selectedFont, setSelectedFont] = useState('inter');
-    const [layout, setLayout] = useState<'portal' | 'slack'>('portal');
-
-    const fontOptions = useMemo(() => [
-        { key: 'inter', label: 'Inter', value: "'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" },
-        { key: 'candara', label: 'Candara', value: "Candara, Calibri, 'Segoe UI', sans-serif" },
-        { key: 'poppins', label: 'Poppins', value: "'Poppins', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" },
-        { key: 'roboto', label: 'Roboto', value: "'Roboto', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" },
-        { key: 'lato', label: 'Lato', value: "'Lato', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" },
-        { key: 'calibri', label: 'Calibri', value: "Calibri, Candara, 'Segoe UI', sans-serif" },
-        { key: 'segoe-ui', label: 'Segoe UI', value: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif" },
-        { key: 'arial', label: 'Arial', value: "Arial, Helvetica, sans-serif" },
-        { key: 'verdana', label: 'Verdana', value: "Verdana, Geneva, sans-serif" },
-        { key: 'tahoma', label: 'Tahoma', value: "Tahoma, Verdana, sans-serif" },
-        { key: 'trebuchet', label: 'Trebuchet MS', value: "'Trebuchet MS', Helvetica, sans-serif" },
-        { key: 'georgia', label: 'Georgia', value: "Georgia, 'Times New Roman', serif" },
-        { key: 'times-new-roman', label: 'Times New Roman', value: "'Times New Roman', Times, serif" },
-        { key: 'cambria', label: 'Cambria', value: "Cambria, Georgia, serif" },
-        { key: 'garamond', label: 'Garamond', value: "Garamond, 'Times New Roman', serif" },
-        { key: 'palatino', label: 'Palatino Linotype', value: "'Palatino Linotype', Palatino, serif" },
-    ], []);
+    const [mobileOpen, setMobileOpen] = useState(false);
 
     useEffect(() => {
         setMounted(true);
@@ -62,12 +42,11 @@ export function DashboardLayout({
             return;
         }
 
-        const savedLayout = window.localStorage.getItem('primebasic-layout') === 'slack' ? 'slack' : 'portal';
-        setLayout(savedLayout);
-        const savedFont = window.localStorage.getItem('primebasic-font') || (savedLayout === 'slack' ? 'lato' : 'inter');
-        applyFontPreference(savedFont, false);
-        setSelectedFont(savedFont);
-    }, []);
+        const family = resolveFontFamily(fontFamily);
+        document.documentElement.style.setProperty('--theme-font-family', family);
+        document.documentElement.style.setProperty('--font-sans', family);
+        document.documentElement.style.setProperty('--bs-body-font-family', family);
+    }, [fontFamily]);
 
     const quickApps = useMemo(() => [
         { icon: House, label: 'Dashboard', href: '/' },
@@ -78,51 +57,24 @@ export function DashboardLayout({
         { icon: Settings, label: 'Settings', href: '/settings' },
     ], []);
 
-    function applyFontPreference(fontKey: string, persist = true) {
-        if (typeof window === 'undefined') {
-            return;
-        }
-
-        const root = document.documentElement;
-        const selected = fontOptions.find((font) => font.key === fontKey)?.value || fontOptions[0].value;
-        root.style.setProperty('--theme-font-family', selected);
-        root.style.setProperty('--font-sans', selected);
-        if (persist) window.localStorage.setItem('primebasic-font', fontKey);
-        setSelectedFont(fontKey);
-    }
-
-    function changeLayout(value: 'portal' | 'slack') {
-        setLayout(value);
-        window.localStorage.setItem('primebasic-layout', value);
-        if (!window.localStorage.getItem('primebasic-font')) applyFontPreference(value === 'slack' ? 'lato' : 'inter', false);
-    }
-
     const labName = (company || '').trim() || 'Prime Laboratory Basic';
 
     return (
-        <div className={`${styles.container} ${layout === 'slack' ? styles.workspace : styles.portal}`} data-layout={layout}>
-            {layout === 'slack' && <nav className={`${styles.workspaceRail} d-print-none`} aria-label="Workspace modules">
-                <Link href="/" title="Dashboard" aria-label="Dashboard"><House size={20} /></Link>
-                <Link href="/operations" title="Daily Requests" aria-label="Daily Requests"><FlaskConical size={20} /></Link>
-                <Link href="/patients" title="Patients" aria-label="Patients"><Users size={20} /></Link>
-                <Link href="/settings" title="Settings" aria-label="Settings"><Settings size={20} /></Link>
-            </nav>}
-            <div className={`${styles.leftColumn} d-print-none`}>
-                <Sidebar />
+        <div className={`${styles.container} ${layout === 'slack' ? styles.workspace : layout === 'classical' ? styles.classical : styles.portal}`} data-layout={layout} onKeyDown={event => { if (event.key === 'Escape') setMobileOpen(false); }}>
+            {mobileOpen && <button type="button" aria-label="Close navigation" className={`${styles.mobileOverlay} d-print-none`} onClick={() => setMobileOpen(false)} />}
+            <div id="staff-section-navigation" className={`${styles.leftColumn} ${mobileOpen ? styles.mobileOpen : ''} d-print-none`}>
+                <Sidebar layout={layout} onNavigate={() => setMobileOpen(false)} />
             </div>
 
             <header className={`${styles.darkHeader} d-print-none`}>
                 <div className={styles.headerContent}>
                     <div className={styles.headerCompany}>
+                        {layout === 'slack' && <Image src="/pls-logo.png" alt="Prime Laboratory System" width={32} height={32} />}
                         <h2 className={styles.companyName} title={labName}>{labName}</h2>
                     </div>
 
                     <div className={styles.headerActions}>
                         {customActions}
-                        <div className={styles.layoutSwitch} role="group" aria-label="Application layout">
-                            <button type="button" title="Portal layout" aria-label="Portal layout" aria-pressed={layout === 'portal'} onClick={() => changeLayout('portal')}><LayoutDashboard size={18} /></button>
-                            <button type="button" title="Workspace layout" aria-label="Workspace layout" aria-pressed={layout === 'slack'} onClick={() => changeLayout('slack')}><PanelsLeftBottom size={18} /></button>
-                        </div>
 
                         <div className={styles.userInfoBlock}>
                             <span className={styles.userPrimary}>{user?.username || 'User'}({user?.role || 'Role'})</span>
@@ -139,21 +91,12 @@ export function DashboardLayout({
                             </button>
                         )}
 
-                        {showActionButtons && (
-                            <button
-                                className={styles.fontSelectorButton}
-                                onClick={() => setIsFontSelectorOpen(true)}
-                                title="Change Font"
-                                aria-label="Change application font"
-                            >
-                                <Type size={18} />
-                            </button>
-                        )}
-
                         <button
                             className={styles.mobileMenuButton}
-                            onClick={toggleSidebar}
+                            onClick={() => setMobileOpen(open => !open)}
                             aria-label="Toggle navigation menu"
+                            aria-expanded={mobileOpen}
+                            aria-controls="staff-section-navigation"
                         >
                             <Menu size={18} />
                         </button>
@@ -183,16 +126,6 @@ export function DashboardLayout({
 
                                 <div className={styles.dropdownSection}>
                                     <div className={styles.dropdownSectionTitle}>Account</div>
-                                    <Dropdown.Item
-                                        onClick={() => setIsFontSelectorOpen(true)}
-                                        className={styles.roleDropdownItem}
-                                    >
-                                        <span className={styles.dropdownIcon}><Type size={18} /></span>
-                                        <span>
-                                            <div className={styles.dropdownItemTitle}>Font</div>
-                                            <div className={styles.dropdownItemSubtitle}>Change application font</div>
-                                        </span>
-                                    </Dropdown.Item>
                                     <Dropdown.Item href="/settings" className={styles.roleDropdownItem}>
                                         <span className={styles.dropdownIcon}><Settings size={18} /></span>
                                         <span>
@@ -215,31 +148,12 @@ export function DashboardLayout({
             </header>
 
             <main className={styles.mainContent}>
-                <div className={styles.contentWrapper}>
+                <div className={styles.contentWrapper} data-pls-tables>
                     {children}
                 </div>
                 <Toaster position="top-center" />
             </main>
 
-            <Modal show={isFontSelectorOpen} onHide={() => setIsFontSelectorOpen(false)} animation={false} dialogClassName={styles.topDialog}>
-                <Modal.Header closeButton>
-                    <Modal.Title>Choose Font</Modal.Title>
-                </Modal.Header>
-                <Modal.Body>
-                    <div className="d-flex flex-column gap-2" style={{ maxHeight: '50vh', overflowY: 'auto' }}>
-                        {fontOptions.map((font) => (
-                            <Button
-                                key={font.key}
-                                variant={selectedFont === font.key ? 'primary' : 'outline-secondary'}
-                                onClick={() => applyFontPreference(font.key)}
-                                style={{ fontFamily: font.value }}
-                            >
-                                {font.label}
-                            </Button>
-                        ))}
-                    </div>
-                </Modal.Body>
-            </Modal>
         </div>
     );
 }

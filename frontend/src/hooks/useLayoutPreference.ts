@@ -1,0 +1,79 @@
+import { useEffect, useState } from 'react';
+import { customFetch, customPut } from '@/lib/api';
+
+export const LAYOUT_OPTIONS = [
+    { value: 'classical', label: 'Classical', font: 'raleway' },
+    { value: 'slack', label: 'Slack', font: 'lato' },
+    { value: 'portal', label: 'Portal', font: 'inter' },
+] as const;
+
+export type LayoutPreference = typeof LAYOUT_OPTIONS[number]['value'];
+const changeEvent = 'primebasic-layout-change';
+
+export const FONT_OPTIONS = [
+    { value: 'raleway', label: 'Raleway', family: 'Raleway, "Segoe UI", sans-serif' },
+    { value: 'open-sans', label: 'Open Sans', family: '"Open Sans", "Segoe UI", sans-serif' },
+    { value: 'candara', label: 'Candara', family: 'Candara, Calibri, "Segoe UI", sans-serif' },
+    { value: 'segoe-ui', label: 'Segoe UI', family: '"Segoe UI", Tahoma, sans-serif' },
+    { value: 'lato', label: 'Lato', family: 'Lato, "Helvetica Neue", sans-serif' },
+    { value: 'inter', label: 'Inter', family: 'Inter, "Segoe UI", sans-serif' },
+] as const;
+export const REPORT_FONT_OPTIONS = [{ value: 'times-new-roman', label: 'Times New Roman', family: '"Times New Roman", Times, serif' }, ...FONT_OPTIONS];
+export interface AppearanceSettings { layout: LayoutPreference; fontFamily: string; reportFontFamily: string }
+export const DEFAULT_APPEARANCE: AppearanceSettings = { layout: 'portal', fontFamily: 'raleway', reportFontFamily: 'times-new-roman' };
+export function resolveFontFamily(value: string, report = false): string {
+    return (report ? REPORT_FONT_OPTIONS : FONT_OPTIONS).find(font => font.value === value)?.family || (report ? REPORT_FONT_OPTIONS[0].family : FONT_OPTIONS[0].family);
+}
+
+export function normalizeLayout(value: string | null): LayoutPreference {
+    if (value === 'classic') return 'classical';
+    return LAYOUT_OPTIONS.find(option => option.value === value)?.value || 'portal';
+}
+
+export function layoutStorageKey(employeeId?: number): string {
+    return `primebasic-layout:${employeeId || 'local'}`;
+}
+
+export function readLayoutPreference(storage: Pick<Storage, 'getItem'>, employeeId?: number): LayoutPreference {
+    return normalizeLayout(storage.getItem(layoutStorageKey(employeeId)) ?? storage.getItem('primebasic-layout'));
+}
+
+export function useLayoutPreference(_employeeId?: number) {
+    const [settings, setSettings] = useState<AppearanceSettings>(DEFAULT_APPEARANCE);
+    const [isSaving, setIsSaving] = useState(false);
+    const [error, setError] = useState('');
+    useEffect(() => {
+        let active = true;
+        const hydrate = async () => {
+            try {
+                const value = await customFetch<AppearanceSettings>({ path: '/appearance' });
+                if (active) { setSettings(value); setError(''); }
+            } catch (cause) {
+                if (active) setError(cause instanceof Error ? cause.message : 'Unable to load appearance settings');
+            }
+        };
+        hydrate();
+        window.addEventListener(changeEvent, hydrate);
+        window.addEventListener('focus', hydrate);
+        return () => {
+            active = false;
+            window.removeEventListener(changeEvent, hydrate);
+            window.removeEventListener('focus', hydrate);
+        };
+    }, []);
+
+    async function saveAppearance(value: AppearanceSettings) {
+        setIsSaving(true);
+        try {
+            const saved = await customPut<AppearanceSettings>({ path: '/appearance', body: value });
+            setSettings(saved);
+            setError('');
+            window.dispatchEvent(new Event(changeEvent));
+        } catch (cause) {
+            setError(cause instanceof Error ? cause.message : 'Unable to save appearance settings');
+            throw cause;
+        } finally { setIsSaving(false); }
+    }
+
+    return { ...settings, settings, saveAppearance, isSaving, error };
+}

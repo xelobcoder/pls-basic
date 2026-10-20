@@ -1,41 +1,18 @@
 package seeds
 
 import (
-	"time"
-	"primebasic/models"
-	"golang.org/x/crypto/bcrypt"
+	"fmt"
 	"gorm.io/gorm"
-)
-
-const (
-	DefaultAdminUsername = "admin"
-	DefaultAdminPassword = "admin123"
-	DefaultAdminMobile   = "0000000000"
+	"primebasic/models"
 )
 
 func SeedAdminRole(db *gorm.DB) error {
-	var existing models.Role
-	err := db.Where("username = ?", DefaultAdminUsername).First(&existing).Error
-	if err == nil {
-		return nil
-	}
-	if err != gorm.ErrRecordNotFound {
+	var count int64
+	if err := db.Model(&models.Role{}).Where("role = ?", models.Admin).Count(&count).Error; err != nil {
 		return err
 	}
-
-	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(DefaultAdminPassword), bcrypt.DefaultCost)
-	if err != nil {
-		return err
+	if count == 0 {
+		return fmt.Errorf("create the initial administrator through the secure first-run setup screen")
 	}
-
-	adminRole := models.Role{
-		Username:    DefaultAdminUsername,
-		Role:        models.Admin,
-		Password:    string(hashedPassword),
-		DateCreated: time.Now(),
-		Mobile:      DefaultAdminMobile,
-		Status:      models.Activated,
-	}
-
-	return db.Create(&adminRole).Error
+	return nil
 }

@@ -3,6 +3,7 @@ package repository
 import (
 	"primebasic/models"
 	"primebasic/seeds"
+
 	"gorm.io/gorm"
 )
 

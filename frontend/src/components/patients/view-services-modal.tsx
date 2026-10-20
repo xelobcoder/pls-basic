@@ -1,5 +1,5 @@
 "use client"
-import { Button, Modal, Badge, Spinner } from "react-bootstrap"
+import { Button, Modal, Spinner } from "react-bootstrap"
 import { Eye } from "lucide-react"
 import { customFetch } from "@/lib/api"
 import { toast } from "sonner"
@@ -95,9 +95,9 @@ export function ViewServicesModal({ billingId }: { billingId: string }) {
                       <td>{service.patientId}</td>
                       <td>{service.refererType} #{service.refererId}</td>
                       <td>
-                        <Badge bg={service.refunded ? 'danger' : 'success'}>
+                        <span>
                           {service.refunded ? "Refunded" : "Active"}
-                        </Badge>
+                        </span>
                       </td>
                       <td>{currencyFormatter(service.refundAmount)}</td>
                       <td>{new Date(service.createdAt).toLocaleString()}</td>

@@ -18,6 +18,7 @@ import Select from 'react-select'
 import { Cart } from "@/components/billing/cart"
 import { useApp } from "@/context/AppContext"
 import { buildReceiptUrl } from "@/lib/receipt-preferences"
+import { dailyRequestUrl } from '@/lib/laboratory-workflow'
 
 interface PaymentModeOption {
   id: number
@@ -236,7 +237,7 @@ export default function NewTransactionPage() {
       } else {
         toast.success('Transaction completed successfully');
         window.open(buildReceiptUrl(createdBillingId, { autoPrint: true }), '_blank')
-        router.push('/patients/transactions')
+        router.push(dailyRequestUrl(createdBillingId))
       }
 
       setCart([]);

@@ -430,7 +430,7 @@ export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [],
     const allSelected = reports.length > 0 && internallySelectedServiceIds.length === reports.length
 
     return (
-        <div className={styles.page} style={{ fontFamily: selectedFont }}>
+        <div className={styles.page} style={{ fontFamily: selectedFont }} data-laboratory-report>
             {/* Print toolbar */}
             <div className={styles.toolbar}>
                 <Form.Select

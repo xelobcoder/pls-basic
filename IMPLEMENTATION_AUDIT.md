@@ -1,5 +1,7 @@
 # Basic Desktop Upgrade Audit
 
+The baseline below records the initial audit, not the current implementation state. See [PLS_CORRECTION_REPORT.md](PLS_CORRECTION_REPORT.md) for the verified Slack/Portal/Classical, daily-request and startup-seeding corrections.
+
 ## Verified baseline
 
 - Basic root: `pls-basic`; reference projects: sibling `lobnos` and `lobnos-server`.

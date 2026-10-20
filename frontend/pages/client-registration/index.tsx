@@ -129,9 +129,8 @@ export default function PersonalInformationRegistration() {
 
       if (response) {
         toast.success('Registration successful');
-        setLastRegisteredPatient(response);
-        setShowPostRegModal(true);
         form.reset();
+        router.push(`/patients/${encodeURIComponent(response.patientId)}/billing/new-transaction`);
       } else {
         throw new Error('Registration failed');
       }

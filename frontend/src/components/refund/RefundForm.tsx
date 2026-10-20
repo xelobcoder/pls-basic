@@ -1,5 +1,5 @@
 "use client"
-import { Button, Form, Table, Badge } from "react-bootstrap"
+import { Button, Form, Table } from "react-bootstrap"
 import { currencyFormatter } from "@/lib/utility"
 import { useRouter } from "next/navigation"
 
@@ -177,11 +177,11 @@ export function RefundForm({
                 </div>
                 <div className="ms-2">
                   {service.refunded ? (
-                    <Badge bg="secondary" className="small">
+                    <span className="small">
                       Refunded: {currencyFormatter(service.refundAmount)}
-                    </Badge>
+                    </span>
                   ) : (
-                    <Badge bg="success" className="small">Available</Badge>
+                    <span className="small">Available</span>
                   )}
                 </div>
               </li>

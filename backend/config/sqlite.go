@@ -2,6 +2,7 @@ package config
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"net/url"
 	"os"
@@ -13,7 +14,7 @@ import (
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
-	_ "modernc.org/sqlite"
+	moderncsqlite "modernc.org/sqlite"
 )
 
 func DatabasePath() (string, error) {
@@ -62,7 +63,7 @@ func OpenSQLite(path string) (*gorm.DB, error) {
 		connection.Close()
 		return nil, fmt.Errorf("initialize SQLite: %w", err)
 	}
-	if err := db.Exec("PRAGMA journal_mode=WAL").Error; err != nil {
+	if err := enableWAL(db); err != nil {
 		connection.Close()
 		return nil, fmt.Errorf("enable SQLite WAL: %w", err)
 	}
@@ -71,6 +72,21 @@ func OpenSQLite(path string) (*gorm.DB, error) {
 		return nil, err
 	}
 	return db, nil
+}
+
+func enableWAL(db *gorm.DB) error {
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		err := db.Exec("PRAGMA journal_mode=WAL").Error
+		if err == nil {
+			return nil
+		}
+		var driverError *moderncsqlite.Error
+		if !errors.As(err, &driverError) || (driverError.Code()&0xff) != 5 || time.Now().After(deadline) {
+			return err
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
 }
 
 func CheckIntegrity(db *gorm.DB) error {
@@ -129,10 +145,10 @@ func MigrateSQLite(db *gorm.DB) error {
 		if err := tx.Raw("SELECT MAX(version) FROM schema_migrations").Scan(&version).Error; err != nil {
 			return err
 		}
-		if version > 3 {
+		if version > 4 {
 			return fmt.Errorf("database schema is newer than this application; install the newer application")
 		}
-		if version == 3 {
+		if version == 4 {
 			return nil
 		}
 		if version == 0 {
@@ -166,10 +182,20 @@ func MigrateSQLite(db *gorm.DB) error {
 			}
 		}
 		if version < 2 {
-			if err := tx.Exec("INSERT INTO schema_migrations (version) VALUES (2)").Error; err != nil { return err }
+			if err := tx.Exec("INSERT INTO schema_migrations (version) VALUES (2)").Error; err != nil {
+				return err
+			}
 		}
-		if err := tx.Exec("CREATE TABLE IF NOT EXISTS seed_records (seed_key TEXT PRIMARY KEY, record_id INTEGER NOT NULL)").Error; err != nil { return err }
-		if err := tx.Exec("CREATE TABLE IF NOT EXISTS seed_versions (name TEXT PRIMARY KEY, version INTEGER NOT NULL, checked_at TEXT NOT NULL)").Error; err != nil { return err }
-		return tx.Exec("INSERT INTO schema_migrations (version) VALUES (3)").Error
+		if err := tx.Exec("CREATE TABLE IF NOT EXISTS seed_records (seed_key TEXT PRIMARY KEY, record_id INTEGER NOT NULL)").Error; err != nil {
+			return err
+		}
+		if err := tx.Exec("CREATE TABLE IF NOT EXISTS seed_versions (name TEXT PRIMARY KEY, version INTEGER NOT NULL, checked_at TEXT NOT NULL)").Error; err != nil {
+			return err
+		}
+		if version < 3 {
+			if err := tx.Exec("INSERT INTO schema_migrations (version) VALUES (3)").Error; err != nil { return err }
+		}
+		if err := tx.Exec("CREATE TABLE IF NOT EXISTS appearance_settings (id INTEGER PRIMARY KEY CHECK (id = 1), layout TEXT NOT NULL, font_family TEXT NOT NULL, report_font_family TEXT NOT NULL, updated_at DATETIME NOT NULL)").Error; err != nil { return err }
+		return tx.Exec("INSERT INTO schema_migrations (version) VALUES (4)").Error
 	})
 }

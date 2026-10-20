@@ -9,7 +9,7 @@ function load(file, env, dependencies = {}, fetch) {
      const module = { exports: {} };
      const source = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
      const result = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } });
-     vm.runInNewContext(result.outputText, { module, exports: module.exports, require: name => dependencies[name], process: { env }, URL, console, fetch, Buffer, AbortSignal });
+     vm.runInNewContext(result.outputText, { module, exports: module.exports, require: name => dependencies[name], process: { env }, URL, URLSearchParams, console, fetch, Buffer, AbortSignal });
      return module.exports;
 }
 
@@ -42,4 +42,29 @@ test('session validation asks backend instead of trusting decoded claims', async
      });
      assert.equal(await auth.validateToken('unsigned.claims.token'), null);
      assert.equal(authorization, 'Bearer unsigned.claims.token');
+});
+
+test('approved PLS layouts share the reference default typography', () => {
+     const preferences = load('src/hooks/useLayoutPreference.ts', {}, { react: require('react') });
+     assert.equal(preferences.LAYOUT_OPTIONS.map(option => option.label).join(','), 'Classical,Slack,Portal');
+     const values = new Map([['primebasic-layout:1', 'slack'], ['primebasic-layout:2', 'classical']]);
+     const storage = { getItem: key => values.get(key) || null };
+     assert.equal(preferences.readLayoutPreference(storage, 1), 'slack');
+     assert.equal(preferences.readLayoutPreference(storage, 2), 'classical');
+     assert.equal(preferences.readLayoutPreference(storage, 3), 'portal');
+     assert.equal(preferences.normalizeLayout('classic'), 'classical');
+     assert.equal(preferences.normalizeLayout('unsupported'), 'portal');
+     assert.equal(preferences.DEFAULT_APPEARANCE.fontFamily, 'raleway');
+     assert.match(preferences.resolveFontFamily('raleway'), /Raleway/);
+     assert.match(preferences.resolveFontFamily('times-new-roman', true), /Times New Roman/);
+});
+
+test('workflow navigation preserves request identity and rejects external return paths', () => {
+     const workflow = load('src/lib/laboratory-workflow.ts', {});
+     const result = workflow.dailyRequestUrl('SYNTHETIC BILL', '2026-10-20');
+     const url = new URL(result, 'http://localhost');
+     assert.equal(url.searchParams.get('billingId'), 'SYNTHETIC BILL');
+     assert.equal(url.searchParams.get('requestDate'), '2026-10-20');
+     assert.equal(workflow.requestReturnUrl('/operations?billingId=SYNTHETIC'), '/operations?billingId=SYNTHETIC');
+     assert.equal(workflow.requestReturnUrl('//untrusted.example'), '/operations');
 });

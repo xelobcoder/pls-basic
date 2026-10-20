@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react"
 import { customFetch } from "@/lib/api"
-import { Button, Badge, Form } from "react-bootstrap"
+import { Button, Form } from "react-bootstrap"
 import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { toast } from "sonner"
@@ -153,9 +153,7 @@ export default function OrganizationsClient() {
                 <td>{org.name}</td>
                 <td className="text-capitalize">{org.type}</td>
                 <td>
-                  <Badge bg={org.status === 'active' ? 'success' : 'danger'}>
-                    {org.status}
-                  </Badge>
+                  <span className="text-capitalize">{org.status}</span>
                 </td>
                 <td>{org.contactPerson}</td>
                 <td>{org.phone}</td>

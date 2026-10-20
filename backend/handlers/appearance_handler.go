@@ -1,0 +1,48 @@
+package handlers
+
+import (
+	"errors"
+	"time"
+
+	"github.com/gofiber/fiber/v2"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+)
+
+type AppearanceSettings struct {
+	ID uint `json:"-" gorm:"primaryKey"`
+	Layout string `json:"layout"`
+	FontFamily string `json:"fontFamily"`
+	ReportFontFamily string `json:"reportFontFamily"`
+	UpdatedAt time.Time `json:"updatedAt"`
+}
+
+func (AppearanceSettings) TableName() string { return "appearance_settings" }
+
+type AppearanceHandler struct { db *gorm.DB }
+
+func NewAppearanceHandler(db *gorm.DB) *AppearanceHandler { return &AppearanceHandler{db: db} }
+
+func (h *AppearanceHandler) Get(c *fiber.Ctx) error {
+	settings := AppearanceSettings{}
+	err := h.db.First(&settings, 1).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) { settings = AppearanceSettings{ID: 1, Layout: "portal", FontFamily: "raleway", ReportFontFamily: "times-new-roman"} } else if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Unable to load appearance settings"})
+	}
+	return c.JSON(settings)
+}
+
+func (h *AppearanceHandler) Update(c *fiber.Ctx) error {
+	var settings AppearanceSettings
+	if err := c.BodyParser(&settings); err != nil { return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid appearance settings"}) }
+	validLayout := settings.Layout == "classical" || settings.Layout == "slack" || settings.Layout == "portal"
+	fonts := map[string]bool{"raleway": true, "inter": true, "lato": true, "open-sans": true, "candara": true, "segoe-ui": true}
+	reportFonts := map[string]bool{"times-new-roman": true, "raleway": true, "inter": true, "lato": true, "open-sans": true, "candara": true, "segoe-ui": true}
+	if !validLayout || !fonts[settings.FontFamily] || !reportFonts[settings.ReportFontFamily] { return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Select a supported PLS layout and font family"}) }
+	settings.ID = 1
+	settings.UpdatedAt = time.Now().UTC()
+	if err := h.db.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "id"}}, DoUpdates: clause.AssignmentColumns([]string{"layout", "font_family", "report_font_family", "updated_at"})}).Create(&settings).Error; err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Appearance settings could not be saved"})
+	}
+	return c.JSON(settings)
+}

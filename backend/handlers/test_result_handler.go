@@ -209,14 +209,11 @@ func (h *TestResultHandler) GetByID(c *fiber.Ctx) error {
 	}
 
 	// Include patient demographics for demographic-aware range display
+	response["service"] = service
 	if service != nil && service.PatientID != "" {
 		patientRepo := repository.NewPatientRepository(h.db)
 		if patient, patErr := patientRepo.GetByPatientID(service.PatientID); patErr == nil {
-			response["patient"] = fiber.Map{
-				"age":     patient.Age,
-				"ageType": patient.AgeType,
-				"gender":  patient.Gender,
-			}
+			response["patient"] = patient
 		}
 	}
 

@@ -72,3 +72,33 @@ func TestSecureFirstRun(t *testing.T) {
 		}
 	}
 }
+
+func TestAppearanceUpdatesRequireAdministrator(t *testing.T) {
+	db, err := config.OpenSQLite(filepath.Join(t.TempDir(), "appearance.sqlite"))
+	if err != nil { t.Fatal(err) }
+	connection, _ := db.DB()
+	defer connection.Close()
+	if err := config.MigrateSQLite(db); err != nil { t.Fatal(err) }
+	if err := utils.InitializeSigningKey(db); err != nil { t.Fatal(err) }
+	handler := NewAppearanceHandler(db)
+	app := fiber.New()
+	app.Get("/appearance", middleware.AuthMiddleware(db), handler.Get)
+	app.Put("/appearance", middleware.AuthMiddleware(db), middleware.RoleAuth(models.Admin), handler.Update)
+	for _, role := range []models.RoleType{models.Scientist, models.Admin} {
+		user := models.Role{Username: "synthetic-"+string(role), Role: role, Password: "synthetic-test-hash", Status: models.Activated}
+		if err := db.Create(&user).Error; err != nil { t.Fatal(err) }
+		token, err := utils.GenerateToken(&user)
+		if err != nil { t.Fatal(err) }
+		request := httptest.NewRequest("PUT", "/appearance", bytes.NewBufferString(`{"layout":"classical","fontFamily":"raleway","reportFontFamily":"times-new-roman"}`))
+		request.Header.Set("Authorization", "Bearer "+token)
+		request.Header.Set("Content-Type", "application/json")
+		response, err := app.Test(request)
+		if err != nil { t.Fatal(err) }
+		response.Body.Close()
+		expected := 403
+		if role == models.Admin { expected = 200 }
+		if response.StatusCode != expected { t.Fatalf("role %s update: got %d expected %d", role, response.StatusCode, expected) }
+	}
+	var stored AppearanceSettings
+	if err := db.First(&stored, 1).Error; err != nil || stored.Layout != "classical" || stored.FontFamily != "raleway" { t.Fatalf("administrator preference did not persist: %+v %v", stored, err) }
+}

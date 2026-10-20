@@ -23,6 +23,7 @@
 
 .darkHeader {
     grid-area: header;
+    min-width: 0;
     height: var(--header-height);
     border-bottom: 1px solid var(--theme-header-border, #e9ecef);
     display: flex;
@@ -39,6 +40,8 @@
     justify-content: space-between;
     align-items: center;
     width: 100%;
+    min-width: 0;
+    gap: 12px;
 }
 
 .headerCompany {
@@ -48,6 +51,8 @@
     min-width: 0;
     flex: 1;
 }
+
+.headerCompany img { flex: 0 0 32px; }
 
 .companyName {
     font-size: 1.125rem;
@@ -66,6 +71,7 @@
     align-items: center;
     gap: 12px;
     min-width: 0;
+    flex: 0 0 auto;
 }
 
 .userInfoBlock {
@@ -73,12 +79,18 @@
     flex-direction: column;
     align-items: flex-end;
     line-height: 1.2;
+    min-width: 0;
+    max-width: 200px;
 }
 
 .userPrimary {
     font-size: 0.9rem;
     font-weight: 600;
     color: var(--theme-header-text, #2c3e50);
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .userSecondary {
@@ -93,6 +105,7 @@
     background: transparent;
     width: 36px;
     height: 36px;
+    flex: 0 0 36px;
     border-radius: 8px;
     transition: background-color 0.2s ease;
     display: flex;
@@ -261,13 +274,31 @@
 }
 
 .portal {
-    --theme-sidebar-width: 224px;
+    --header-height: 64px;
+    --theme-sidebar-width: 250px;
+    --theme-sidebar-bg: #18212f;
+    --theme-sidebar-text: #e7edf5;
+    --theme-sidebar-hover: rgba(255, 255, 255, .08);
+    --theme-sidebar-active: rgba(46, 125, 50, .22);
+    --theme-sidebar-border: #263244;
+    --theme-header-text: #111827;
+    --theme-accent: #4caf50;
+    font-size: 14px;
 }
 
 .workspace {
-    --theme-sidebar-width: 208px;
-    grid-template-columns: 52px auto minmax(0, 1fr);
-    grid-template-areas: "rail header header" "rail sidebar content";
+    --header-height: 58px;
+    --theme-sidebar-width: 272px;
+    --theme-sidebar-bg: #4a154b;
+    --theme-sidebar-text: #f8f4f8;
+    --theme-sidebar-hover: rgb(249 237 255 / 12%);
+    --theme-sidebar-active: #f9edff;
+    --theme-sidebar-border: #613563;
+    --theme-header-text: #1d1c1d;
+    --theme-body-bg: #f8f8f8;
+    grid-template-areas: "header header" "sidebar content";
+    font-size: 13px;
+    line-height: 1.45;
 }
 
 .workspace .leftColumn {
@@ -275,33 +306,18 @@
     min-height: 0;
 }
 
-.workspaceRail {
-    grid-area: rail;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-    padding: 14px 4px;
-    background: #176b3b;
-}
+.classical { --theme-sidebar-width: 248px; }
+.portal .contentWrapper { max-width: 1320px; padding: 22px 24px; }
+.portal .darkHeader { padding-inline: 24px; }
+.workspace .contentWrapper { max-width: none; padding: 20px 24px; }
+.portal .leftColumn, .workspace .leftColumn { border-right: 1px solid var(--theme-sidebar-border); }
+.mobileOverlay { display: none; }
 
-.workspaceRail a {
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 6px;
-    color: white;
-}
-
-.workspaceRail a:hover,
-.workspaceRail a:focus-visible {
-    background: rgba(255, 255, 255, 0.18);
-}
-
-.layoutSwitch {
-    display: flex;
-    flex-shrink: 0;
+.headerActions > .layoutSwitch {
+    width: 122px;
+    min-width: 0;
+    max-width: 122px;
+    flex: 0 0 122px;
     border: 1px solid var(--theme-header-border);
     border-radius: 6px;
     overflow: hidden;
@@ -327,19 +343,28 @@
 }
 
 @media (max-width: 768px) {
-    .workspace {
-        grid-template-columns: 44px minmax(0, 1fr);
-        grid-template-areas: "rail header" "rail content";
+    .container {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "header" "content";
     }
 
-    .workspace .leftColumn {
-        display: none;
+    .leftColumn {
+        position: fixed;
+        top: var(--header-height);
+        bottom: 0;
+        left: 0;
+        width: min(280px, 86vw);
+        height: calc(100dvh - var(--header-height));
+        min-height: 0;
+        z-index: 1060;
+        visibility: hidden;
+        transform: translateX(-105%);
     }
 
-    .workspaceRail a {
-        width: 36px;
-        height: 36px;
-    }
+    .mobileOpen { visibility: visible; transform: translateX(0); }
+    .mobileOverlay { display: block; position: fixed; inset: var(--header-height) 0 0; background: rgba(0, 0, 0, .3); border: 0; z-index: 1050; }
+    .portal .contentWrapper, .workspace .contentWrapper { padding: 12px; }
+    .headerActions > .layoutSwitch { width: 105px; max-width: 105px; flex-basis: 105px; }
 
     .headerActions {
         gap: 4px;

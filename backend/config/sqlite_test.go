@@ -2,11 +2,11 @@ package config
 
 import (
 	"errors"
+	"os"
 	"path/filepath"
 	"primebasic/models"
 	"primebasic/seeds"
 	"sync"
-	"os"
 	"testing"
 
 	"gorm.io/gorm"
@@ -134,70 +134,154 @@ func TestStartupRepairsSeedRecordsWithoutResettingCustomizations(t *testing.T) {
 	t.Setenv("DB_HOST", "")
 	t.Setenv("DB_NAME", "")
 	db, err := InitDB()
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	connection, _ := db.DB()
 	defer connection.Close()
 	counts := make(map[string]int64)
 	for _, table := range []string{"paymentmodes", "test_categories", "test_panels", "testcreationrules"} {
 		var count int64
-		if err := db.Table(table).Count(&count).Error; err != nil { t.Fatal(err) }
+		if err := db.Table(table).Count(&count).Error; err != nil {
+			t.Fatal(err)
+		}
 		counts[table] = count
-		if counts[table] == 0 { t.Fatalf("missing initial seed group %s", table) }
+		if counts[table] == 0 {
+			t.Fatalf("missing initial seed group %s", table)
+		}
 	}
 	var users int64
-	if err := db.Model(&models.Role{}).Count(&users).Error; err != nil || users != 0 { t.Fatalf("seeder created universal administrator: %v", err) }
+	if err := db.Model(&models.Role{}).Count(&users).Error; err != nil || users != 0 {
+		t.Fatalf("seeder created universal administrator: %v", err)
+	}
 	var panel models.TestPanel
-	if err := db.First(&panel).Error; err != nil { t.Fatal(err) }
-	if err := db.Model(&panel).Updates(map[string]interface{}{"name": "Locally Customized Panel", "price": 73.25}).Error; err != nil { t.Fatal(err) }
+	if err := db.First(&panel).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Model(&panel).Updates(map[string]interface{}{"name": "Locally Customized Panel", "price": 73.25}).Error; err != nil {
+		t.Fatal(err)
+	}
+	var customizedRule models.TestCreationRule
+	if err := db.First(&customizedRule).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Model(&customizedRule).Updates(map[string]interface{}{"name": "Synthetic locally edited rule", "units": "synthetic-unit"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	var savedRule models.TestCreationRule
+	if err := db.First(&savedRule, customizedRule.ID).Error; err != nil || savedRule.Name != "Synthetic locally edited rule" || savedRule.Units != "synthetic-unit" {
+		t.Fatalf("clinical rule customization reset: %v", err)
+	}
+	var missingRule models.TestCreationRule
+	if err := db.Where("id != ?", customizedRule.ID).First(&missingRule).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Delete(&missingRule).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := seeds.RunAllSeeds(db); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.First(&models.TestCreationRule{}, missingRule.ID).Error; err != nil {
+		t.Fatal("missing catalogue rule was not restored", err)
+	}
 	var mode models.PaymentMode
-	if err := db.Where("name = ?", "Cash").First(&mode).Error; err != nil { t.Fatal(err) }
-	if err := db.Model(&mode).Updates(map[string]interface{}{"name": "Local Cash Label", "description": "Customized", "is_active": false}).Error; err != nil { t.Fatal(err) }
+	if err := db.Where("name = ?", "Cash").First(&mode).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Model(&mode).Updates(map[string]interface{}{"name": "Local Cash Label", "description": "Customized", "is_active": false}).Error; err != nil {
+		t.Fatal(err)
+	}
 	admin := models.Role{Username: "synthetic-custom-admin", Password: "synthetic-hash-not-a-default", Role: models.Manager}
-	if err := db.Create(&admin).Error; err != nil { t.Fatal(err) }
+	if err := db.Create(&admin).Error; err != nil {
+		t.Fatal(err)
+	}
 	patient := models.Client{PatientID: "SYNTHETIC-PRESERVE", FirstName: "Synthetic"}
-	if err := db.Create(&patient).Error; err != nil { t.Fatal(err) }
+	if err := db.Create(&patient).Error; err != nil {
+		t.Fatal(err)
+	}
 	for attempt := 0; attempt < 2; attempt++ {
-		if err := seeds.RunAllSeeds(db); err != nil { t.Fatal(err) }
+		if err := seeds.RunAllSeeds(db); err != nil {
+			t.Fatal(err)
+		}
 	}
 	for table, expected := range counts {
 		var count int64
-		if err := db.Table(table).Count(&count).Error; err != nil || count != expected { t.Fatalf("seed duplicates in %s: %d != %d, %v", table, count, expected, err) }
+		if err := db.Table(table).Count(&count).Error; err != nil || count != expected {
+			t.Fatalf("seed duplicates in %s: %d != %d, %v", table, count, expected, err)
+		}
 	}
 	var updated models.TestPanel
-	if err := db.First(&updated, panel.PrimKey).Error; err != nil || updated.Price != 73.25 || updated.Name != "Locally Customized Panel" { t.Fatalf("panel customization reset: %+v %v", updated, err) }
+	if err := db.First(&updated, panel.PrimKey).Error; err != nil || updated.Price != 73.25 || updated.Name != "Locally Customized Panel" {
+		t.Fatalf("panel customization reset: %+v %v", updated, err)
+	}
 	var savedMode models.PaymentMode
-	if err := db.First(&savedMode, mode.ID).Error; err != nil || savedMode.Name != "Local Cash Label" || savedMode.IsActive { t.Fatalf("payment customization reset: %+v %v", savedMode, err) }
+	if err := db.First(&savedMode, mode.ID).Error; err != nil || savedMode.Name != "Local Cash Label" || savedMode.IsActive {
+		t.Fatalf("payment customization reset: %+v %v", savedMode, err)
+	}
 	var savedAdmin models.Role
-	if err := db.First(&savedAdmin, admin.EmployeeID).Error; err != nil || savedAdmin.Password != admin.Password || savedAdmin.Role != models.Manager { t.Fatalf("administrator reset: %v", err) }
-	if err := db.First(&models.Client{}, patient.ID).Error; err != nil { t.Fatal("patient removed", err) }
-	if err := db.Exec("DELETE FROM paymentmodes WHERE name = ?", "Card").Error; err != nil { t.Fatal(err) }
-	if err := db.Exec("UPDATE seed_versions SET version = 999").Error; err != nil { t.Fatal(err) }
-	if err := seeds.RunAllSeeds(db); err != nil { t.Fatal(err) }
+	if err := db.First(&savedAdmin, admin.EmployeeID).Error; err != nil || savedAdmin.Password != admin.Password || savedAdmin.Role != models.Manager {
+		t.Fatalf("administrator reset: %v", err)
+	}
+	if err := db.First(&models.Client{}, patient.ID).Error; err != nil {
+		t.Fatal("patient removed", err)
+	}
+	if err := db.Exec("DELETE FROM paymentmodes WHERE name = ?", "Card").Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Exec("UPDATE seed_versions SET version = 999").Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := seeds.RunAllSeeds(db); err != nil {
+		t.Fatal(err)
+	}
 	var repaired int64
-	if err := db.Model(&models.PaymentMode{}).Where("name = ?", "Card").Count(&repaired).Error; err != nil || repaired != 1 { t.Fatalf("marker prevented seed repair: %d %v", repaired, err) }
-	if err := db.Exec("DELETE FROM paymentmodes").Error; err != nil { t.Fatal(err) }
+	if err := db.Model(&models.PaymentMode{}).Where("name = ?", "Card").Count(&repaired).Error; err != nil || repaired != 1 {
+		t.Fatalf("marker prevented seed repair: %d %v", repaired, err)
+	}
+	if err := db.Exec("DELETE FROM paymentmodes").Error; err != nil {
+		t.Fatal(err)
+	}
 	connection.Close()
 	restarted, err := InitDB()
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	restartedConnection, _ := restarted.DB()
 	defer restartedConnection.Close()
-	if err := restarted.Model(&models.PaymentMode{}).Count(&repaired).Error; err != nil || repaired != counts["paymentmodes"] { t.Fatalf("startup did not repair missing group: %d %v", repaired, err) }
+	if err := restarted.Model(&models.PaymentMode{}).Count(&repaired).Error; err != nil || repaired != counts["paymentmodes"] {
+		t.Fatalf("startup did not repair missing group: %d %v", repaired, err)
+	}
 }
 
 func TestInterruptedAndConcurrentSeedInitialization(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "retry.sqlite")
 	db, err := OpenSQLite(path)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	connection, _ := db.DB()
 	defer connection.Close()
-	if err := MigrateSQLite(db); err != nil { t.Fatal(err) }
-	if err := db.Exec("CREATE TRIGGER synthetic_seed_failure BEFORE INSERT ON paymentmodes WHEN NEW.name = 'Card' BEGIN SELECT RAISE(ABORT, 'synthetic interruption'); END").Error; err != nil { t.Fatal(err) }
-	if err := seeds.RunAllSeeds(db); err == nil { t.Fatal("interrupted seeding reported success") }
+	if err := MigrateSQLite(db); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Exec("CREATE TRIGGER synthetic_seed_failure BEFORE INSERT ON paymentmodes WHEN NEW.name = 'Card' BEGIN SELECT RAISE(ABORT, 'synthetic interruption'); END").Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := seeds.RunAllSeeds(db); err == nil {
+		t.Fatal("interrupted seeding reported success")
+	}
 	var count int64
-	if err := db.Model(&models.PaymentMode{}).Count(&count).Error; err != nil || count != 0 { t.Fatalf("partial seed transaction committed: %d %v", count, err) }
-	if err := db.Exec("DROP TRIGGER synthetic_seed_failure").Error; err != nil { t.Fatal(err) }
+	if err := db.Model(&models.PaymentMode{}).Count(&count).Error; err != nil || count != 0 {
+		t.Fatalf("partial seed transaction committed: %d %v", count, err)
+	}
+	if err := db.Exec("DROP TRIGGER synthetic_seed_failure").Error; err != nil {
+		t.Fatal(err)
+	}
 	other, err := OpenSQLite(path)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	otherConnection, _ := other.DB()
 	defer otherConnection.Close()
 	var group sync.WaitGroup
@@ -208,15 +292,64 @@ func TestInterruptedAndConcurrentSeedInitialization(t *testing.T) {
 	}
 	group.Wait()
 	close(failures)
-	for err := range failures { if err != nil { t.Fatal(err) } }
-	if err := db.Model(&models.PaymentMode{}).Count(&count).Error; err != nil || count != int64(len(seeds.GetDefaultPaymentModes())) { t.Fatalf("concurrent seeds duplicated: %d %v", count, err) }
+	for err := range failures {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := db.Model(&models.PaymentMode{}).Count(&count).Error; err != nil || count != int64(len(seeds.GetDefaultPaymentModes())) {
+		t.Fatalf("concurrent seeds duplicated: %d %v", count, err)
+	}
 }
 
 func TestCorruptDatabaseFailsWithoutReplacingFile(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "corrupt.sqlite")
 	data := []byte("synthetic invalid database fixture")
-	if err := os.WriteFile(path, data, 0600); err != nil { t.Fatal(err) }
-	if _, err := OpenSQLite(path); err == nil { t.Fatal("corrupt database accepted") }
+	if err := os.WriteFile(path, data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := OpenSQLite(path); err == nil {
+		t.Fatal("corrupt database accepted")
+	}
 	retained, err := os.ReadFile(path)
-	if err != nil || string(retained) != string(data) { t.Fatalf("corrupt source was replaced: %v", err) }
+	if err != nil || string(retained) != string(data) {
+		t.Fatalf("corrupt source was replaced: %v", err)
+	}
+}
+
+func TestConcurrentFullStartupInitializesOnce(t *testing.T) {
+	t.Setenv("PLS_DATABASE_PATH", filepath.Join(t.TempDir(), "concurrent-startup.sqlite"))
+	t.Setenv("DB_HOST", "")
+	t.Setenv("DB_NAME", "")
+	var group sync.WaitGroup
+	failures := make(chan error, 4)
+	for attempt := 0; attempt < 4; attempt++ {
+		group.Add(1)
+		go func() {
+			defer group.Done()
+			db, err := InitDB()
+			if err == nil {
+				connection, _ := db.DB()
+				connection.Close()
+			}
+			failures <- err
+		}()
+	}
+	group.Wait()
+	close(failures)
+	for err := range failures {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	db, err := InitDB()
+	if err != nil {
+		t.Fatal(err)
+	}
+	connection, _ := db.DB()
+	defer connection.Close()
+	var count int64
+	if err := db.Model(&models.PaymentMode{}).Count(&count).Error; err != nil || count != int64(len(seeds.GetDefaultPaymentModes())) {
+		t.Fatalf("concurrent startup duplicated defaults: %d %v", count, err)
+	}
 }

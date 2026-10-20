@@ -1,5 +1,5 @@
 "use client"
-import { Modal, Badge } from "react-bootstrap"
+import { Modal } from "react-bootstrap"
 import { currencyFormatter, formatDate } from "@/lib/utility"
 
 interface ServicesDialogProps {
@@ -18,11 +18,11 @@ interface ServicesDialogProps {
 
 export function ServicesDialog({ services, onOpenChange }: ServicesDialogProps) {
   return (
-    <Modal show={!!services} onHide={() => onOpenChange(false)} size="xl">
+    <Modal show={!!services} onHide={() => onOpenChange(false)} size="xl" animation={false} dialogClassName="pls-top-dialog">
       <Modal.Header closeButton>
         <Modal.Title>Transaction Services Details</Modal.Title>
       </Modal.Header>
-      <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+      <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }} data-pls-tables>
         <div className="table-responsive">
           <table className="table table-striped table-hover">
             <thead className="table-light">
@@ -40,9 +40,9 @@ export function ServicesDialog({ services, onOpenChange }: ServicesDialogProps) 
                   <td>{service.testId || 'N/A'}</td>
                   <td>{currencyFormatter(service.price)}</td>
                   <td>
-                    <Badge bg={service.refunded ? 'danger' : 'success'}>
+                    <span>
                       {service.refunded ? 'Refunded' : 'Active'}
-                    </Badge>
+                    </span>
                   </td>
                   <td>{service.refererType}</td>
                   <td>{formatDate(service.createdAt)}</td>

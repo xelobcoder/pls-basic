@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/router'
 import { customFetch } from '@/lib/api'
 import { toast } from 'sonner'
-import { Button, Badge } from 'react-bootstrap'
+import { Button } from 'react-bootstrap'
 import { ArrowLeft, Printer } from 'lucide-react'
 import { format } from 'date-fns'
 
@@ -263,17 +263,7 @@ export default function BillingReportPage() {
                                         <td><code className="small">{svc.testId}</code></td>
                                         <td>{Number(svc.price).toFixed(2)}</td>
                                         <td>
-                                            {isRefunded ? (
-                                                <Badge bg="secondary">Refunded</Badge>
-                                            ) : status === 'validated' ? (
-                                                <Badge bg="success">Validated</Badge>
-                                            ) : status === 'completed' ? (
-                                                <Badge bg="info">Completed</Badge>
-                                            ) : status === 'pending' ? (
-                                                <Badge bg="warning" text="dark">Pending</Badge>
-                                            ) : (
-                                                <Badge bg="light" text="dark">No Result</Badge>
-                                            )}
+                                            <span className="text-capitalize">{isRefunded ? 'Refunded' : status || 'No Result'}</span>
                                         </td>
                                         <td>
                                             {isValidated && !isRefunded && (

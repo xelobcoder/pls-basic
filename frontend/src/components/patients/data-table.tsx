@@ -9,7 +9,7 @@ import {
   useReactTable,
   SortingState
 } from "@tanstack/react-table"
-import { Table, Button } from "react-bootstrap"
+import { Button } from "react-bootstrap"
 import { OnChangeFn, PaginationState } from "@tanstack/react-table"
 
 interface DataTableProps<TData, TValue> {
@@ -50,7 +50,8 @@ export function DataTable<TData, TValue>({
   })
 
   return (
-    <div className="d-flex flex-column gap-4">
+    <div className={`${styles.tablewrapper} mt-0`}>
+      <div className="table-responsive">
       <table className={styles.table}>
         <thead className="table-light">
           {table.getHeaderGroups().map((headerGroup) => (
@@ -58,7 +59,7 @@ export function DataTable<TData, TValue>({
               {headerGroup.headers.map((header) => (
                 <th
                   key={header.id}
-                  className="fw-semibold px-3 py-3 text-dark cursor-pointer user-select-none"
+                  className="fw-semibold user-select-none"
                   onClick={header.column.getToggleSortingHandler()}
                   style={{ minWidth: '120px' }}
                 >
@@ -99,7 +100,7 @@ export function DataTable<TData, TValue>({
             table.getRowModel().rows.map((row) => (
               <tr key={row.id} className="align-middle">
                 {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id} className="px-3 py-3">
+                  <td key={cell.id}>
                     {flexRender(
                       cell.column.columnDef.cell,
                       cell.getContext()
@@ -120,11 +121,12 @@ export function DataTable<TData, TValue>({
           )}
         </tbody>
       </table>
-
-      <div className="d-flex justify-content-between align-items-center">
+      </div>
+      <div className="pls-pagination-bar">
         <div className="text-muted small">
-          Page {table.getState().pagination.pageIndex + 1} of {pageCount}
+          Page {table.getState().pagination.pageIndex + 1} of {Math.max(1, pageCount)}
         </div>
+        <select aria-label="Patients per page" className="form-select form-select-sm w-auto" value={pagination.pageSize} onChange={event => onPaginationChange({ pageIndex: 0, pageSize: Number(event.target.value) })}>{[10, 25, 50, 100].map(count => <option key={count} value={count}>{count} per page</option>)}</select>
         <div className="d-flex gap-2">
           <Button
             variant="outline-secondary"

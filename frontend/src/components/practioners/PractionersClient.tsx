@@ -3,7 +3,7 @@
 
 import { useState, useEffect, Suspense } from "react"
 import { customFetch, customDelete } from "@/lib/api"
-import { Button, Badge, Form } from "react-bootstrap"
+import { Button, Form } from "react-bootstrap"
 import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { toast } from "sonner"
@@ -190,9 +190,9 @@ export default function PractitionersClient() {
                                     <td>{practitioner.email}</td>
                                     <td>{practitioner.commission_rate ? `${practitioner.commission_rate}%` : 'N/A'}</td>
                                     <td>
-                                        <Badge bg={practitioner.status === "active" ? "success" : "danger"}>
+                                        <span className="text-capitalize">
                                             {practitioner.status.charAt(0).toUpperCase() + practitioner.status.slice(1)}
-                                        </Badge>
+                                        </span>
                                     </td>
                                     <td>
                                         {new Date(practitioner.createdAt).toLocaleDateString()}

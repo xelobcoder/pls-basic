@@ -3,11 +3,13 @@ import { Button, Form, Table } from 'react-bootstrap'
 import { useForm, SubmitHandler } from "react-hook-form"
 import { LinkedDrug, TestCreationRule, TestResults } from '@/components/results/types'
 import styles from '../../../styles/SmsTemplateList.module.css'
+import { Save, ArrowLeft, ShieldCheck } from 'lucide-react'
 
 interface TestResultsFormProps {
 	testRules: TestCreationRule[]
 	isCompleted: boolean
 	onSubmit: SubmitHandler<TestResults>
+	onSaveAndReturn?: SubmitHandler<TestResults>
 	servicePanelName: string,
 	isNew: boolean,
 	isSubmitting: boolean
@@ -50,6 +52,7 @@ function getRuleRange(rule: TestCreationRule, ageGroup: AgeGroup | null): { lowe
 export function TestResultsForm({
 	testRules,
 	onSubmit,
+	onSaveAndReturn,
 	validateResultsAction,
 	servicePanelName,
 	isSubmitting,
@@ -224,9 +227,9 @@ export function TestResultsForm({
 		)
 	}
 	return (
-		<div className="border rounded p-3">
+		<div>
 			<div>
-				<h2 className="fs-5 fw-semibold mb-4 bg-light p-3 border-bottom">Enter Test Results for {servicePanelName}</h2>
+				<h1 className="h5 fw-semibold mb-3 border-bottom pb-2">{servicePanelName}</h1>
 				{isCompleted && (
 					<Button
 						variant="outline-success"
@@ -234,17 +237,17 @@ export function TestResultsForm({
 						onClick={() => { validateResultsAction() }}
 						className="mb-4"
 					>
-						Validate Result
+						<ShieldCheck size={16} className="me-1" />Validate Result
 					</Button>
 				)}
 			</div>
 			<Form onSubmit={methods.handleSubmit(onSubmit)}>
 				<div className="table-responsive">
-					<table className={styles.table}>
+					<table className={styles.table} aria-label="Laboratory result entry">
 						<thead>
 							<tr>
-								<th>Test Name</th>
-								<th>Value</th>
+								<th style={{ width: '45%' }}>Investigation</th>
+								<th style={{ width: '25%' }}>Observed Value</th>
 								<th>Units</th>
 								<th>Range</th>
 							</tr>
@@ -313,10 +316,10 @@ export function TestResultsForm({
 					</div>
 				)}
 
-				<div className="mt-3">
+				<div className="d-flex flex-wrap gap-2 mt-3 border-top pt-3">
 					<Button
 						type="submit"
-						variant="outline-primary"
+						variant="primary"
 						size="sm"
 						disabled={isSubmitting}
 					>
@@ -326,9 +329,10 @@ export function TestResultsForm({
 								{isNew ? "Saving Record ......" : "Updating Record....."}
 							</>
 						) : (
-							"Save Records"
+							<><Save size={16} className="me-1" />Save Results</>
 						)}
 					</Button>
+					{onSaveAndReturn && <Button type="button" variant="outline-primary" size="sm" disabled={isSubmitting} onClick={methods.handleSubmit(onSaveAndReturn)}><ArrowLeft size={16} className="me-1" />Save and Return</Button>}
 				</div>
 			</Form>
 		</div>

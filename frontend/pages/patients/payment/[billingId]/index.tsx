@@ -12,6 +12,7 @@ import { useRouter } from "next/router"
 import { useState, useEffect } from "react"
 import { toast } from "sonner"
 import { buildReceiptUrl } from "@/lib/receipt-preferences"
+import { dailyRequestUrl } from '@/lib/laboratory-workflow'
 
 
 
@@ -191,6 +192,7 @@ export default function PaymentPage() {
         <Button onClick={handleBackToTransactions} variant="outline-secondary" size="sm">
           Back
         </Button>
+        <Button onClick={() => router.push(dailyRequestUrl(String(billingId)))} variant="primary" size="sm">Continue to Laboratory</Button>
       </div>
       <div>
         <div className="mb-2">

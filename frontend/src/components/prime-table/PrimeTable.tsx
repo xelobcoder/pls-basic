@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { ChevronUp, ChevronDown } from 'lucide-react';
+import { ChevronUp, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import styles from './../../../styles/SmsTemplateList.module.css';
 import {
     ColumnDef,
@@ -20,6 +20,7 @@ interface PrimeTableProps<TData, TValue> {
     pagination: PaginationState;
     onPaginationChange: OnChangeFn<PaginationState>;
     isLoading?: boolean;
+    rowStyling?: { type: 'custom'; getRowStyle?: (row: TData) => React.CSSProperties; getRowClassName?: (row: TData) => string };
 }
 
 export function PrimeTable<TData, TValue>({
@@ -29,6 +30,7 @@ export function PrimeTable<TData, TValue>({
     pagination,
     onPaginationChange,
     isLoading = false,
+    rowStyling,
 }: PrimeTableProps<TData, TValue>) {
     const [sorting, setSorting] = React.useState<SortingState>([]);
     const totalCount = data.length;
@@ -53,7 +55,7 @@ export function PrimeTable<TData, TValue>({
 
     return (
         <div className={styles.tablewrapper}>
-            <div className="mx-3 my-2 d-flex justify-content-between flex-wrap gap-2 align-items-center">
+            <div className="pls-table-controls border-0 rounded-0">
                 <div className="small text-muted">
                     Current Page: {table.getState().pagination.pageIndex + 1}
                     <span className={styles.paginationSeparator}>|</span>
@@ -61,7 +63,7 @@ export function PrimeTable<TData, TValue>({
                 </div>
             </div>
 
-            <div style={{ overflowX: 'auto', maxWidth: '100%', fontFamily: 'Candara, Calibri, Segoe UI, sans-serif' }}>
+            <div className="table-responsive">
                 <table className={`table table-striped table-sm ${styles.table}`}>
                     <thead className="table-light">
                         {table.getHeaderGroups().map((headerGroup) => (
@@ -69,8 +71,11 @@ export function PrimeTable<TData, TValue>({
                                 {headerGroup.headers.map((header) => (
                                     <th
                                         key={header.id}
-                                        className="fw-semibold px-3 py-3 text-dark cursor-pointer user-select-none"
+                                        className="fw-semibold user-select-none"
                                         onClick={header.column.getToggleSortingHandler()}
+                                        tabIndex={header.column.getCanSort() ? 0 : undefined}
+                                        aria-sort={header.column.getCanSort() ? header.column.getIsSorted() === 'asc' ? 'ascending' : header.column.getIsSorted() === 'desc' ? 'descending' : 'none' : undefined}
+                                        onKeyDown={event => { if (header.column.getCanSort() && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); header.column.toggleSorting(); } }}
                                         style={{
                                             width: header.column.columnDef.size,
                                             minWidth: header.column.columnDef.minSize || '120px',
@@ -109,9 +114,9 @@ export function PrimeTable<TData, TValue>({
                             </tr>
                         ) : table.getRowModel().rows?.length ? (
                             table.getRowModel().rows.map((row) => (
-                                <tr key={row.id} className="align-middle">
+                                <tr key={row.id} className={`align-middle ${rowStyling?.getRowClassName?.(row.original) || ''}`} style={rowStyling?.getRowStyle?.(row.original)}>
                                     {row.getVisibleCells().map((cell) => (
-                                        <td key={cell.id} className="px-3 py-3">
+                                        <td key={cell.id}>
                                             {flexRender(cell.column.columnDef.cell, cell.getContext())}
                                         </td>
                                     ))}
@@ -119,7 +124,7 @@ export function PrimeTable<TData, TValue>({
                             ))
                         ) : (
                             <tr>
-                                <td colSpan={100} className={styles.noDataCell}>
+                                <td colSpan={columns.length} className={styles.noDataCell}>
                                     <div className={styles.noDataWrapper}>
                                         <svg
                                             xmlns="http://www.w3.org/2000/svg"
@@ -153,32 +158,38 @@ export function PrimeTable<TData, TValue>({
                     </tbody>
                     <tfoot>
                         <tr>
-                            <td colSpan={2} className="text-secondary-emphasis">
+                                                        <td colSpan={columns.length}>
+                                                            <div className="pls-pagination-bar border-0 p-0">
+                                                            <div className="small text-muted">
                                 <span>Current Page: {table.getState().pagination.pageIndex + 1}</span>
                                 <span className={styles.paginationSeparator}>|</span>
                                 <span>Item Count: {totalCount}</span>
-                            </td>
-                            <td colSpan={Math.max(columns.length - 1, 1)}>
+                                                            </div>
                                 <div className={styles.paginationContainer}>
                                     <Button
+                                        aria-label="Previous page"
+                                        title="Previous page"
                                         variant="outline-secondary"
                                         size="sm"
                                         onClick={() => table.previousPage()}
                                         disabled={!table.getCanPreviousPage()}
                                         className={styles.paginationBtn}
                                     >
-                                        Previous
+                                        <ChevronLeft size={16} aria-label="Previous page" />
                                     </Button>
                                     <Button
+                                        aria-label="Next page"
+                                        title="Next page"
                                         variant="outline-secondary"
                                         size="sm"
                                         onClick={() => table.nextPage()}
                                         disabled={!table.getCanNextPage()}
                                         className={styles.paginationBtn}
                                     >
-                                        Next
+                                        <ChevronRight size={16} aria-label="Next page" />
                                     </Button>
                                 </div>
+                                                            </div>
                             </td>
                         </tr>
                     </tfoot>

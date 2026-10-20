@@ -5,6 +5,7 @@ import { toast } from "sonner"
 import { getReceiptPreferences, setReceiptPreferences, type ReceiptPrintMode } from "@/lib/receipt-preferences"
 import { useApp } from '@/context/AppContext'
 import { Download } from 'lucide-react'
+import { FONT_OPTIONS, REPORT_FONT_OPTIONS, LAYOUT_OPTIONS, useLayoutPreference, type AppearanceSettings } from '@/hooks/useLayoutPreference'
 
 
 // Lazy load tab contents
@@ -30,6 +31,14 @@ export default function SettingsPage() {
   const [receiptMode, setReceiptMode] = useState<ReceiptPrintMode>('thermal')
   const [backingUp, setBackingUp] = useState(false)
   const { user } = useApp()
+  const { settings: appearance, saveAppearance, isSaving: savingAppearance, error: appearanceError } = useLayoutPreference(user?.employeeid)
+  const [appearanceDraft, setAppearanceDraft] = useState<AppearanceSettings>(appearance)
+  useEffect(() => { setAppearanceDraft(appearance) }, [appearance])
+
+  async function saveAppearanceSettings() {
+    try { await saveAppearance(appearanceDraft); toast.success('Appearance settings saved') }
+    catch (error) { toast.error(error instanceof Error ? error.message : 'Unable to save appearance settings') }
+  }
 
   async function downloadBackup() {
     setBackingUp(true)
@@ -75,6 +84,15 @@ export default function SettingsPage() {
       <div className="mb-4">
         <div className="mb-4">
           <h2 className="h3 fw-bold">Settings</h2>
+          {user?.role === 'admin' && <section aria-label="Application appearance" className="border-bottom pb-3 mb-3">
+            <h3 className="h6">Appearance</h3>
+            {appearanceError && <div role="alert" className="text-danger">{appearanceError}</div>}
+            <div className="row g-3 mb-3">
+              <Form.Group controlId="application-layout" className="col-md-4"><Form.Label>Application Layout</Form.Label><Form.Select value={appearanceDraft.layout} onChange={event => setAppearanceDraft(current => ({ ...current, layout: event.target.value as AppearanceSettings['layout'] }))}>{LAYOUT_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</Form.Select></Form.Group>
+              <Form.Group controlId="application-font" className="col-md-4"><Form.Label>Application Font Family</Form.Label><Form.Select value={appearanceDraft.fontFamily} onChange={event => setAppearanceDraft(current => ({ ...current, fontFamily: event.target.value }))}>{FONT_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</Form.Select></Form.Group>
+              <Form.Group controlId="report-font" className="col-md-4"><Form.Label>Report Font Family</Form.Label><Form.Select value={appearanceDraft.reportFontFamily} onChange={event => setAppearanceDraft(current => ({ ...current, reportFontFamily: event.target.value }))}>{REPORT_FONT_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</Form.Select></Form.Group>
+            </div><Button size="sm" disabled={savingAppearance} onClick={saveAppearanceSettings}>{savingAppearance ? 'Saving...' : 'Save Appearance'}</Button>
+          </section>}
           {['admin', 'manager'].includes(user?.role || '') && <Button variant="outline-secondary" size="sm" disabled={backingUp} onClick={downloadBackup}><Download size={16} className="me-2" />{backingUp ? 'Verifying Backup...' : 'Download Backup'}</Button>}
           <p className="text-muted">Manage laboratory settings and configurations</p>
         </div>
