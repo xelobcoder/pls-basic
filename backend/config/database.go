@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"primebasic/seeds"
 
 	"github.com/joho/godotenv"
 	"gorm.io/gorm"
@@ -25,6 +26,16 @@ func InitDB() (*gorm.DB, error) {
 		return nil, err
 	}
 	if err := MigrateSQLite(db); err != nil {
+		connection, _ := db.DB()
+		connection.Close()
+		return nil, err
+	}
+	if err := seeds.RunAllSeeds(db); err != nil {
+		connection, _ := db.DB()
+		connection.Close()
+		return nil, err
+	}
+	if err := CheckIntegrity(db); err != nil {
 		connection, _ := db.DB()
 		connection.Close()
 		return nil, err

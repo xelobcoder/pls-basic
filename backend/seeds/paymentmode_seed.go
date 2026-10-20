@@ -2,6 +2,7 @@ package seeds
 
 import (
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 	"primebasic/models"
 )
 
@@ -26,17 +27,10 @@ func GetDefaultPaymentModes() []models.PaymentMode {
 }
 
 func SeedPaymentModes(db *gorm.DB) error {
-	paymentModes := GetDefaultPaymentModes()
-	
-	for _, mode := range paymentModes {
-		var existing models.PaymentMode
-		err := db.Where("name = ?", mode.Name).First(&existing).Error
-		if err == gorm.ErrRecordNotFound {
-			if err := db.Create(&mode).Error; err != nil {
-				return err
-			}
+	return db.Transaction(func(tx *gorm.DB) error {
+		for _, mode := range GetDefaultPaymentModes() {
+			if err := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&mode).Error; err != nil { return err }
 		}
-	}
-	
-	return nil
+		return nil
+	})
 }

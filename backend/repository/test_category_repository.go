@@ -2,6 +2,7 @@ package repository
 
 import (
 	"primebasic/models"
+	"primebasic/seeds"
 	"gorm.io/gorm"
 )
 
@@ -44,16 +45,5 @@ func (r *TestCategoryRepository) GetByName(category string) (*models.TestCategor
 }
 
 func (r *TestCategoryRepository) InitializeDefaultCategories() error {
-    // Drop existing table and recreate
-    if err := r.db.Migrator().DropTable(&models.TestCategory{}); err != nil {
-        return err
-    }
-    
-    // Auto migrate to create table with new schema
-    if err := r.db.AutoMigrate(&models.TestCategory{}); err != nil {
-        return err
-    }
-
-    // Insert default categories
-    return r.db.Create(models.GetDefaultCategories()).Error
+	return seeds.RunAllSeeds(r.db)
 }

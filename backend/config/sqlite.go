@@ -129,10 +129,10 @@ func MigrateSQLite(db *gorm.DB) error {
 		if err := tx.Raw("SELECT MAX(version) FROM schema_migrations").Scan(&version).Error; err != nil {
 			return err
 		}
-		if version > 2 {
+		if version > 3 {
 			return fmt.Errorf("database schema is newer than this application; install the newer application")
 		}
-		if version == 2 {
+		if version == 3 {
 			return nil
 		}
 		if version == 0 {
@@ -165,6 +165,11 @@ func MigrateSQLite(db *gorm.DB) error {
 				return fmt.Errorf("schema upgrade aborted; retain original database and review duplicate or inconsistent records: %w", err)
 			}
 		}
-		return tx.Exec("INSERT INTO schema_migrations (version) VALUES (2)").Error
+		if version < 2 {
+			if err := tx.Exec("INSERT INTO schema_migrations (version) VALUES (2)").Error; err != nil { return err }
+		}
+		if err := tx.Exec("CREATE TABLE IF NOT EXISTS seed_records (seed_key TEXT PRIMARY KEY, record_id INTEGER NOT NULL)").Error; err != nil { return err }
+		if err := tx.Exec("CREATE TABLE IF NOT EXISTS seed_versions (name TEXT PRIMARY KEY, version INTEGER NOT NULL, checked_at TEXT NOT NULL)").Error; err != nil { return err }
+		return tx.Exec("INSERT INTO schema_migrations (version) VALUES (3)").Error
 	})
 }
