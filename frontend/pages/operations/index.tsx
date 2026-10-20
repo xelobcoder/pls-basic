@@ -54,14 +54,24 @@ export default function Page() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [reload, setReload] = useState(0)
+  const [filtersHydrated, setFiltersHydrated] = useState(false)
 
   useEffect(() => {
     if (!router.isReady) return
     const billingId = typeof router.query.billingId === 'string' ? router.query.billingId : ''
     const date = typeof router.query.requestDate === 'string' ? router.query.requestDate : ''
     if (billingId) {
-      const next = { ...initialFilters(), filterType: 'billingid', q: billingId, startDate: date, endDate: date }
-      setFilters(next); setApplied(next); setDateFilter(date ? 'Custom Range' : 'All')
+      let next = { ...initialFilters(), filterType: 'billingid', q: billingId, startDate: date, endDate: date }
+      let selectedDate = date ? 'Custom Range' : 'All'
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(filterStorageKey) || 'null')
+        if (!date && saved?.filters?.filterType === 'billingid' && saved.filters.q === billingId) {
+          next = { ...next, ...saved.filters, filterType: 'billingid', q: billingId }
+          selectedDate = saved.dateFilter || 'All'
+        }
+      } catch { sessionStorage.removeItem(filterStorageKey) }
+      setFilters(next); setApplied(next); setDateFilter(selectedDate)
+      setFiltersHydrated(true)
       return
     }
     try {
@@ -72,11 +82,13 @@ export default function Page() {
         setFilters(next); setApplied(next); setDateFilter(saved.dateFilter || 'Today')
       }
     } catch { sessionStorage.removeItem(filterStorageKey) }
+    setFiltersHydrated(true)
   }, [router.isReady, router.query.billingId, router.query.requestDate])
 
   useEffect(() => {
+    if (!filtersHydrated) return
     try { sessionStorage.setItem(filterStorageKey, JSON.stringify({ filters: applied, dateFilter })) } catch { }
-  }, [applied, dateFilter])
+  }, [applied, dateFilter, filtersHydrated])
 
   useEffect(() => {
     let active = true

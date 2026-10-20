@@ -40,6 +40,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
                signal: AbortSignal.timeout(30000),
                redirect: 'error',
           });
+          if (segments.length === 1 && segments[0] === 'appearance' && response.status === 404) {
+               return res.status(503).json({ error: 'The running Go backend is out of date. Restart the Go service to load appearance settings; existing records are unchanged.' });
+          }
           res.setHeader('Cache-Control', 'no-store');
           res.setHeader('Content-Type', response.headers.get('content-type') || 'application/json');
           return res.status(response.status).send(Buffer.from(await response.arrayBuffer()));

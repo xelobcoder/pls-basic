@@ -1,5 +1,5 @@
 import React from 'react'
-import { Button, Form, Table } from 'react-bootstrap'
+import { Button, Form } from 'react-bootstrap'
 import { useForm, SubmitHandler } from "react-hook-form"
 import { LinkedDrug, TestCreationRule, TestResults } from '@/components/results/types'
 import styles from '../../../styles/SmsTemplateList.module.css'

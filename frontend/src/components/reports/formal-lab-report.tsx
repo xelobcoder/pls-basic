@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useState } from 'react'
 import { Button } from 'react-bootstrap'
 import { Printer } from 'lucide-react'
+import Image from 'next/image'
 import { customFetch } from '@/lib/api'
 import { toast } from 'sonner'
 import styles from './formal-lab-report.module.css'
@@ -233,20 +234,20 @@ function buildFlag(result: ResultItem, patient: PatientInfo): string {
     return ''
 }
 
-function buildReferenceRange(result: ResultItem, patient: PatientInfo): string {
+export function buildReferenceRange(result: ResultItem, patient: PatientInfo): string {
     if ((result.plan || '').toLowerCase() === 'drugsensitivity') {
         return ''
     }
 
     if (result.plan === 'limits') {
         const { lower, upper } = resolveReferenceLimits(result, getAgeGroup(patient))
-        if (lower !== null || upper !== null) {
+        if (String(lower ?? '').trim() !== '' || String(upper ?? '').trim() !== '') {
             return `${lower ?? ''}~${upper ?? ''}`
         }
     } else {
         const hasLimits =
-            (result.lowerLimit !== undefined && result.lowerLimit !== null) ||
-            (result.upperLimit !== undefined && result.upperLimit !== null)
+            String(result.lowerLimit ?? '').trim() !== '' ||
+            String(result.upperLimit ?? '').trim() !== ''
         if (hasLimits) {
             return `${result.lowerLimit ?? ''}~${result.upperLimit ?? ''}`
         }
@@ -469,11 +470,12 @@ export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [],
                     <div className={styles.companyInfo}>
                         <div className={styles.brandIdentity}>
                             {logoUrl ? (
-                                <img
+                                <Image
                                     src={logoUrl}
                                     alt={facility.FacilityName}
+                                    width={40}
+                                    height={40}
                                     className={styles.logo}
-                                    crossOrigin="anonymous"
                                 />
                             ) : null}
                             <div className={styles.companyText}><div className={styles.companyName}>{facilityNameParts[0]}</div>{facilityNameParts.length > 1 && <div className={styles.companySubName}>{facilityNameParts.slice(1).join(' ')}</div>}</div>

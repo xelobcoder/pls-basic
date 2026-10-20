@@ -263,6 +263,17 @@ textarea {
     cursor: pointer;
   }
 
+  [data-pls-tables] table.pls-result-entry-table th,
+  [data-pls-tables] table.pls-result-entry-table td {
+    font-size: 12px;
+    padding: 4px 6px !important;
+    border: 1px solid var(--bs-border-color, #dee2e6);
+  }
+
+  .pls-result-entry-table input,
+  .pls-result-entry-table select { max-width: 100%; min-width: 100px; font-size: 12px; }
+  .pls-result-entry-table label { margin-bottom: 0; }
+
   [data-pls-tables] .table-responsive {
     max-width: 100%;
     overscroll-behavior-inline: contain;

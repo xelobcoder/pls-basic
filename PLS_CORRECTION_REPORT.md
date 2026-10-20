@@ -1,5 +1,18 @@
 # PLS Layout, Daily Request and Seed Corrections
 
+## Latest Typography and Result Workflow Update
+
+This section supersedes the earlier per-user appearance description below.
+
+- All Google fonts declared in `lobnos/app/layout.tsx` are bundled locally: Inter, Open Sans, Raleway, Lato, Roboto, Nunito Sans, Source Sans 3, Poppins, IBM Plex Sans, Noto Sans, Work Sans, DM Sans, Public Sans and Fira Sans. Lexend Deca, referenced by the lobnos report settings, is included as well. Candara/Segoe UI remain available as Windows font choices.
+- Application font, report font and layout selection now live only in the administrator's Settings appearance section. The header and report toolbar no longer provide font/layout selectors. Shared preferences are stored in SQLite, not independently changed by each staff account. `PUT /api/v1/appearance` is enforced as admin-only by Go; authenticated staff can read the configured appearance.
+- Schema version 4 adds the singleton appearance-settings table without rewriting patient data. The existing Go process must be restarted to load the new route and migration. An older process returning 404 now produces an explicit restart-required message through the proxy instead of a generic font error.
+- The report is adapted from `lobnos/components/ResultView/LaboratoryReport.tsx`, `MdsCompanyInformation.tsx`, `MdsPersonalInformation.tsx`, `result-settings.ts`, `components/ResutlUI/useCustomResultTemplatingPreview.tsx` and `app/result/labreport/4/MDSLancet.Template.module.css`: split lab identity/contact header, patient/lab references, white test-name band, royal-blue table header, configured report font and A4 print margins. Existing values, units, reference selection and abnormal flags are preserved. Missing references remain blank, including preservation of valid zero bounds.
+- Result entry follows `lobnos/components/LabTestForms/ResultEntryMainEntryBase.jsx`: Parameter, Value, Unit, Reference, Mode and Constraints, with patient/request context and compact cells. Complete rule metadata is retained rather than dropping demographic-specific bounds.
+- Daily Requests defaults to all payment/result states, loads a selected date immediately and retains the current request/date on return. Paid, completed requests no longer disappear behind the old unpaid default. Registration opens billing directly; completed billing opens its request; payment offers Continue to Laboratory; results support Save and Return and in-place refresh.
+- Verification: full Go suite, TypeScript, targeted ESLint, production frontend/CGO-disabled Go preparation, font/navigation/reference-format unit checks and runtime appearance persistence all passed. Browser checks loaded all fifteen Google font files, confirmed the configured input/report families, saved and validated synthetic results, verified a paid completed request on its selected date, and inspected a 28-row report in print media with no horizontal overflow and hidden app controls.
+- No real patient database was used for destructive testing. Printer-driver-specific pagination and facility-customized lobnos report settings were not certified as pixel-identical; the implementation follows the inspected default report structure and its supported Basic data.
+
 Verified on Windows, 2026-10-20. The latest instruction selects **Slack, Portal and Classical**, superseding the four-layout list in the earlier attachment. Flat and SPA are not added.
 
 ## Reference Files Inspected

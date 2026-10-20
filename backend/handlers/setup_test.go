@@ -119,4 +119,26 @@ func TestAppearanceUpdatesRequireAdministrator(t *testing.T) {
 	if err := db.First(&stored, 1).Error; err != nil || stored.Layout != "classical" || stored.FontFamily != "raleway" {
 		t.Fatalf("administrator preference did not persist: %+v %v", stored, err)
 	}
+	var admin models.Role
+	if err := db.Where("username = ?", "synthetic-admin").First(&admin).Error; err != nil {
+		t.Fatal(err)
+	}
+	token, err := utils.GenerateToken(&admin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, font := range []string{"inter", "open-sans", "raleway", "lato", "roboto", "nunito-sans", "source-sans-3", "poppins", "ibm-plex-sans", "noto-sans", "work-sans", "dm-sans", "public-sans", "fira-sans", "lexend-deca"} {
+		body := `{"layout":"portal","fontFamily":"` + font + `","reportFontFamily":"` + font + `"}`
+		request := httptest.NewRequest("PUT", "/appearance", bytes.NewBufferString(body))
+		request.Header.Set("Authorization", "Bearer "+token)
+		request.Header.Set("Content-Type", "application/json")
+		response, err := app.Test(request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		response.Body.Close()
+		if response.StatusCode != 200 {
+			t.Fatalf("lobnos font %s rejected: %d", font, response.StatusCode)
+		}
+	}
 }

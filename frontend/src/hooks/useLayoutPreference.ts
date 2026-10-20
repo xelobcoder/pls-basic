@@ -41,14 +41,6 @@ export function normalizeLayout(value: string | null): LayoutPreference {
      return LAYOUT_OPTIONS.find(option => option.value === value)?.value || 'portal';
 }
 
-export function layoutStorageKey(employeeId?: number): string {
-     return `primebasic-layout:${employeeId || 'local'}`;
-}
-
-export function readLayoutPreference(storage: Pick<Storage, 'getItem'>, employeeId?: number): LayoutPreference {
-     return normalizeLayout(storage.getItem(layoutStorageKey(employeeId)) ?? storage.getItem('primebasic-layout'));
-}
-
 export function useLayoutPreference(_employeeId?: number) {
      const [settings, setSettings] = useState<AppearanceSettings>(DEFAULT_APPEARANCE);
      const [isSaving, setIsSaving] = useState(false);

@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { calculateAgeDetails } from "@/lib/age-calculator";
 import { registrationSchema, type RegistrationData } from "@/lib/validations/client";
 import { ClientRegistrationForm } from "@/components/patients/client-registration-form";
-import { Button, Form, Modal } from "react-bootstrap";
+import { Button, Form } from "react-bootstrap";
 import { useRouter } from "next/router";
 
 type contactBelongsTo = 'self' | 'relative' | 'friend' | 'other';
@@ -35,8 +35,6 @@ export default function PersonalInformationRegistration() {
   const [lookupQuery, setLookupQuery] = useState('');
   const [lookupLoading, setLookupLoading] = useState(false);
   const [matches, setMatches] = useState<PatientInformation[]>([]);
-  const [showPostRegModal, setShowPostRegModal] = useState(false);
-  const [lastRegisteredPatient, setLastRegisteredPatient] = useState<PatientInformation | null>(null);
 
   const form = useForm<RegistrationData, unknown, RegistrationData>({
     resolver: zodResolver(registrationSchema),
@@ -209,31 +207,6 @@ export default function PersonalInformationRegistration() {
           </div>
         </div>
       </div>
-      {/* Post-registration modal */}
-      <Modal show={showPostRegModal} onHide={() => setShowPostRegModal(false)} centered>
-        <Modal.Header closeButton>
-          <Modal.Title>Registration Successful</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          <p>Do you want to stay on this page or go straight to billing for this client?</p>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" onClick={() => setShowPostRegModal(false)}>
-            Stay on this page
-          </Button>
-          <Button
-            variant="primary"
-            onClick={() => {
-              setShowPostRegModal(false);
-              if (lastRegisteredPatient) {
-                router.push(`/patients/${lastRegisteredPatient.patientId}/billing/new-transaction`);
-              }
-            }}
-          >
-            Go to Billing
-          </Button>
-        </Modal.Footer>
-      </Modal>
     </div>
   );
 }

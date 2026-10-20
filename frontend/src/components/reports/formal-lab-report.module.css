@@ -14,6 +14,8 @@
 	font-family: 'Times New Roman', Times, serif;
 }
 
+.page :is(h1, h2, h3, h4, h5, h6, table, th, td) { font-family: inherit; }
+
 .toolbar {
 	display: flex;
 	justify-content: flex-end;
@@ -46,9 +48,24 @@
 	align-items: start;
 }
 
-.brandIdentity { display: flex; align-items: center; min-width: 0; gap: 8px; }
-.companySubName { font-size: 12px; text-transform: uppercase; overflow-wrap: anywhere; }
-.labContactHeader { text-align: right; font-size: 10pt; line-height: 1.3; }
+.brandIdentity {
+	display: flex;
+	align-items: center;
+	min-width: 0;
+	gap: 8px;
+}
+
+.companySubName {
+	font-size: 12px;
+	text-transform: uppercase;
+	overflow-wrap: anywhere;
+}
+
+.labContactHeader {
+	text-align: right;
+	font-size: 10pt;
+	line-height: 1.3;
+}
 
 /* Report title bar — "MEDICAL LABORATORY REPORT" */
 .reportTitleBar {
@@ -213,7 +230,9 @@
 	line-height: 1.25;
 }
 
-.resultsTable td:first-child { font-weight: bold; }
+.resultsTable td:first-child {
+	font-weight: bold;
+}
 
 .resultsTable thead {
 	display: table-header-group;

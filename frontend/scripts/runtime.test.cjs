@@ -82,6 +82,14 @@ test('packaged runtime setup, authenticated proxy and patient survive complete r
           assert.match(cookieHeader, /HttpOnly/);
           assert.match(cookieHeader, /SameSite=Strict/);
           const cookie = cookieHeader.split(';')[0];
+          response = await fetch(`${runtime.origin}/api/backend/appearance`, { headers: { Cookie: cookie } });
+          assert.equal(response.status, 200);
+          assert.equal((await response.json()).fontFamily, 'raleway');
+          response = await fetch(`${runtime.origin}/api/backend/appearance`, {
+               method: 'PUT', headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+               body: JSON.stringify({ layout: 'portal', fontFamily: 'poppins', reportFontFamily: 'lexend-deca' }),
+          });
+          assert.equal(response.status, 200, await response.text());
           response = await fetch(`${runtime.origin}/api/backend/clients/register`, {
                method: 'POST', headers: { Cookie: cookie, 'Content-Type': 'application/json' },
                body: JSON.stringify({ firstname: 'Synthetic', lastname: 'Restart', gender: 'female', age: 30, ageType: 'Yrs' }),
@@ -98,5 +106,10 @@ test('packaged runtime setup, authenticated proxy and patient survive complete r
           assert.equal(response.status, 200);
           assert.equal((await response.json()).firstname, 'Synthetic');
           assert.equal((await (await fetch(`${runtime.origin}/api/backend/setup`)).json()).setupRequired, false);
+          response = await fetch(`${runtime.origin}/api/backend/appearance`, { headers: { Cookie: cookie } });
+          assert.equal(response.status, 200);
+          const savedAppearance = await response.json();
+          assert.equal(savedAppearance.fontFamily, 'poppins');
+          assert.equal(savedAppearance.reportFontFamily, 'lexend-deca');
      } finally { await runtime.stop(); }
 });
