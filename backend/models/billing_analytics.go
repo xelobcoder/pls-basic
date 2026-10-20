@@ -79,7 +79,7 @@ func (c *ConsistencyChecker) checkConsistency() {
 	startDate := endDate.AddDate(0, 0, -30)
 
 	var actualTotals []struct {
-		Date         time.Time
+		Date         string
 		Revenue      float64
 		Refunds      float64
 		Discounts    float64
@@ -112,11 +112,11 @@ func (c *ConsistencyChecker) checkConsistency() {
                 (date, total_revenue, total_refunds, total_discounts, transaction_count)
             VALUES 
                 (?, ?, ?, ?, ?)
-            ON DUPLICATE KEY UPDATE
-                total_revenue = VALUES(total_revenue),
-                total_refunds = VALUES(total_refunds),
-                total_discounts = VALUES(total_discounts),
-                transaction_count = VALUES(transaction_count)
+			ON CONFLICT(date) DO UPDATE SET
+				total_revenue = excluded.total_revenue,
+				total_refunds = excluded.total_refunds,
+				total_discounts = excluded.total_discounts,
+				transaction_count = excluded.transaction_count
         `, total.Date, total.Revenue, total.Refunds, total.Discounts, total.Transactions).Error
 
 		if err != nil && c.logger != nil {
@@ -202,7 +202,7 @@ func UpdateDailyAnalytics(db *gorm.DB, date time.Time) error {
 	var stats DailyRevenue
 
 	err := db.Model(&Billing{}).
-		Where("DATE(billing_date) = ?", date).
+		Where("DATE(billing_date) = DATE(?)", date).
 		Select(`
             COUNT(*) as transactions,
             COALESCE(SUM(total_payable), 0) as revenue,
@@ -217,12 +217,12 @@ func UpdateDailyAnalytics(db *gorm.DB, date time.Time) error {
 
 	return db.Exec(`
         INSERT INTO billing_daily_summary (date, total_revenue, total_refunds, total_discounts, transaction_count)
-        VALUES (?, ?, ?, ?, ?)
-        ON DUPLICATE KEY UPDATE
-            total_revenue = VALUES(total_revenue),
-            total_refunds = VALUES(total_refunds),
-            total_discounts = VALUES(total_discounts),
-            transaction_count = VALUES(transaction_count)
+		VALUES (DATE(?), ?, ?, ?, ?)
+		ON CONFLICT(date) DO UPDATE SET
+			total_revenue = excluded.total_revenue,
+			total_refunds = excluded.total_refunds,
+			total_discounts = excluded.total_discounts,
+			transaction_count = excluded.transaction_count
     `, date, stats.Revenue, stats.Refunds, stats.Discounts, stats.Transaction).Error
 }
 
@@ -232,7 +232,7 @@ func computeBillingAnalytics(db *gorm.DB, startDate, endDate time.Time) (*Billin
 	analytics.EndDate = endDate
 
 	var summaries []BillingDailySummary
-	err := db.Where("date BETWEEN ? AND ?", startDate, endDate).
+	err := db.Where("date BETWEEN DATE(?) AND DATE(?)", startDate, endDate).
 		Order("date").
 		Find(&summaries).Error
 

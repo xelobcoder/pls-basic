@@ -7,6 +7,12 @@ import { useApp } from '@/context/AppContext';
 import { SidebarProvider } from '@/context/SidebarContext';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import './globals.css';
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/inter/700.css';
+import '@fontsource/lato/400.css';
+import '@fontsource/lato/700.css';
 
 interface AuthenticatedShellProps {
     Component: AppProps['Component'];

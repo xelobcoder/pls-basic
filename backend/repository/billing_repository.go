@@ -121,16 +121,16 @@ func (r *BillingRepository) List(page, pageSize int, startDate, endDate time.Tim
 			query = query.Where("LOWER(billings.patient_id) LIKE ?", searchTerm)
 		case "patientname":
 			query = query.Where(
-				"LOWER(CONCAT_WS(' ', clients.first_name, clients.middle_name, clients.last_name)) LIKE ?",
+				"LOWER(TRIM(COALESCE(clients.first_name, '') || ' ' || COALESCE(NULLIF(clients.middle_name, '') || ' ', '') || COALESCE(clients.last_name, ''))) LIKE ?",
 				searchTerm,
 			)
 		case "ascensionid", "serviceid":
 			// Filter purely by service ID
-			query = query.Joins("LEFT JOIN services ON services.billing_id = billings.id").
+			query = query.Joins("LEFT JOIN services ON services.billing_id = billings.billing_id").
 				Where("services.id = ?", filterValue)
 		case "testname":
 			// Need to join with services to filter by test name
-			query = query.Joins("LEFT JOIN services ON services.billing_id = billings.id").
+			query = query.Joins("LEFT JOIN services ON services.billing_id = billings.billing_id").
 				Where("LOWER(services.test_id) LIKE ? OR LOWER(services.panel_name) LIKE ?", searchTerm, searchTerm)
 		}
 	}
@@ -141,7 +141,7 @@ func (r *BillingRepository) List(page, pageSize int, startDate, endDate time.Tim
 		Preload("Services").
 		Offset((page - 1) * pageSize).
 		Limit(pageSize).
-		Order("created_at desc").
+		Order("billings.created_at desc").
 		Find(&billings).Error
 
 	if err != nil {
@@ -240,7 +240,7 @@ func (r *BillingRepository) GetCommissions(startDate, endDate time.Time) ([]Comm
 	var commissions []CommissionResponse
 
 	query := r.db.Table("services").
-		Select("services.referer_id, CASE WHEN services.referer_type = 'practitioner' THEN CONCAT(practitioners.firstname, ' ', practitioners.lastname) ELSE organizations.name END as referrer, services.referer_type, CASE WHEN services.referer_type = 'practitioner' THEN practitioners.commission_rate ELSE organizations.commission_rate END as commission_rate, SUM(services.price) as total_payable, 0 as total_paid, SUM(services.price * (CASE WHEN services.referer_type = 'practitioner' THEN practitioners.commission_rate ELSE organizations.commission_rate END) / 100) as total_commission").
+		Select("services.referer_id, CASE WHEN services.referer_type = 'practitioner' THEN practitioners.firstname || ' ' || practitioners.lastname ELSE organizations.name END as referrer, services.referer_type, CASE WHEN services.referer_type = 'practitioner' THEN practitioners.commission_rate ELSE organizations.commission_rate END as commission_rate, SUM(services.price) as total_payable, 0 as total_paid, SUM(services.price * (CASE WHEN services.referer_type = 'practitioner' THEN practitioners.commission_rate ELSE organizations.commission_rate END) / 100) as total_commission").
 		Joins("LEFT JOIN practitioners ON services.referer_type = 'practitioner' AND services.referer_id = practitioners.id").
 		Joins("LEFT JOIN organizations ON services.referer_type = 'organization' AND services.referer_id = organizations.id").
 		Where("services.referer_type != 'self'")
@@ -252,7 +252,7 @@ func (r *BillingRepository) GetCommissions(startDate, endDate time.Time) ([]Comm
 		query = query.Where("services.created_at <= ?", endDate)
 	}
 
-	err := query.Group("services.referer_id, services.referer_type, CASE WHEN services.referer_type = 'practitioner' THEN CONCAT(practitioners.firstname, ' ', practitioners.lastname) ELSE organizations.name END, CASE WHEN services.referer_type = 'practitioner' THEN practitioners.commission_rate ELSE organizations.commission_rate END").
+	err := query.Group("services.referer_id, services.referer_type, CASE WHEN services.referer_type = 'practitioner' THEN practitioners.firstname || ' ' || practitioners.lastname ELSE organizations.name END, CASE WHEN services.referer_type = 'practitioner' THEN practitioners.commission_rate ELSE organizations.commission_rate END").
 		Having("SUM(services.price * (CASE WHEN services.referer_type = 'practitioner' THEN practitioners.commission_rate ELSE organizations.commission_rate END) / 100) > 0").
 		Order("total_commission desc").
 		Find(&commissions).Error

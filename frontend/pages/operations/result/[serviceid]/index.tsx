@@ -76,7 +76,6 @@ export default function Page() {
     const [isCompleted, setIsCompleted] = useState<boolean>(false)
     const [isSubmitting, setIsSubmitting] = useState(false)
     const employeeid = useApp().user?.employeeid
-    console.log("Router Query:", router.query);
 
     useEffect(() => {
         async function fetchService() {
@@ -162,6 +161,7 @@ export default function Page() {
             setIsSubmitting(true)
             try {
                 const requestData = {
+                    updatedAt: service.result?.updatedAt,
                     resultEntryBy: employeeid,
                     testId: service.testId || data.results[0]?.testId || '',
                     serviceid: parseInt(router.query.serviceid.toString()),
@@ -226,8 +226,8 @@ export default function Page() {
                     toast.error(response?.message || 'Operation failed')
                 }
 
-            } catch {
-                toast.error('An unexpected error occurred')
+            } catch (error) {
+                toast.error(error instanceof Error ? error.message : 'Unable to save the result')
                 setIsSubmitting(false)
             }
         }
@@ -241,6 +241,7 @@ export default function Page() {
                 path: `/testresults/${router.query.serviceid}/validate`,
                 body: {
                     validatedBy: employeeid,
+                    updatedAt: service?.result?.updatedAt,
                 }
             });
 

@@ -31,9 +31,11 @@ type Service struct {
 	RefundAmount float64     `json:"refundAmount" gorm:"default:0.00"`
 	CreatedAt    time.Time   `json:"createdAt"`
 	UpdatedAt    time.Time   `json:"updatedAt"`
-	Client       Client      `json:"-" gorm:"foreignKey:PatientID;references:PatientID"`
+	Client       Client      `json:"-" gorm:"belongsTo:Client;foreignKey:PatientID;references:PatientID"`
 	PanelName    string      `json:"panelName,omitempty" gorm:"column:panel_name"`
 	CategoryName string      `json:"categoryName,omitempty" gorm:"column:category_name"`
+	PatientName  string      `json:"patientName" gorm:"->;-:migration"`
+	ResultStatus string      `json:"resultStatus" gorm:"->;-:migration"`
 }
 
 func (Service) TableName() string {

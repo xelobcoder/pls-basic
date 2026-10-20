@@ -2,6 +2,8 @@ package routes
 
 import (
 	"primebasic/handlers"
+	"primebasic/middleware"
+	"primebasic/models"
 	"primebasic/repository"
 
 	"github.com/gofiber/fiber/v2"
@@ -24,7 +26,7 @@ func SetupTestResultRoutes(router fiber.Router, db *gorm.DB) {
 	resultGroup.Get("/test/:testId", handler.GetByTestID)
 	resultGroup.Get("/patient/:patientId", handler.GetByPatientID)
 	resultGroup.Put("/:id/status", handler.UpdateStatus)
-	resultGroup.Put("/:id/validate", handler.Validate)
+	resultGroup.Put("/:id/validate", middleware.RoleAuth(models.Admin, models.Manager, models.Scientist), handler.Validate)
 	resultGroup.Delete("/:id", handler.Delete)
 	resultGroup.Get("/result/printout/detail/:serviceid", handler.GetFullTestResultDetail)
 }

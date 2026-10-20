@@ -84,6 +84,7 @@ type ServiceFilter struct {
 	EndDate          *time.Time
 	IncludePanelName bool
 	Status           string
+	Query            string
 }
 
 func (r *ServiceRepository) GetAll(page, limit int, filter ServiceFilter) ([]models.Service, int64, error) {
@@ -91,9 +92,11 @@ func (r *ServiceRepository) GetAll(page, limit int, filter ServiceFilter) ([]mod
 	var total int64
 
 	query := r.db.Model(&models.Service{}).
-		Select("services.*, test_panels.name as panel_name, test_categories.`CATEGORY` as category_name").
+		Select("services.*, test_panels.name as panel_name, test_categories.`CATEGORY` as category_name, TRIM(COALESCE(clients.first_name, '') || ' ' || COALESCE(NULLIF(clients.middle_name, '') || ' ', '') || COALESCE(clients.last_name, '')) as patient_name, COALESCE(test_results.status, 'pending') as result_status").
 		Joins("LEFT JOIN test_panels ON services.test_id = test_panels.test_id").
-		Joins("LEFT JOIN test_categories ON test_panels.category = test_categories.`ID`")
+		Joins("LEFT JOIN test_categories ON test_panels.category = test_categories.`ID`").
+		Joins("LEFT JOIN clients ON clients.patient_id = services.patient_id").
+		Joins("LEFT JOIN test_results ON test_results.serviceid = services.id")
 
 	if filter.ExcludeRefunds {
 		query = query.Where("services.refunded = ?", false)
@@ -104,13 +107,15 @@ func (r *ServiceRepository) GetAll(page, limit int, filter ServiceFilter) ([]mod
 	}
 
 	if filter.EndDate != nil {
-		query = query.Where("services.created_at <= ?", filter.EndDate)
+		query = query.Where("services.created_at < ?", filter.EndDate.AddDate(0, 0, 1))
 	}
 
 	if filter.Status != "" && (filter.Status == "pending" || filter.Status == "validated" || filter.Status == "completed") {
-		query = query.
-			Joins("LEFT JOIN test_results ON test_results.serviceid = services.id").
-			Where("test_results.status = ?", filter.Status)
+		query = query.Where("COALESCE(test_results.status, 'pending') = ?", filter.Status)
+	}
+	if filter.Query != "" {
+		term := "%" + filter.Query + "%"
+		query = query.Where("services.patient_id LIKE ? OR services.billing_id LIKE ? OR test_panels.name LIKE ? OR clients.first_name LIKE ? OR clients.last_name LIKE ? OR CAST(services.id AS TEXT) = ?", term, term, term, term, term, filter.Query)
 	}
 
 	if err := query.Count(&total).Error; err != nil {

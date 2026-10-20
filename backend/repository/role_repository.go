@@ -1,13 +1,16 @@
 package repository
 
 import (
-	"gorm.io/gorm"
 	"primebasic/models"
+
+	"gorm.io/gorm"
 )
 
 type RoleRepository struct {
 	db *gorm.DB
 }
+
+func (r *RoleRepository) DB() *gorm.DB { return r.db }
 
 func NewRoleRepository(db *gorm.DB) *RoleRepository {
 	return &RoleRepository{db: db}
@@ -46,27 +49,27 @@ func (r *RoleRepository) Update(role *models.Role) error {
 }
 
 func (r *RoleRepository) DeactivateUser(employeeID uint) error {
-    return r.db.Model(&models.Role{}).
-        Where("employeeid = ?", employeeID).
-        Update("action_status", models.Deactivated).Error
+	return r.db.Model(&models.Role{}).
+		Where("employeeid = ?", employeeID).
+		Update("action_status", models.Deactivated).Error
 }
 
 func (r *RoleRepository) ActivateUser(employeeID uint) error {
-    return r.db.Model(&models.Role{}).
-        Where("employeeid = ?", employeeID).
-        Update("action_status", models.Activated).Error
+	return r.db.Model(&models.Role{}).
+		Where("employeeid = ?", employeeID).
+		Update("action_status", models.Activated).Error
 }
 
 func (r *RoleRepository) GetActiveUsers() ([]models.Role, error) {
-    var roles []models.Role
-    err := r.db.Where("action_status = ?", models.Activated).Find(&roles).Error
-    return roles, err
+	var roles []models.Role
+	err := r.db.Where("action_status = ?", models.Activated).Find(&roles).Error
+	return roles, err
 }
 
 func (r *RoleRepository) GetUserByID(employeeID uint) (*models.Role, error) {
-    var role models.Role
-    err := r.db.Where("employeeid = ? AND action_status = ?", employeeID, models.Activated).First(&role).Error
-    return &role, err
+	var role models.Role
+	err := r.db.Where("employeeid = ? AND action_status = ?", employeeID, models.Activated).First(&role).Error
+	return &role, err
 }
 
 func (r *RoleRepository) List() ([]models.Role, error) {

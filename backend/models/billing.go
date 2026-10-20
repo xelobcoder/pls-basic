@@ -32,7 +32,7 @@ type Billing struct {
 	PaymentModes   string        `json:"paymentModes" gorm:"type:varchar(100);default:'1'"`
 	PaymentDetails []PaymentMode `json:"paymentDetails" gorm:"-"`
 	UpdatedBy      uint          `json:"updatedBy" gorm:"not null;default:1"`
-	Client         Client        `json:"client" gorm:"foreignKey:PatientID;references:PatientID;constraint:OnDelete:CASCADE,OnUpdate:CASCADE"`
+	Client         Client        `json:"client" gorm:"belongsTo:Client;foreignKey:PatientID;references:PatientID;constraint:OnDelete:CASCADE,OnUpdate:CASCADE"`
 	Services       []Service     `json:"services" gorm:"foreignKey:BillingID;references:BillingID"`
 }
 
@@ -167,7 +167,7 @@ func (b *Billing) AfterDelete(tx *gorm.DB) error {
 }
 
 func updateBillingSummary(tx *gorm.DB, date time.Time) error {
-	err := tx.Raw(`
+	err := tx.Exec(`
         INSERT INTO billing_daily_summary (date, total_revenue, total_refunds, total_discounts, transaction_count)
         SELECT 
             DATE(?),
@@ -177,11 +177,11 @@ func updateBillingSummary(tx *gorm.DB, date time.Time) error {
             COUNT(*)
         FROM billings 
         WHERE DATE(billing_date) = DATE(?)
-        ON DUPLICATE KEY UPDATE
-            total_revenue = VALUES(total_revenue),
-            total_refunds = VALUES(total_refunds),
-            total_discounts = VALUES(total_discounts),
-            transaction_count = VALUES(transaction_count)
+		ON CONFLICT(date) DO UPDATE SET
+			total_revenue = excluded.total_revenue,
+			total_refunds = excluded.total_refunds,
+			total_discounts = excluded.total_discounts,
+			transaction_count = excluded.transaction_count
     `, date, date).Error
 	if err == nil {
 		InvalidateAnalyticsCache()

@@ -18,7 +18,7 @@ const sidebarLinks = [
 	{ name: 'Organizations', href: '/organizations', icon: Folder },
 	{ name: 'Transactions', href: '/patients/transactions', icon: FileText },
 	{ name: 'Commissions', href: '/billings/commissions', icon: DollarSign },
-	{ name: 'Services', href: '/operations', icon: FileText },
+	{ name: 'Daily Requests', href: '/operations', icon: FileText },
 	{ name: 'Analytics', href: '/analytics', icon: TrendingUp },
 	{ name: 'Reports', href: '/reports', icon: BarChart },
 	{ name: 'Settings', href: '/settings', icon: Settings },
@@ -56,6 +56,8 @@ export function Sidebar() {
 							href={item.href}
 							className={`${styles.navItem} ${isActive ? styles.navItemActive : ''}`}
 							title={!isOpen ? item.name : undefined}
+							aria-label={item.name}
+							aria-current={isActive ? 'page' : undefined}
 						>
 							<span className={styles.navIcon}>
 								<Icon size={18} strokeWidth={isActive ? 2.5 : 2} />

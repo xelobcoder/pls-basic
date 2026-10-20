@@ -15,18 +15,17 @@ export async function validateToken(token: string): Promise<DecodeTokenResponse 
     if (!token) return null;
 
     try {
-        // For now, just parse the JWT manually to get claims
-        // In production, validate with backend or use a library like jsonwebtoken
-        const parts = token.split('.');
-        if (parts.length !== 3) return null;
-
-        const decoded = JSON.parse(Buffer.from(parts[1], 'base64').toString());
-        return {
-            employeeId: decoded.employeeId,
-            username: decoded.username,
-            role: decoded.role,
-            email: decoded.email,
-        };
+        const base = process.env.PLS_BACKEND_URL || process.env.NEXT_PUBLIC_API_URL?.trim() || API_CONFIG.getBaseURL();
+        const response = await fetch(`${base.replace(/\/+$/, '')}/session`, {
+            headers: {
+                Authorization: `Bearer ${token}`,
+                ...(process.env.PLS_DESKTOP_TOKEN ? { 'X-PLS-Desktop-Key': process.env.PLS_DESKTOP_TOKEN } : {}),
+            },
+            signal: AbortSignal.timeout(10000),
+            cache: 'no-store',
+        });
+        if (!response.ok) return null;
+        return await response.json() as DecodeTokenResponse;
     } catch {
         return null;
     }

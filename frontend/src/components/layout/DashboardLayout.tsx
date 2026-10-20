@@ -8,7 +8,7 @@ import { useSidebar } from '@/context/SidebarContext';
 import { useApp } from '@/context/AppContext';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { Toaster } from 'sonner';
-import { Menu } from 'lucide-react';
+import { Menu, LayoutDashboard, PanelsLeftBottom, House, FlaskConical, Users, Settings, Sun, Moon, Type, LogOut, Building2, Receipt, Stethoscope } from 'lucide-react';
 import styles from './DashboardLayout.module.css';
 
 interface DashboardLayoutProps {
@@ -32,6 +32,7 @@ export function DashboardLayout({
     const [mounted, setMounted] = useState(false);
     const [isFontSelectorOpen, setIsFontSelectorOpen] = useState(false);
     const [selectedFont, setSelectedFont] = useState('inter');
+    const [layout, setLayout] = useState<'portal' | 'slack'>('portal');
 
     const fontOptions = useMemo(() => [
         { key: 'inter', label: 'Inter', value: "'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" },
@@ -61,21 +62,23 @@ export function DashboardLayout({
             return;
         }
 
-        const savedFont = window.localStorage.getItem('primebasic-font') || 'inter';
-        applyFontPreference(savedFont);
+        const savedLayout = window.localStorage.getItem('primebasic-layout') === 'slack' ? 'slack' : 'portal';
+        setLayout(savedLayout);
+        const savedFont = window.localStorage.getItem('primebasic-font') || (savedLayout === 'slack' ? 'lato' : 'inter');
+        applyFontPreference(savedFont, false);
         setSelectedFont(savedFont);
     }, []);
 
     const quickApps = useMemo(() => [
-        { icon: '🏠', label: 'Dashboard', href: '/' },
-        { icon: '👥', label: 'Patients', href: '/patients' },
-        { icon: '👨‍⚕️', label: 'Practitioners', href: '/practitioners' },
-        { icon: '🏥', label: 'Organizations', href: '/organizations' },
-        { icon: '💳', label: 'Transactions', href: '/patients/transactions' },
-        { icon: '⚙️', label: 'Settings', href: '/settings' },
+        { icon: House, label: 'Dashboard', href: '/' },
+        { icon: Users, label: 'Patients', href: '/patients' },
+        { icon: Stethoscope, label: 'Practitioners', href: '/practitioners' },
+        { icon: Building2, label: 'Organizations', href: '/organizations' },
+        { icon: Receipt, label: 'Transactions', href: '/patients/transactions' },
+        { icon: Settings, label: 'Settings', href: '/settings' },
     ], []);
 
-    function applyFontPreference(fontKey: string) {
+    function applyFontPreference(fontKey: string, persist = true) {
         if (typeof window === 'undefined') {
             return;
         }
@@ -84,8 +87,14 @@ export function DashboardLayout({
         const selected = fontOptions.find((font) => font.key === fontKey)?.value || fontOptions[0].value;
         root.style.setProperty('--theme-font-family', selected);
         root.style.setProperty('--font-sans', selected);
-        window.localStorage.setItem('primebasic-font', fontKey);
+        if (persist) window.localStorage.setItem('primebasic-font', fontKey);
         setSelectedFont(fontKey);
+    }
+
+    function changeLayout(value: 'portal' | 'slack') {
+        setLayout(value);
+        window.localStorage.setItem('primebasic-layout', value);
+        if (!window.localStorage.getItem('primebasic-font')) applyFontPreference(value === 'slack' ? 'lato' : 'inter', false);
     }
 
     function getLicenseColor() {
@@ -100,10 +109,16 @@ export function DashboardLayout({
         return '#28a745';
     }
 
-    const labName = (company || '').trim();
+    const labName = (company || '').trim() || 'Prime Laboratory Basic';
 
     return (
-        <div className={styles.container}>
+        <div className={`${styles.container} ${layout === 'slack' ? styles.workspace : styles.portal}`} data-layout={layout}>
+            {layout === 'slack' && <nav className={`${styles.workspaceRail} d-print-none`} aria-label="Workspace modules">
+                <Link href="/" title="Dashboard" aria-label="Dashboard"><House size={20} /></Link>
+                <Link href="/operations" title="Daily Requests" aria-label="Daily Requests"><FlaskConical size={20} /></Link>
+                <Link href="/patients" title="Patients" aria-label="Patients"><Users size={20} /></Link>
+                <Link href="/settings" title="Settings" aria-label="Settings"><Settings size={20} /></Link>
+            </nav>}
             <div className={`${styles.leftColumn} d-print-none`}>
                 <Sidebar />
             </div>
@@ -116,6 +131,10 @@ export function DashboardLayout({
 
                     <div className={styles.headerActions}>
                         {customActions}
+                        <div className={styles.layoutSwitch} role="group" aria-label="Application layout">
+                            <button type="button" title="Portal layout" aria-label="Portal layout" aria-pressed={layout === 'portal'} onClick={() => changeLayout('portal')}><LayoutDashboard size={18} /></button>
+                            <button type="button" title="Workspace layout" aria-label="Workspace layout" aria-pressed={layout === 'slack'} onClick={() => changeLayout('slack')}><PanelsLeftBottom size={18} /></button>
+                        </div>
 
                         <div className={styles.userInfoBlock}>
                             <span className={styles.userPrimary}>{user?.username || 'User'}({user?.role || 'Role'})</span>
@@ -135,7 +154,7 @@ export function DashboardLayout({
                                 title={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
                                 aria-label="Toggle theme"
                             >
-                                {mounted && theme === 'light' ? '🌙' : '☀️'}
+                                {mounted && theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
                             </button>
                         )}
 
@@ -146,7 +165,7 @@ export function DashboardLayout({
                                 title="Change Font"
                                 aria-label="Change application font"
                             >
-                                <span>🔤</span>
+                                <Type size={18} />
                             </button>
                         )}
 
@@ -172,7 +191,7 @@ export function DashboardLayout({
                                                 href={link.href}
                                                 className={styles.dropdownGridItem}
                                             >
-                                                <span className={styles.dropdownGridIcon}>{link.icon}</span>
+                                                <span className={styles.dropdownGridIcon}><link.icon size={18} /></span>
                                                 <span className={styles.dropdownGridLabel}>{link.label}</span>
                                             </Link>
                                         ))}
@@ -187,14 +206,14 @@ export function DashboardLayout({
                                         onClick={() => setIsFontSelectorOpen(true)}
                                         className={styles.roleDropdownItem}
                                     >
-                                        <span className={styles.dropdownIcon}>🔤</span>
+                                        <span className={styles.dropdownIcon}><Type size={18} /></span>
                                         <span>
                                             <div className={styles.dropdownItemTitle}>Font</div>
                                             <div className={styles.dropdownItemSubtitle}>Change application font</div>
                                         </span>
                                     </Dropdown.Item>
                                     <Dropdown.Item href="/settings" className={styles.roleDropdownItem}>
-                                        <span className={styles.dropdownIcon}>⚙️</span>
+                                        <span className={styles.dropdownIcon}><Settings size={18} /></span>
                                         <span>
                                             <div className={styles.dropdownItemTitle}>Settings</div>
                                             <div className={styles.dropdownItemSubtitle}>Preferences and configuration</div>
@@ -205,7 +224,7 @@ export function DashboardLayout({
                                 <Dropdown.Divider />
 
                                 <Dropdown.Item href="/authentication/logout" className={`${styles.roleDropdownItem} ${styles.logoutItem}`}>
-                                    <span className={styles.dropdownIcon}>🚪</span>
+                                    <span className={styles.dropdownIcon}><LogOut size={18} /></span>
                                     Logout
                                 </Dropdown.Item>
                             </Dropdown.Menu>
@@ -221,7 +240,7 @@ export function DashboardLayout({
                 <Toaster position="top-center" />
             </main>
 
-            <Modal show={isFontSelectorOpen} onHide={() => setIsFontSelectorOpen(false)} centered>
+            <Modal show={isFontSelectorOpen} onHide={() => setIsFontSelectorOpen(false)} animation={false} dialogClassName={styles.topDialog}>
                 <Modal.Header closeButton>
                     <Modal.Title>Choose Font</Modal.Title>
                 </Modal.Header>

@@ -1,13 +1,20 @@
 package main
 
 import (
+	"crypto/subtle"
+	"fmt"
 	"log"
+	"net"
+	"os"
+	"os/signal"
 	"primebasic/config"
 	"primebasic/handlers"
+	"primebasic/middleware"
 	"primebasic/models"
 	"primebasic/repository"
 	"primebasic/routes"
 	"primebasic/utils"
+	"syscall"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
@@ -17,6 +24,11 @@ func main() {
 	db, err := config.InitDB()
 	if err != nil {
 		log.Fatal("Failed to connect to database:", err)
+	}
+	connection, _ := db.DB()
+	defer connection.Close()
+	if err := utils.InitializeSigningKey(db); err != nil {
+		log.Fatal("Failed to initialize authentication: ", err)
 	}
 
 	// if err := seeds.RunAllSeeds(db); err != nil {
@@ -56,21 +68,40 @@ func main() {
 	roleRepo := repository.NewRoleRepository(db)
 	authHandler := handlers.NewAuthHandler(roleRepo)
 	paymentHistoryHandler := handlers.NewPaymentHistoryHandler(paymentHistoryRepo)
-	app := fiber.New()
+	app := fiber.New(fiber.Config{DisableStartupMessage: true})
+	origins := "http://localhost:3000,http://127.0.0.1:3000"
+	if origin := os.Getenv("PLS_FRONTEND_ORIGIN"); origin != "" {
+		origins = origin
+	}
+	app.Use(func(c *fiber.Ctx) error {
+		if key := os.Getenv("PLS_DESKTOP_TOKEN"); key != "" && subtle.ConstantTimeCompare([]byte(c.Get("X-PLS-Desktop-Key")), []byte(key)) != 1 {
+			return c.SendStatus(fiber.StatusForbidden)
+		}
+		return c.Next()
+	})
 
 	app.Use(cors.New(cors.Config{
-		AllowOrigins: "*",
+		AllowOrigins: origins,
 		AllowMethods: "POST,GET,OPTIONS,PUT,DELETE",
 		AllowHeaders: "Content-Type,Content-Length,Accept-Encoding,Authorization",
 	}))
+	app.Post("/internal/shutdown", func(c *fiber.Ctx) error {
+		if os.Getenv("PLS_DESKTOP_TOKEN") == "" {
+			return c.SendStatus(fiber.StatusNotFound)
+		}
+		go app.Shutdown()
+		return c.SendStatus(fiber.StatusAccepted)
+	})
 
 	public := app.Group("/api/v1")
 
 	public.Post("/login", authHandler.Login)
-	public.Post("/refresh-token", authHandler.RefreshToken)
+	public.Get("/setup", authHandler.SetupStatus)
+	public.Post("/setup", authHandler.Setup)
 
-	// api.Use(middleware.AuthMiddleware())
-	api := app.Group("/api/v1")
+	api := app.Group("/api/v1", middleware.AuthMiddleware(db))
+	api.Get("/session", authHandler.Session)
+	api.Post("/refresh-token", authHandler.RefreshToken)
 
 	routes.SetupClientRoutes(api, patientRepo, organizationRepo)
 	routes.SetupServiceRoutes(api, serviceRepo, billingHandler)
@@ -117,5 +148,23 @@ func main() {
 	facilityHandler := handlers.NewFacilityHandler(facilityRepo)
 	routes.SetupFacilityRoutes(api, facilityHandler)
 
-	log.Fatal(app.Listen(":8080"))
+	address := os.Getenv("PLS_LISTEN")
+	if address == "" {
+		address = "127.0.0.1:8080"
+	}
+	host, _, err := net.SplitHostPort(address)
+	if err != nil || net.ParseIP(host) == nil || !net.ParseIP(host).IsLoopback() {
+		log.Fatal("PLS_LISTEN must use a loopback IP address")
+	}
+	listener, err := net.Listen("tcp", address)
+	if err != nil {
+		log.Fatal("Unable to start local API: ", err)
+	}
+	fmt.Printf("PLS_BACKEND_READY http://%s/api/v1\n", listener.Addr().String())
+	shutdown := make(chan os.Signal, 1)
+	signal.Notify(shutdown, os.Interrupt, syscall.SIGTERM)
+	go func() { <-shutdown; app.Shutdown() }()
+	if err := app.Listener(listener); err != nil {
+		log.Print("Local API stopped: ", err)
+	}
 }

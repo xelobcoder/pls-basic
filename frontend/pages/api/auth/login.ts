@@ -29,13 +29,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         }
 
         // Call backend login endpoint
-        const backendUrl = API_CONFIG.getEndpoint('login');
+        const base = process.env.PLS_BACKEND_URL || process.env.NEXT_PUBLIC_API_URL?.trim() || API_CONFIG.getBaseURL();
+        const backendUrl = `${base.replace(/\/+$/, '')}/login`;
         const backendResponse = await fetch(backendUrl, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
+                ...(process.env.PLS_DESKTOP_TOKEN ? { 'X-PLS-Desktop-Key': process.env.PLS_DESKTOP_TOKEN } : {}),
             },
             body: JSON.stringify({ username, password }),
+            signal: AbortSignal.timeout(15000),
         });
 
         if (!backendResponse.ok) {

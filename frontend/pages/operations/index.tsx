@@ -26,6 +26,8 @@ interface Service {
   updatedAt: string
   panelName: string
   categoryName: string
+  patientName: string
+  resultStatus: 'pending' | 'completed' | 'validated'
 }
 
 
@@ -42,14 +44,21 @@ export default function Page() {
   const [dateFilter, setDateFilter] = useState<string>("")
   const [startDate, setStartDate] = useState<string | undefined>(undefined)
   const [endDate, setEndDate] = useState<string | undefined>(undefined)
-  const [statusFilter, setStatusFilter] = useState<'none' | 'pending' | 'completed' | 'validated'>('none')
+  const [statusFilter, setStatusFilter] = useState<'none' | 'pending' | 'completed' | 'validated'>('pending')
+  const [query, setQuery] = useState('')
+  const [error, setError] = useState('')
+  const [reload, setReload] = useState(0)
 
   useEffect(() => {
+    let active = true
     async function loadServices() {
+      setLoading(true)
+      setError('')
       try {
         const params: Record<string, any> = {
           page: pageIndex + 1,
-          size: pageSize,
+          limit: pageSize,
+          q: query,
           excludeRefunds: "true",
           status: statusFilter,
         }
@@ -66,28 +75,33 @@ export default function Page() {
           path: '/services',
           params
         })
+        if (!active) return
         setServices(response.data)
         setTotalPages(Math.ceil(response.total / pageSize))
         setTotalItems(response.total)
       } catch {
-        toast.error('Failed to load services')
+        if (!active) return
+        setServices([])
+        setError('Unable to load daily requests. Please retry.')
       } finally {
-        setLoading(false)
+        if (active) setLoading(false)
       }
     }
 
     loadServices()
-  }, [pageIndex, pageSize, startDate, endDate, statusFilter])
+    return () => { active = false }
+  }, [pageIndex, pageSize, startDate, endDate, statusFilter, query, reload])
 
   const router = useRouter()
 
   return (
-    <div className="p-4">
-      <div className="d-flex justify-content-between align-items-center mb-4">
-        <h1 className="fs-4 fw-semibold">Services</h1>
-        <div className="d-flex gap-2 align-items-center">
-          <Form.Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as 'none' | 'pending' | 'completed' | 'validated')} className="w-auto">
-            <option value="none">None</option>
+    <div>
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <h1 className="fs-4 fw-semibold mb-0">Daily Requests</h1>
+        <div className="d-flex flex-wrap gap-2 align-items-center">
+          <Form.Control aria-label="Search daily requests" placeholder="Patient, request or test" value={query} onChange={event => { setQuery(event.target.value); setPagination({ pageIndex: 0, pageSize }) }} style={{ width: 220, maxWidth: '100%' }} />
+          <Form.Select aria-label="Request status" value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value as 'none' | 'pending' | 'completed' | 'validated'); setPagination({ pageIndex: 0, pageSize }) }} className="w-auto">
+            <option value="none">All Statuses</option>
             <option value="pending">Pending</option>
             <option value="completed">Completed</option>
             <option value="validated">Validated</option>
@@ -108,6 +122,7 @@ export default function Page() {
           />
         </div>
       </div>
+      {error && <div role="alert" className="alert alert-danger">{error} <Button size="sm" variant="outline-danger" onClick={() => setReload(value => value + 1)}>Retry</Button></div>}
       {loading ? (
         <div className="text-center">
           <div className="spinner-border" role="status">
@@ -116,7 +131,7 @@ export default function Page() {
         </div>
       ) : (
         <>
-          <div >
+          <div className="table-responsive">
             <table className={styles.table}>
               <thead >
                 <tr>
@@ -124,10 +139,11 @@ export default function Page() {
                   <th>Test ID</th>
                   <th>Panel Name</th>
                   <th>Category</th>
-                  <th>Referer Type</th>
+                  <th>Patient</th>
                   <th>Created At</th>
                   <th>Billing ID</th>
                   <th>Patient ID</th>
+                  <th>Status</th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -138,28 +154,31 @@ export default function Page() {
                     <td>{service.testId}</td>
                     <td>{service.panelName}</td>
                     <td>{service.categoryName}</td>
-                    <td className="text-capitalize">{service.refererType}</td>
+                    <td>{service.patientName}</td>
                     <td>{new Date(service.createdAt).toLocaleDateString()}</td>
                     <td>{service.billingId}</td>
                     <td>{service.patientId}</td>
+                    <td className="text-capitalize">{service.resultStatus}</td>
                     <td>
                       <Button
                         variant="outline-secondary"
                         size="sm"
                         onClick={() => router.push(`/operations/result/${service.id}`)}
                       >
-                        Enter Result
+                        {service.resultStatus === 'validated' ? 'View Result' : 'Enter Result'}
                       </Button>
                     </td>
                   </tr>
                 ))}
+                {!services.length && <tr><td colSpan={10} className="text-center py-4">No requests match the selected filters.</td></tr>}
               </tbody>
             </table>
           </div>
-          <div className="d-flex justify-content-between align-items-center mt-3">
+          <div className="d-flex flex-wrap gap-3 justify-content-between align-items-center mt-3">
             <div>
-              Showing {services.length} of {totalItems} services
+              Showing {services.length} of {totalItems} requests
             </div>
+            <Form.Select aria-label="Requests per page" value={pageSize} className="w-auto" onChange={event => setPagination({ pageIndex: 0, pageSize: Number(event.target.value) })}>{[10, 25, 50, 100].map(size => <option key={size} value={size}>{size} per page</option>)}</Form.Select>
             <div>
               <Button
                 variant="outline-secondary"
@@ -169,7 +188,7 @@ export default function Page() {
               >
                 Previous
               </Button>
-              <span className="mx-2">Page {pageIndex + 1} of {totalPages}</span>
+              <span className="mx-2">Page {pageIndex + 1} of {Math.max(1, totalPages)}</span>
               <Button
                 variant="outline-secondary"
                 size="sm"

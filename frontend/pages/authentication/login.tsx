@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Alert, Spinner } from 'react-bootstrap';
 import { useApp } from '@/context/AppContext';
@@ -16,6 +16,15 @@ export default function LoginPage() {
     const [message, setMessage] = useState('');
     const [showPassword, setShowPassword] = useState(false);
 
+    useEffect(() => {
+        fetch('/api/backend/setup').then(response => response.json()).then(data => {
+            if (data.setupRequired) router.replace('/authentication/setup');
+        }).catch(() => {
+            setLoginStatus('error');
+            setMessage('The local laboratory service is unavailable. Restart the application.');
+        });
+    }, [router]);
+
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
@@ -31,7 +40,7 @@ export default function LoginPage() {
             // Authenticate via Next.js API route (which calls backend and sets HTTP-only cookie)
             const loginResponse = await loginUser({
                 username: username.trim(),
-                password: password.trim(),
+                password,
             });
 
             // Check if login was successful

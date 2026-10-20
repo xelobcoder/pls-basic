@@ -1,8 +1,5 @@
 @import "bootstrap/dist/css/bootstrap.min.css";
 
-@custom-variant dark (&:is(.dark *));
-
-
 :root {
   /* PLS / Lobnos theme tokens */
   --theme-sidebar-bg: #27ae60;
@@ -94,6 +91,7 @@
     border-color: var(--border);
     outline-color: oklch(from var(--ring) l c h / 0.5);
   }
+
   body {
     background-color: var(--background);
     color: var(--foreground);
@@ -103,16 +101,22 @@
     font-feature-settings: "rlig" 1, "calt" 1;
     line-height: 1.6;
   }
+
   html {
     font-family: var(--font-sans, 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
   }
 
   /* Professional typography using Google Fonts */
-  h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-display, 'Playfair Display', serif);
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--theme-font-family, 'Inter', sans-serif);
     font-weight: 700;
     line-height: 1.2;
-    letter-spacing: -0.02em;
+    letter-spacing: 0;
   }
 
   h1 {

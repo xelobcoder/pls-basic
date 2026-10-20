@@ -69,13 +69,19 @@ func HandleCreateService(c *fiber.Ctx, repo *repository.ServiceRepository, billi
 		}
 	}
 
+	tx := repo.DB().Begin()
+	if tx.Error != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Unable to start billing transaction"})
+	}
+	defer tx.Rollback()
 	var (
 		billing *models.Billing
 		err     error
 	)
 
 	if request.BillingID != "" {
-		billing, err = billingHandler.repo.GetByBillingID(request.BillingID)
+		billing = &models.Billing{}
+		err = tx.Where("billing_id = ?", request.BillingID).First(billing).Error
 		if err != nil {
 			if err == gorm.ErrRecordNotFound {
 				return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
@@ -98,7 +104,8 @@ func HandleCreateService(c *fiber.Ctx, repo *repository.ServiceRepository, billi
 			})
 		}
 	} else {
-		billing, err = billingHandler.CreateWithServices(c, request.Services)
+		billing = &models.Billing{PatientID: request.PatientID, BillingDate: time.Now().UTC()}
+		err = tx.Create(billing).Error
 		if err != nil {
 			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 				"error":   "Failed to create billing",
@@ -106,14 +113,6 @@ func HandleCreateService(c *fiber.Ctx, repo *repository.ServiceRepository, billi
 			})
 		}
 	}
-
-	tx := repo.DB().Begin()
-	if tx.Error != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": "Failed to start transaction",
-		})
-	}
-	defer tx.Rollback()
 
 	createdServices := make([]models.Service, 0)
 	for i := range request.Services {
@@ -167,6 +166,12 @@ func HandleCreateService(c *fiber.Ctx, repo *repository.ServiceRepository, billi
 func HandleGetServices(c *fiber.Ctx, repo *repository.ServiceRepository) error {
 	page, _ := strconv.Atoi(c.Query("page", "1"))
 	limit, _ := strconv.Atoi(c.Query("limit", "10"))
+	if page < 1 {
+		page = 1
+	}
+	if limit < 1 || limit > 100 {
+		limit = 10
+	}
 	excludeRefunds, _ := strconv.ParseBool(c.Query("excludeRefunds", "false"))
 
 	startDateStr := c.Query("startDate")
@@ -201,6 +206,7 @@ func HandleGetServices(c *fiber.Ctx, repo *repository.ServiceRepository) error {
 		EndDate:          endDate,
 		IncludePanelName: true,
 		Status:           status,
+		Query:            c.Query("q"),
 	})
 
 	if err != nil {

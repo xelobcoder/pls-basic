@@ -1,11 +1,14 @@
 package repository
 
 import (
+	"errors"
 	"primebasic/models"
 	"time"
 
 	"gorm.io/gorm"
 )
+
+var ErrResultConflict = errors.New("result changed since it was opened; reload and review the current result before saving")
 
 type TestResultRepository struct {
 	db *gorm.DB
@@ -24,23 +27,7 @@ func (r *TestResultRepository) Upsert(result *models.TestResult) error {
 		var existing models.TestResult
 		err := tx.Where("serviceid = ?", result.ServiceID).First(&existing).Error
 		if err == nil {
-			// Update existing record
-			result.ID = existing.ID
-			result.CreatedAt = existing.CreatedAt
-			if err := tx.Save(result).Error; err != nil {
-				return err
-			}
-			// Create audit entry for update
-			auditEntry := models.TestResultAudit{
-				ResultEntryId: existing.ID,
-				ServiceID:     existing.ServiceID,
-				Action:        "UPDATE",
-				OldData:       existing.Results,
-				NewData:       result.Results,
-				ChangedBy:     result.ResultEntryBy,
-				ChangedAt:     time.Now(),
-			}
-			return tx.Create(&auditEntry).Error
+			return ErrResultConflict
 		} else if err == gorm.ErrRecordNotFound {
 			// Create new record
 			return tx.Create(result).Error
@@ -135,10 +122,23 @@ func (r *TestResultRepository) Update(result *models.TestResult) error {
 			return err
 		}
 
+		if result.UpdatedAt.IsZero() || !result.UpdatedAt.Equal(existing.UpdatedAt) {
+			return ErrResultConflict
+		}
+		expected := result.UpdatedAt
 		result.CreatedAt = existing.CreatedAt
-
-		if err := tx.Save(result).Error; err != nil {
-			return err
+		result.UpdatedAt = time.Now().UTC()
+		result.ValidatedAt = nil
+		result.ValidatedBy = nil
+		update := tx.Model(&models.TestResult{}).Where("id = ? AND updated_at = ?", result.ID, expected).Updates(map[string]interface{}{
+			"results": result.Results, "status": "completed", "resultentryby": result.ResultEntryBy,
+			"test_creation_rule_ids": result.TestCreationRuleIDs, "validatedby": nil, "validatedat": nil, "updated_at": result.UpdatedAt,
+		})
+		if update.Error != nil {
+			return update.Error
+		}
+		if update.RowsAffected != 1 {
+			return ErrResultConflict
 		}
 
 		auditEntry := models.TestResultAudit{
@@ -156,15 +156,28 @@ func (r *TestResultRepository) Update(result *models.TestResult) error {
 }
 
 func (r *TestResultRepository) UpdateStatus(serviceID uint, status string) error {
+	if status != "pending" && status != "completed" {
+		return errors.New("use the authorized validation action to validate a result")
+	}
 	return r.db.Model(&models.TestResult{}).Where("serviceid = ?", serviceID).Update("status", status).Error
 }
 
-func (r *TestResultRepository) Validate(id uint, validatedBy uint) error {
-	return r.db.Model(&models.TestResult{}).Where("serviceid = ?", id).Updates(map[string]interface{}{
+func (r *TestResultRepository) Validate(id uint, validatedBy uint, expected time.Time) error {
+	if expected.IsZero() {
+		return ErrResultConflict
+	}
+	update := r.db.Model(&models.TestResult{}).Where("serviceid = ? AND status = ? AND updated_at = ?", id, "completed", expected).Updates(map[string]interface{}{
 		"validatedby": validatedBy,
-		"validatedat": gorm.Expr("NOW()"),
+		"validatedat": time.Now().UTC(),
 		"status":      "validated",
-	}).Error
+	})
+	if update.Error != nil {
+		return update.Error
+	}
+	if update.RowsAffected != 1 {
+		return ErrResultConflict
+	}
+	return nil
 }
 
 func (r *TestResultRepository) Delete(id uint) error {
@@ -181,7 +194,7 @@ func (r *TestResultRepository) GetTestIDFromService(serviceID string) (string, e
 
 func (r *TestResultRepository) GetTestCreationRules(testID string) (interface{}, error) {
 	var rules []models.TestCreationRule
-	if err := r.db.Where("testId = ?", testID).Find(&rules).Error; err != nil {
+	if err := r.db.Where("testid = ?", testID).Find(&rules).Error; err != nil {
 		return nil, err
 	}
 	return rules, nil

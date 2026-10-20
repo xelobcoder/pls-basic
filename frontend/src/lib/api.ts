@@ -23,7 +23,7 @@ const buildUrl = (path: string, params?: Record<string, string | number>) => {
       url.searchParams.append(key, String(value))
     })
   }
-  return url.toString()
+  return `/api/backend${url.pathname.replace(new URL(BASE_URL).pathname.replace(/\/+$/, ''), '')}${url.search}`
 }
 
 const getDefaultHeaders = () => ({

@@ -1,13 +1,16 @@
 package middleware
 
 import (
+	"primebasic/models"
+	"primebasic/utils"
+	"strings"
+
 	"github.com/gofiber/fiber/v2"
 	"github.com/golang-jwt/jwt/v4"
-	"primebasic/models"
-	"strings"
+	"gorm.io/gorm"
 )
 
-func AuthMiddleware() fiber.Handler {
+func AuthMiddleware(db *gorm.DB) fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		authHeader := c.Get("Authorization")
 		if authHeader == "" {
@@ -16,10 +19,13 @@ func AuthMiddleware() fiber.Handler {
 			})
 		}
 
-		tokenString := strings.Replace(authHeader, "Bearer ", "", 1)
+		if !strings.HasPrefix(authHeader, "Bearer ") {
+			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": "Invalid authorization header"})
+		}
+		tokenString := strings.TrimPrefix(authHeader, "Bearer ")
 		token, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
-			return []byte("your-secret-key"), nil 
-		})
+			return utils.TokenSigningKey()
+		}, jwt.WithValidMethods([]string{"HS256"}))
 
 		if err != nil || !token.Valid {
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
@@ -27,9 +33,20 @@ func AuthMiddleware() fiber.Handler {
 			})
 		}
 
-		claims := token.Claims.(jwt.MapClaims)
-		c.Locals("employeeId", claims["employeeId"])
-		c.Locals("role", claims["role"])
+		claims, ok := token.Claims.(jwt.MapClaims)
+		if !ok {
+			return c.SendStatus(fiber.StatusUnauthorized)
+		}
+		employeeID, ok := claims["employeeId"].(float64)
+		if !ok || employeeID < 1 || employeeID != float64(uint(employeeID)) {
+			return c.SendStatus(fiber.StatusUnauthorized)
+		}
+		var user models.Role
+		if err := db.Where("employeeid = ? AND action_status = ?", uint(employeeID), models.Activated).First(&user).Error; err != nil {
+			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": "Session is no longer authorized"})
+		}
+		c.Locals("employeeId", user.EmployeeID)
+		c.Locals("role", string(user.Role))
 
 		return c.Next()
 	}
@@ -37,7 +54,7 @@ func AuthMiddleware() fiber.Handler {
 
 func RoleAuth(allowedRoles ...models.RoleType) fiber.Handler {
 	return func(c *fiber.Ctx) error {
-		role := c.Locals("role").(string)
+		role, _ := c.Locals("role").(string)
 		isAllowed := false
 
 		for _, allowedRole := range allowedRoles {

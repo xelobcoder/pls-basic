@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"primebasic/models"
 	"primebasic/repository"
@@ -91,6 +92,7 @@ func (h *TestResultHandler) Create(c *fiber.Ctx) error {
 	result.Month = int(time.Now().Month())
 	result.Day = time.Now().Day()
 	result.Status = "completed"
+	result.ResultEntryBy, _ = c.Locals("employeeId").(uint)
 
 	// Fetch test creation rules and set their IDs
 	if service.TestID != "" {
@@ -127,6 +129,9 @@ func (h *TestResultHandler) Create(c *fiber.Ctx) error {
 	}
 
 	if err := h.repo.Upsert(&result); err != nil {
+		if errors.Is(err, repository.ErrResultConflict) {
+			return c.Status(fiber.StatusConflict).JSON(fiber.Map{"error": err.Error()})
+		}
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"success": false,
 			"error":   err.Error(),
@@ -364,6 +369,14 @@ func (h *TestResultHandler) Update(c *fiber.Ctx) error {
 		Status:        "completed",
 		ResultEntryBy: existingResult.ResultEntryBy,
 	}
+	updatedAt, ok := bodyData["updatedAt"].(string)
+	if !ok {
+		return c.Status(fiber.StatusPreconditionRequired).JSON(fiber.Map{"error": "Reload the result before saving"})
+	}
+	updatedResult.UpdatedAt, err = time.Parse(time.RFC3339Nano, updatedAt)
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid result revision"})
+	}
 
 	// Extract fields from parsed body
 	if v, ok := bodyData["resultEntryBy"].(float64); ok {
@@ -429,7 +442,11 @@ func (h *TestResultHandler) Update(c *fiber.Ctx) error {
 		}
 	}
 
+	updatedResult.ResultEntryBy, _ = c.Locals("employeeId").(uint)
 	if err := h.repo.Update(&updatedResult); err != nil {
+		if errors.Is(err, repository.ErrResultConflict) {
+			return c.Status(fiber.StatusConflict).JSON(fiber.Map{"error": err.Error()})
+		}
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
 	}
 
@@ -506,13 +523,18 @@ func (h *TestResultHandler) Validate(c *fiber.Ctx) error {
 	}
 
 	var body struct {
-		ValidatedBy uint `json:"validatedBy"`
+		ValidatedBy uint      `json:"validatedBy"`
+		UpdatedAt   time.Time `json:"updatedAt"`
 	}
 	if err := c.BodyParser(&body); err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": err.Error()})
 	}
 
-	if err := h.repo.Validate(uint(id), body.ValidatedBy); err != nil {
+	body.ValidatedBy, _ = c.Locals("employeeId").(uint)
+	if err := h.repo.Validate(uint(id), body.ValidatedBy, body.UpdatedAt); err != nil {
+		if errors.Is(err, repository.ErrResultConflict) {
+			return c.Status(fiber.StatusConflict).JSON(fiber.Map{"error": err.Error()})
+		}
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
 	}
 
