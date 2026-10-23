@@ -5,9 +5,9 @@ import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useSidebar } from '@/context/SidebarContext';
 import {
-	Home, Users, FileText, Settings,
-	BarChart, Phone, Folder, TrendingUp, DollarSign,
-	ChevronLeft, ChevronRight,
+	Home, Users, UserPlus, Receipt, Settings,
+	BarChart, Stethoscope, Building2, TrendingUp, DollarSign,
+	ClipboardList, ChevronLeft, ChevronRight,
 } from 'lucide-react';
 import styles from './Sidebar.module.css';
 import type { LayoutPreference } from '@/hooks/useLayoutPreference';
@@ -15,13 +15,13 @@ import { useApp } from '@/context/AppContext';
 
 const sidebarLinks = [
 	{ name: 'Dashboard', href: '/', icon: Home },
-	{ name: 'Registration', href: '/client-registration', icon: Users },
+	{ name: 'Registration', href: '/client-registration', icon: UserPlus },
 	{ name: 'Patients', href: '/patients', icon: Users },
-	{ name: 'Practitioners', href: '/practitioners', icon: Phone },
-	{ name: 'Organizations', href: '/organizations', icon: Folder },
-	{ name: 'Transactions', href: '/patients/transactions', icon: FileText },
+	{ name: 'Practitioners', href: '/practitioners', icon: Stethoscope },
+	{ name: 'Organizations', href: '/organizations', icon: Building2 },
+	{ name: 'Transactions', href: '/patients/transactions', icon: Receipt },
 	{ name: 'Commissions', href: '/billings/commissions', icon: DollarSign },
-	{ name: 'Daily Requests', href: '/operations', icon: FileText },
+	{ name: 'Daily Requests', href: '/operations', icon: ClipboardList },
 	{ name: 'Analytics', href: '/analytics', icon: TrendingUp },
 	{ name: 'Reports', href: '/reports', icon: BarChart },
 	{ name: 'Settings', href: '/settings', icon: Settings },

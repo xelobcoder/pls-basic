@@ -2,7 +2,7 @@
 import { useState, useEffect, useCallback } from "react"
 import debounce from "lodash/debounce"
 import { customDelete, customFetch } from "@/lib/api"
-import { MoreVertical, Calendar, CreditCard, History, FileText, Edit, Search, Trash2 } from 'lucide-react'
+import { MoreVertical, Calendar, CreditCard, History, FileText, Edit, Search, Trash2, Users, UserPlus } from 'lucide-react'
 import { Button, Form, Dropdown, Modal, Card } from 'react-bootstrap'
 import { useRouter } from "next/router"
 import { ColumnDef, PaginationState } from "@tanstack/react-table"
@@ -123,9 +123,14 @@ export default function PatientsPage() {
     {
       accessorKey: "gender",
       header: "Gender",
-      cell: ({ row }) => (
-        <span className="text-capitalize">{row.getValue("gender")}</span>
-      ),
+      cell: ({ row }) => {
+        const val = String(row.getValue("gender") || '').toLowerCase()
+        return (
+          <span className={`pls-badge ${val === 'male' ? 'badge-muted' : val === 'female' ? 'badge-partial' : 'badge-muted'}`}>
+            {val || '—'}
+          </span>
+        )
+      },
     },
     {
       accessorKey: "mobile",
@@ -234,39 +239,44 @@ export default function PatientsPage() {
 
 
   return (
-    <div className="container-fluid py-4">
-      <Card className="shadow-sm">
-        <Card.Body className="p-4">
-          <div className="d-flex justify-content-between align-items-center mb-4">
-            <h2 className="h4 fw-bold mb-0 text-dark">Patient List</h2>
-            <Button
-              variant="outline-primary"
-              size="sm"
-              onClick={() => router.push('/client-registration')}
-              className="d-flex align-items-center gap-2"
-            >
-              <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
-              </svg>
-              Add New Patient
-            </Button>
-          </div>
+    <div className="pls-page-container">
+      <div className="pls-page-header">
+        <div className="pls-page-title-group">
+          <h1 className="pls-page-title">
+            <Users className="pls-page-title-icon" size={24} />
+            Patient Directory
+          </h1>
+          <p className="pls-page-subtitle">
+            Search, view, and manage registered client medical records and billing histories.
+          </p>
+        </div>
+        <div className="pls-page-actions">
+          <Button
+            variant="outline-primary"
+            size="sm"
+            onClick={() => router.push('/client-registration')}
+            className="d-flex align-items-center gap-2"
+          >
+            <UserPlus size={16} />
+            Add New Patient
+          </Button>
+        </div>
+      </div>
 
-          <div className="d-flex align-items-center mb-4">
-            <div className="input-group" style={{ maxWidth: '400px' }}>
-              <span className="input-group-text bg-light border-end-0">
-                <Search size={16} className="text-muted" />
-              </span>
-              <Form.Control
-                type="text"
-                placeholder="Search patients (minimum 3 characters)..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="border-start-0"
-              />
-            </div>
+      <div className="pls-card">
+        <div className="pls-toolbar">
+          <div className="pls-search-box">
+            <Search size={16} className="text-muted" />
+            <input
+              type="text"
+              placeholder="Search by name, ID or phone..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
           </div>
+        </div>
 
+        <div className="p-3">
           <DataTable
             columns={columns}
             data={data}
@@ -274,8 +284,8 @@ export default function PatientsPage() {
             pagination={{ pageIndex, pageSize }}
             onPaginationChange={setPagination}
           />
-        </Card.Body>
-      </Card>
+        </div>
+      </div>
     </div>
   )
 }

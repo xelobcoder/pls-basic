@@ -7,7 +7,7 @@ import { currencyFormatter, formatDate } from "@/lib/utility"
 import { customFetch, customPut } from "@/lib/api"
 import { toast } from "sonner"
 import { ServicesDialog } from '@/components/patients/services-dialog'
-import { Eye, CreditCard, Edit, RefreshCw, MoreHorizontal } from "lucide-react"
+import { Eye, CreditCard, Edit, RefreshCw, MoreHorizontal, Receipt, Search } from "lucide-react"
 import { useRouter } from 'next/navigation'
 import DateFilterReusable from '@/components/DateFilterReusable'
 
@@ -216,9 +216,9 @@ export default function TransactionsPage() {
         const isTerminated = billing.status === 3
         const isCompleted = !isTerminated && (payable <= 0 || outstanding <= 0)
         const statusText = isTerminated ? "Terminated" : isCompleted ? "Completed" : "Pending"
-        const statusClass = isTerminated ? "text-danger" : isCompleted ? "text-success" : "text-warning"
+        const badgeClass = isTerminated ? "badge-inactive" : isCompleted ? "badge-paid" : "badge-partial"
         return (
-          <span className={statusClass}>
+          <span className={`pls-badge ${badgeClass}`}>
             {statusText}
           </span>
         )
@@ -283,40 +283,51 @@ export default function TransactionsPage() {
 
 
   return (
-    <div className="container-fluid py-4">
-      <Card className="shadow-sm">
-        <Card.Body className="p-4">
-          <div className="d-flex justify-content-between align-items-center mb-4">
-            <h1 className="h4 fw-bold mb-0 text-dark">Transactions</h1>
-            <div className="d-flex gap-3 align-items-center">
-              <Form.Group style={{ width: '260px' }}>
-                <Form.Control
-                  type="search"
-                  placeholder="Search billing, patient ID, patient name..."
-                  value={searchInput}
-                  onChange={(e) => {
-                    setPagination(prev => ({ ...prev, pageIndex: 0 }))
-                    setSearchInput(e.target.value)
-                  }}
-                />
-              </Form.Group>
-              <DateFilterReusable
-                label="Filter by date"
-                value={dateFilter}
-                onChange={(newVal) => {
-                  setDateFilter(newVal)
-                  setPagination({ pageIndex: 0, pageSize })
-                }}
-                onDateRangeChange={(start, end) => {
-                  setStartDate(start)
-                  setEndDate(end)
-                  setPagination({ pageIndex: 0, pageSize })
-                }}
-                className="w-auto"
-              />
-            </div>
+    <div className="pls-page-container">
+      <div className="pls-page-header">
+        <div className="pls-page-title-group">
+          <h1 className="pls-page-title">
+            <Receipt className="pls-page-title-icon" size={24} />
+            Billing & Transactions
+          </h1>
+          <p className="pls-page-subtitle">
+            Track patient service bills, receive payments, issue thermal/A4 receipts, and process refunds.
+          </p>
+        </div>
+      </div>
+
+      <div className="pls-card">
+        <div className="pls-toolbar">
+          <div className="pls-search-box">
+            <Search size={16} className="text-muted" />
+            <input
+              type="search"
+              placeholder="Search billing, patient ID, patient name..."
+              value={searchInput}
+              onChange={(e) => {
+                setPagination(prev => ({ ...prev, pageIndex: 0 }))
+                setSearchInput(e.target.value)
+              }}
+            />
           </div>
 
+          <DateFilterReusable
+            label="Filter by date"
+            value={dateFilter}
+            onChange={(newVal) => {
+              setDateFilter(newVal)
+              setPagination({ pageIndex: 0, pageSize })
+            }}
+            onDateRangeChange={(start, end) => {
+              setStartDate(start)
+              setEndDate(end)
+              setPagination({ pageIndex: 0, pageSize })
+            }}
+            className="w-auto"
+          />
+        </div>
+
+        <div className="p-3">
           <DataTable
             columns={columns}
             data={data}
@@ -325,8 +336,8 @@ export default function TransactionsPage() {
             onPaginationChange={setPagination}
             isLoading={loading}
           />
-        </Card.Body>
-      </Card>
+        </div>
+      </div>
 
       <ServicesDialog
         services={selectedServices}

@@ -9,6 +9,7 @@ import { registrationSchema, type RegistrationData } from "@/lib/validations/cli
 import { ClientRegistrationForm } from "@/components/patients/client-registration-form";
 import { Button, Form } from "react-bootstrap";
 import { useRouter } from "next/router";
+import { UserPlus, Search, ArrowRight, Users } from "lucide-react";
 
 type contactBelongsTo = 'self' | 'relative' | 'friend' | 'other';
 export interface PatientInformation {
@@ -138,72 +139,99 @@ export default function PersonalInformationRegistration() {
   };
 
   return (
-    <div>
-      <div
-        style={{
-          minHeight: '100vh',
-          backgroundColor: '#f8fafc',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'stretch',
-          justifyContent: 'flex-start',
-          overflow: 'hidden',
-        }}
-      >
-        {/* Two-column layout: left = form, right = filter input/results */}
-        <div style={{ width: '100%', display: 'flex', flexDirection: 'row', alignItems: 'flex-start', gap: 24, marginTop: 0, marginBottom: '1.5rem', padding: '0 2.5rem' }}>
-          {/* Left: Registration Form */}
-          <div style={{ flex: 1, maxWidth: 700 }}>
-            <div
-              style={{
-                background: 'white',
-                borderRadius: 16,
-                /* Removed boxShadow for flat look */
-                padding: '1rem 1rem 1.5rem 1rem',
-                margin: 0,
-                width: '100%',
-              }}
-            >
-              <div className="d-flex justify-content-center">
-                <div style={{ width: '100%', maxWidth: 600 }}>
-                  <ClientRegistrationForm form={form} onSubmit={onSubmit} />
-                </div>
-              </div>
+    <div className="pls-page-container">
+      <div className="pls-page-header">
+        <div className="pls-page-title-group">
+          <h1 className="pls-page-title">
+            <UserPlus className="pls-page-title-icon" size={24} />
+            Patient Intake & Registration
+          </h1>
+          <p className="pls-page-subtitle">
+            Register a new client or look up returning patients for rapid billing and test order entry.
+          </p>
+        </div>
+        <div className="pls-page-actions">
+          <Button variant="outline-secondary" size="sm" onClick={() => router.push('/patients')} className="d-flex align-items-center gap-1">
+            <Users size={16} />
+            View Patient Directory
+          </Button>
+        </div>
+      </div>
+
+      <div className="row g-4 align-items-start">
+        {/* Left: Registration Form Card */}
+        <div className="col-lg-7 col-xl-8">
+          <div className="pls-card p-4">
+            <div className="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
+              <UserPlus size={18} className="text-success" />
+              <h2 className="h6 fw-bold mb-0 text-dark">Personal Information</h2>
             </div>
+            <ClientRegistrationForm form={form} onSubmit={onSubmit} />
           </div>
-          {/* Right: Filter input and results */}
-          <div style={{ flex: 1, maxWidth: 500, minWidth: 320 }}>
-            <div style={{ background: 'white', borderRadius: 16, padding: '1rem 1rem 1.5rem 1rem', margin: 0, width: '100%' }}>
-              <h6 className="mb-2 text-center">Returning Patient Lookup</h6>
+        </div>
+
+        {/* Right: Returning Patient Lookup Card */}
+        <div className="col-lg-5 col-xl-4">
+          <div className="pls-card p-4">
+            <div className="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
+              <Search size={18} className="text-primary" />
+              <h2 className="h6 fw-bold mb-0 text-dark">Returning Patient Lookup</h2>
+            </div>
+            <p className="small text-muted mb-3">
+              Search by name, patient ID, or phone number to load existing details.
+            </p>
+
+            <div className="position-relative mb-3">
               <Form.Control
                 type="text"
                 value={lookupQuery}
                 onChange={(e) => setLookupQuery(e.target.value)}
-                placeholder="Search patient..."
-                size="lg"
-                style={{ fontSize: '1.2rem', padding: '0.75rem 1rem' }}
+                placeholder="Type name, ID or mobile..."
+                className="py-2"
               />
-              {lookupLoading && <div className="small text-muted mt-1 text-center">Searching...</div>}
-              {!lookupLoading && matches.length > 0 && (
-                <div className="d-flex flex-column gap-2 w-100 align-items-center mt-2">
-                  {matches.map((patient) => (
-                    <div key={patient.id} className="d-flex justify-content-between align-items-center border rounded p-2 bg-white w-100" style={{ maxWidth: 400 }}>
-                      <div className="small text-start">
-                        <div className="fw-semibold">{patient.firstname} {patient.middlename} {patient.lastname}</div>
-                        <div className="text-muted">{patient.patientId} | {patient.mobile || 'No contact'}</div>
-                      </div>
-                      <Button
-                        variant="outline-primary"
-                        size="sm"
-                        onClick={() => router.push(`/patients/${patient.patientId}/billing/new-transaction`)}
-                      >
-                        Use Patient
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-              )}
             </div>
+
+            {lookupLoading && (
+              <div className="d-flex align-items-center justify-content-center gap-2 py-3 text-muted small">
+                <span className="spinner-border spinner-border-sm" role="status" />
+                Searching patient records...
+              </div>
+            )}
+
+            {!lookupLoading && lookupQuery.trim().length >= 3 && matches.length === 0 && (
+              <div className="text-center py-3 text-muted small">
+                No matching patients found. Complete the new registration form on the left.
+              </div>
+            )}
+
+            {!lookupLoading && matches.length > 0 && (
+              <div className="d-flex flex-column gap-2 mt-2">
+                {matches.map((patient) => (
+                  <div
+                    key={patient.id}
+                    className="p-3 rounded border bg-light d-flex justify-content-between align-items-center gap-2 transition-all hover-shadow"
+                  >
+                    <div className="small">
+                      <div className="fw-bold text-dark">
+                        {patient.firstname} {patient.middlename} {patient.lastname}
+                      </div>
+                      <div className="text-muted" style={{ fontSize: '0.78rem' }}>
+                        ID: <span className="fw-medium text-dark">{patient.patientId}</span> • {patient.mobile || 'No phone'}
+                      </div>
+                    </div>
+                    <Button
+                      variant="outline-primary"
+                      size="sm"
+                      onClick={() => router.push(`/patients/${patient.patientId}/billing/new-transaction`)}
+                      className="d-flex align-items-center gap-1 flex-shrink-0"
+                    >
+                      Use
+                      <ArrowRight size={14} />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>

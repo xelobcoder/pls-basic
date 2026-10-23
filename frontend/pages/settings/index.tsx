@@ -4,7 +4,7 @@ import { Button, Card, Form } from "react-bootstrap"
 import { toast } from "sonner"
 import { getReceiptPreferences, setReceiptPreferences, type ReceiptPrintMode } from "@/lib/receipt-preferences"
 import { useApp } from '@/context/AppContext'
-import { Download } from 'lucide-react'
+import { Download, Settings as SettingsIcon, Palette } from 'lucide-react'
 import { FONT_OPTIONS, REPORT_FONT_OPTIONS, LAYOUT_OPTIONS, useLayoutPreference, type AppearanceSettings } from '@/hooks/useLayoutPreference'
 
 
@@ -80,89 +80,102 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="container">
-      <div className="mb-4">
-        <div className="mb-4">
-          <h2 className="h3 fw-bold">Settings</h2>
-          {user?.role === 'admin' && <section aria-label="Application appearance" className="border-bottom pb-3 mb-3">
-            <h3 className="h6">Appearance</h3>
-            {appearanceError && <div role="alert" className="text-danger">{appearanceError}</div>}
-            <div className="row g-3 mb-3">
-              <Form.Group controlId="application-layout" className="col-md-4"><Form.Label>Application Layout</Form.Label><Form.Select value={appearanceDraft.layout} onChange={event => setAppearanceDraft(current => ({ ...current, layout: event.target.value as AppearanceSettings['layout'] }))}>{LAYOUT_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</Form.Select></Form.Group>
-              <Form.Group controlId="application-font" className="col-md-4"><Form.Label>Application Font Family</Form.Label><Form.Select value={appearanceDraft.fontFamily} onChange={event => setAppearanceDraft(current => ({ ...current, fontFamily: event.target.value }))}>{FONT_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</Form.Select></Form.Group>
-              <Form.Group controlId="report-font" className="col-md-4"><Form.Label>Report Font Family</Form.Label><Form.Select value={appearanceDraft.reportFontFamily} onChange={event => setAppearanceDraft(current => ({ ...current, reportFontFamily: event.target.value }))}>{REPORT_FONT_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</Form.Select></Form.Group>
-            </div><Button size="sm" disabled={savingAppearance} onClick={saveAppearanceSettings}>{savingAppearance ? 'Saving...' : 'Save Appearance'}</Button>
-          </section>}
-          {['admin', 'manager'].includes(user?.role || '') && <Button variant="outline-secondary" size="sm" disabled={backingUp} onClick={downloadBackup}><Download size={16} className="me-2" />{backingUp ? 'Verifying Backup...' : 'Download Backup'}</Button>}
-          <p className="text-muted">Manage laboratory settings and configurations</p>
+    <div className="pls-page-container">
+      <div className="pls-page-header">
+        <div className="pls-page-title-group">
+          <h1 className="pls-page-title">
+            <SettingsIcon className="pls-page-title-icon" size={24} />
+            Laboratory Settings & Configuration
+          </h1>
+          <p className="pls-page-subtitle">
+            Configure diagnostic test panels, pricing structures, user roles, facility details, and system appearance.
+          </p>
         </div>
+        <div className="pls-page-actions">
+          {['admin', 'manager'].includes(user?.role || '') && (
+            <Button
+              variant="outline-secondary"
+              size="sm"
+              disabled={backingUp}
+              onClick={downloadBackup}
+              className="d-flex align-items-center gap-2"
+            >
+              <Download size={16} />
+              {backingUp ? 'Verifying Backup...' : 'Download Verified Backup'}
+            </Button>
+          )}
+        </div>
+      </div>
 
-        <ul className="nav nav-tabs" role="tablist">
-          <li className="nav-item text-sm" role="presentation" style={{ fontSize: '13px' }}>
-            <button
-              className={`nav-link text-sm ${activeTab === 'test-panel' ? 'active' : ''}`}
-              onClick={() => setActiveTab('test-panel')}
-              type="button"
-            >
-              Test Panels
-            </button>
-          </li>
-          <li className="nav-item text-sm" role="presentation" style={{ fontSize: '13px' }}>
-            <button
-              className={`nav-link text-sm ${activeTab === 'test-panel-bulk-pricing' ? 'active' : ''}`}
-              onClick={() => setActiveTab('test-panel-bulk-pricing')}
-              type="button"
-            >
-              Bulk Pricing
-            </button>
-          </li>
-          <li className="nav-item text-sm" role="presentation" style={{ fontSize: '13px' }}>
-            <button
-              className={`nav-link text-sm ${activeTab === 'test-category' ? 'active' : ''}`}
-              onClick={() => setActiveTab('test-category')}
-              type="button"
-            >
-              Test Categories
-            </button>
-          </li>
-          <li className="nav-item text-sm" role="presentation" style={{ fontSize: '13px' }}>
-            <button
-              className={`nav-link text-sm ${activeTab === 'drugs' ? 'active' : ''}`}
-              onClick={() => setActiveTab('drugs')}
-              type="button"
-            >
-              Drugs
-            </button>
-          </li>
+      {user?.role === 'admin' && (
+        <div className="pls-card p-4">
+          <div className="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
+            <Palette size={18} className="text-primary" />
+            <h2 className="h6 fw-bold mb-0 text-dark">Appearance & Theme Branding</h2>
+          </div>
+          {appearanceError && <div role="alert" className="text-danger small mb-2">{appearanceError}</div>}
+          <div className="row g-3 mb-3">
+            <Form.Group controlId="application-layout" className="col-md-4">
+              <Form.Label className="small fw-semibold">Application Layout</Form.Label>
+              <Form.Select
+                value={appearanceDraft.layout}
+                onChange={event => setAppearanceDraft(current => ({ ...current, layout: event.target.value as AppearanceSettings['layout'] }))}
+              >
+                {LAYOUT_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+              </Form.Select>
+            </Form.Group>
+            <Form.Group controlId="application-font" className="col-md-4">
+              <Form.Label className="small fw-semibold">Application Font Family</Form.Label>
+              <Form.Select
+                value={appearanceDraft.fontFamily}
+                onChange={event => setAppearanceDraft(current => ({ ...current, fontFamily: event.target.value }))}
+              >
+                {FONT_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+              </Form.Select>
+            </Form.Group>
+            <Form.Group controlId="report-font" className="col-md-4">
+              <Form.Label className="small fw-semibold">Report Font Family</Form.Label>
+              <Form.Select
+                value={appearanceDraft.reportFontFamily}
+                onChange={event => setAppearanceDraft(current => ({ ...current, reportFontFamily: event.target.value }))}
+              >
+                {REPORT_FONT_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+              </Form.Select>
+            </Form.Group>
+          </div>
+          <Button size="sm" disabled={savingAppearance} onClick={saveAppearanceSettings} className="px-3">
+            {savingAppearance ? 'Saving...' : 'Save Appearance'}
+          </Button>
+        </div>
+      )}
 
-          <li className="nav-item text-sm" role="presentation" style={{ fontSize: '13px' }}>
-            <button
-              className={`nav-link text-sm ${activeTab === 'users' ? 'active' : ''}`}
-              onClick={() => setActiveTab('users')}
-              type="button"
-            >
-              Users
-            </button>
-          </li>
-          <li className="nav-item text-sm" role="presentation" style={{ fontSize: '13px' }}>
-            <button
-              className={`nav-link text-sm ${activeTab === 'facillityprofile' ? 'active' : ''}`}
-              onClick={() => setActiveTab('facillityprofile')}
-              type="button"
-            >
-              Facility Profile
-            </button>
-          </li>
-          <li className="nav-item text-sm" role="presentation" style={{ fontSize: '13px' }}>
-            <button
-              className={`nav-link text-sm ${activeTab === 'printing' ? 'active' : ''}`}
-              onClick={() => setActiveTab('printing')}
-              type="button"
-            >
-              Printing
-            </button>
-          </li>
+      {/* Tabs navigation */}
+      <div className="pls-card p-2">
+        <ul className="nav nav-pills gap-1 flex-wrap" role="tablist">
+          {[
+            { id: 'test-panel', label: 'Test Panels' },
+            { id: 'test-panel-bulk-pricing', label: 'Bulk Pricing' },
+            { id: 'test-category', label: 'Test Categories' },
+            { id: 'drugs', label: 'Drugs & Antibiotics' },
+            { id: 'users', label: 'Users & Roles' },
+            { id: 'facillityprofile', label: 'Facility Profile' },
+            { id: 'printing', label: 'Printing Preferences' },
+          ].map((tab) => (
+            <li key={tab.id} className="nav-item" role="presentation">
+              <button
+                className={`btn btn-sm ${activeTab === tab.id ? 'btn-primary text-white fw-semibold' : 'btn-light text-dark'}`}
+                onClick={() => setActiveTab(tab.id)}
+                type="button"
+                style={{ borderRadius: '6px', padding: '6px 14px' }}
+              >
+                {tab.label}
+              </button>
+            </li>
+          ))}
         </ul>
+      </div>
+
+      <div className="pls-card p-4">
 
         <div className="tab-content mt-4">
           {activeTab === 'test-panel' && (

@@ -77,7 +77,15 @@ export function DashboardLayout({
                         {customActions}
 
                         <div className={styles.userInfoBlock}>
-                            <span className={styles.userPrimary}>{user?.username || 'User'}({user?.role || 'Role'})</span>
+                            <div className={styles.userBadge}>
+                                <span className={styles.userAvatar}>
+                                    {(user?.username || 'U').charAt(0).toUpperCase()}
+                                </span>
+                                <div className={styles.userText}>
+                                    <span className={styles.userPrimary}>{user?.username || 'User'}</span>
+                                    <span className={styles.userRoleBadge}>{user?.role || 'Staff'}</span>
+                                </div>
+                            </div>
                         </div>
 
                         {showActionButtons && (

@@ -5,7 +5,7 @@ import { toast } from "sonner"
 import { Button } from "react-bootstrap"
 import { useRouter } from "next/router"
 import DateFilterReusable from '@/components/DateFilterReusable'
-import { ChevronRight } from "lucide-react"
+import { ChevronRight, FileText } from "lucide-react"
 import dayjs from 'dayjs'
 
 interface Client {
@@ -85,114 +85,134 @@ export default function Page() {
   }
 
   return (
-    <div className="container-fluid p-4">
-      {/* Toolbar */}
-      <div className="d-flex justify-content-between align-items-center mb-3">
-        <h1 className="h4 mb-0">Reports</h1>
-        <div className="d-flex gap-2 align-items-center">
-          <select
-            className="form-select form-select-sm"
-            style={{ width: 200 }}
-            value={filterType}
-            onChange={(e) => {
-              setPage(1)
-              setFilterType(e.target.value)
-              setFilterValue('')
-            }}
-          >
-            <option value="none">Filter By</option>
-            <option value="serviceid">Service ID</option>
-            <option value="patientname">Patient Name</option>
-            <option value="patientid">Patient ID</option>
-            <option value="billingid">Billing ID</option>
-            <option value="testname">Laboratory Test</option>
-          </select>
-          {filterType !== "none" && (
-            <input
-              className="form-control form-control-sm"
-              style={{ width: 260 }}
-              value={filterValue}
-              onChange={(ev) => {
+    <div className="pls-page-container">
+      <div className="pls-page-header">
+        <div className="pls-page-title-group">
+          <h1 className="pls-page-title">
+            <FileText className="pls-page-title-icon" size={24} />
+            Laboratory & Billing Reports
+          </h1>
+          <p className="pls-page-subtitle">
+            Search service invoices, view test requisition logs, and audit financial billing statements.
+          </p>
+        </div>
+      </div>
+
+      <div className="pls-card">
+        <div className="pls-toolbar">
+          <div className="d-flex flex-wrap gap-2 align-items-center flex-grow-1">
+            <select
+              className="form-select form-select-sm"
+              style={{ width: 180 }}
+              value={filterType}
+              onChange={(e) => {
                 setPage(1)
-                setFilterValue(ev.target.value)
+                setFilterType(e.target.value)
+                setFilterValue('')
               }}
-              placeholder="Enter Value to Filter"
+            >
+              <option value="none">All Records</option>
+              <option value="serviceid">Service ID</option>
+              <option value="patientname">Patient Name</option>
+              <option value="patientid">Patient ID</option>
+              <option value="billingid">Billing ID</option>
+              <option value="testname">Laboratory Test</option>
+            </select>
+
+            {filterType !== "none" && (
+              <div className="pls-search-box" style={{ maxWidth: 220 }}>
+                <input
+                  value={filterValue}
+                  onChange={(ev) => {
+                    setPage(1)
+                    setFilterValue(ev.target.value)
+                  }}
+                  placeholder="Enter filter value..."
+                />
+              </div>
+            )}
+
+            <DateFilterReusable
+              label="Filter by date"
+              value={dateFilter}
+              onChange={(newVal) => {
+                setDateFilter(newVal)
+              }}
+              onDateRangeChange={(start, end) => {
+                setStartDate(start)
+                setEndDate(end)
+              }}
+              className="w-auto"
             />
-          )}
-          <DateFilterReusable
-            label="Filter by date"
-            value={dateFilter}
-            onChange={(newVal) => {
-              setDateFilter(newVal)
-            }}
-            onDateRangeChange={(start, end) => {
-              setStartDate(start)
-              setEndDate(end)
-            }}
-            className="w-auto"
-          />
-          <Button variant="primary" size="sm" onClick={loadData} disabled={loading}>
-            {loading ? "Loading..." : "Load"}
+          </div>
+
+          <Button variant="primary" size="sm" onClick={loadData} disabled={loading} className="px-3">
+            {loading ? "Loading..." : "Load Records"}
           </Button>
         </div>
-      </div>
 
-      {/* Billing table */}
-      <div className="table-responsive">
-        <table className="table table-hover align-middle mb-0">
-          <thead className="table-light">
-            <tr>
-              <th>Billing ID</th>
-              <th>Patient</th>
-              <th>Patient ID</th>
-              <th>Date</th>
-              <th>Total (GHS)</th>
-              <th>Paid (GHS)</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading && (
+        {/* Billing table */}
+        <div className="table-responsive p-3">
+          <table className="table table-hover align-middle mb-0">
+            <thead className="table-light">
               <tr>
-                <td colSpan={7} className="text-center py-4 text-muted">
-                  <span className="spinner-border spinner-border-sm me-2" />Loading...
-                </td>
+                <th>Billing ID</th>
+                <th>Patient</th>
+                <th>Patient ID</th>
+                <th>Date</th>
+                <th>Total (GHS)</th>
+                <th>Paid (GHS)</th>
+                <th className="text-end">Actions</th>
               </tr>
-            )}
-            {!loading && billings.length === 0 && (
-              <tr><td colSpan={7} className="text-center py-4 text-muted">No records found.</td></tr>
-            )}
-            {!loading && billings.map((b) => (
-              <tr key={b.billingId} style={{ cursor: 'pointer' }}
-                onClick={() => router.push(`/reports/billing/${encodeURIComponent(b.billingId)}`)}
-              >
-                <td><code>{b.billingId}</code></td>
-                <td className="fw-semibold">{patientName(b)}</td>
-                <td className="text-muted small">{b.patientId}</td>
-                <td>{dayjs(b.billingDate).format('DD MMM YYYY')}</td>
-                <td>{Number(b.totalPayable).toFixed(2)}</td>
-                <td>{Number(b.totalPaid).toFixed(2)}</td>
-                <td>
-                  <Button variant="outline-primary" size="sm"
-                    onClick={(e) => { e.stopPropagation(); router.push(`/reports/billing/${encodeURIComponent(b.billingId)}`) }}
-                  >
-                    View Tests <ChevronRight size={14} />
-                  </Button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="d-flex justify-content-end align-items-center gap-2 mt-3">
-          <Button variant="outline-secondary" size="sm" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>Prev</Button>
-          <span className="small text-muted">Page {page} of {totalPages}</span>
-          <Button variant="outline-secondary" size="sm" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>Next</Button>
+            </thead>
+            <tbody>
+              {loading && (
+                <tr>
+                  <td colSpan={7} className="text-center py-5 text-muted">
+                    <span className="spinner-border spinner-border-sm me-2" />Loading report records...
+                  </td>
+                </tr>
+              )}
+              {!loading && billings.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="text-center py-5 text-muted">
+                    <FileText size={32} className="opacity-50 mb-2" />
+                    <div>No report records found for the selected filter.</div>
+                  </td>
+                </tr>
+              )}
+              {!loading && billings.map((b) => (
+                <tr key={b.billingId} style={{ cursor: 'pointer' }}
+                  onClick={() => router.push(`/reports/billing/${encodeURIComponent(b.billingId)}`)}
+                >
+                  <td><code>{b.billingId}</code></td>
+                  <td className="fw-semibold">{patientName(b)}</td>
+                  <td className="text-muted small">{b.patientId}</td>
+                  <td>{dayjs(b.billingDate).format('DD MMM YYYY')}</td>
+                  <td className="fw-medium">{Number(b.totalPayable).toFixed(2)}</td>
+                  <td className="fw-semibold text-success">{Number(b.totalPaid).toFixed(2)}</td>
+                  <td className="text-end">
+                    <Button variant="outline-primary" size="sm"
+                      onClick={(e) => { e.stopPropagation(); router.push(`/reports/billing/${encodeURIComponent(b.billingId)}`) }}
+                    >
+                      View Tests <ChevronRight size={14} />
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-      )}
+
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <div className="d-flex justify-content-between align-items-center px-3 py-2 border-top bg-light">
+            <Button variant="outline-secondary" size="sm" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>Prev</Button>
+            <span className="small text-muted">Page {page} of {totalPages}</span>
+            <Button variant="outline-secondary" size="sm" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>Next</Button>
+          </div>
+        )}
+      </div>
     </div>
   )
 }

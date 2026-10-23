@@ -6,6 +6,7 @@ import { Button, Form } from "react-bootstrap"
 import { useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link"
 import { toast } from "sonner"
+import { Building2, Search, Plus } from "lucide-react"
 import styles from '../../../styles/SmsTemplateList.module.css'
 
 interface Organization {
@@ -113,86 +114,106 @@ export default function OrganizationsClient() {
   }
 
   return (
-    <div className=" py-4">
-      <div className="d-flex justify-content-between align-items-center mb-4">
-        <h1 className="h2 fw-bold">Organizations</h1>
-        <div className="d-flex gap-2 align-items-center">
-          <Form.Control
-            type="search"
-            placeholder="Filter by name, code, phone, email..."
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            style={{ width: '300px' }}
-          />
+    <div className="pls-page-container">
+      <div className="pls-page-header">
+        <div className="pls-page-title-group">
+          <h1 className="pls-page-title">
+            <Building2 className="pls-page-title-icon" size={24} />
+            Partner Organizations
+          </h1>
+          <p className="pls-page-subtitle">
+            Manage partner hospitals, medical centers, HMOs, and institutional corporate accounts.
+          </p>
+        </div>
+        <div className="pls-page-actions">
           <Link href="/organizations/new" className="text-decoration-none">
-            <Button variant="outline-primary" size="sm">Add New Organization</Button>
+            <Button variant="outline-primary" size="sm" className="d-flex align-items-center gap-2">
+              <Plus size={16} />
+              Add Organization
+            </Button>
           </Link>
         </div>
       </div>
 
-      <div className="table-responsive">
-        <table className={styles.table}>
-          <thead className="table-light">
-            <tr>
-              <th>Code</th>
-              <th>Name</th>
-              <th>Type</th>
-              <th>Status</th>
-              <th>Contact Person</th>
-              <th>Phone</th>
-              <th>Email</th>
-              <th>Commission (%)</th>
-              <th>Created At</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {organizations.map((org) => (
-              <tr key={org.id}>
-                <td>{org.code}</td>
-                <td>{org.name}</td>
-                <td className="text-capitalize">{org.type}</td>
-                <td>
-                  <span className="text-capitalize">{org.status}</span>
-                </td>
-                <td>{org.contactPerson}</td>
-                <td>{org.phone}</td>
-                <td>{org.email}</td>
-                <td>{org.commission_rate ? org.commission_rate : 'N/A'}</td>
-                <td>{new Date(org.createdAt).toLocaleDateString()}</td>
-                <td>
-                  <Link href={`/organizations/${org.id}`} className="text-decoration-none">
-                    <Button variant="outline-primary" size="sm">
-                      Edit
-                    </Button>
-                  </Link>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <div className="pls-card">
+        <div className="pls-toolbar">
+          <div className="pls-search-box">
+            <Search size={16} className="text-muted" />
+            <input
+              type="search"
+              placeholder="Filter by name, code, phone, email..."
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+            />
+          </div>
+        </div>
 
-      <div className="d-flex justify-content-between align-items-center mt-4">
-        <Button
-          onClick={() => handlePageChange(page - 1)}
-          disabled={page <= 1 || loading}
-          variant="outline-secondary"
-          size="sm"
-        >
-          Previous
-        </Button>
-        <span>
-          Page {meta.page} of {meta.lastPage}
-        </span>
-        <Button
-          onClick={() => handlePageChange(page + 1)}
-          disabled={page >= meta.lastPage || loading}
-          variant="outline-secondary"
-          size="sm"
-        >
-          Next
-        </Button>
+        <div className="table-responsive p-3">
+          <table className={styles.table}>
+            <thead className="table-light">
+              <tr>
+                <th>Code</th>
+                <th>Name</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th>Contact Person</th>
+                <th>Phone</th>
+                <th>Email</th>
+                <th>Commission (%)</th>
+                <th>Created At</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {organizations.map((org) => (
+                <tr key={org.id}>
+                  <td className="fw-medium">{org.code}</td>
+                  <td className="fw-semibold">{org.name}</td>
+                  <td className="text-capitalize">{org.type}</td>
+                  <td>
+                    <span className={`pls-badge ${org.status.toLowerCase() === 'active' ? 'badge-active' : 'badge-inactive'}`}>
+                      {org.status}
+                    </span>
+                  </td>
+                  <td>{org.contactPerson || '—'}</td>
+                  <td>{org.phone || '—'}</td>
+                  <td>{org.email || '—'}</td>
+                  <td>{org.commission_rate ? `${org.commission_rate}%` : 'N/A'}</td>
+                  <td>{new Date(org.createdAt).toLocaleDateString()}</td>
+                  <td>
+                    <Link href={`/organizations/${org.id}`} className="text-decoration-none">
+                      <Button variant="outline-primary" size="sm">
+                        Edit
+                      </Button>
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="d-flex justify-content-between align-items-center px-3 py-2 border-top bg-light">
+          <Button
+            onClick={() => handlePageChange(page - 1)}
+            disabled={page <= 1 || loading}
+            variant="outline-secondary"
+            size="sm"
+          >
+            Previous
+          </Button>
+          <span className="small text-muted">
+            Page {meta.page} of {meta.lastPage} ({meta.total} records)
+          </span>
+          <Button
+            onClick={() => handlePageChange(page + 1)}
+            disabled={page >= meta.lastPage || loading}
+            variant="outline-secondary"
+            size="sm"
+          >
+            Next
+          </Button>
+        </div>
       </div>
     </div>
   )

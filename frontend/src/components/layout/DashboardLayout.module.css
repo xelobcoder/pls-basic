@@ -78,21 +78,61 @@
 
 .userInfoBlock {
     display: flex;
-    flex-direction: column;
-    align-items: flex-end;
+    align-items: center;
     line-height: 1.2;
     min-width: 0;
-    max-width: 200px;
+}
+
+.userBadge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 10px 3px 4px;
+    background: rgba(128, 128, 128, 0.07);
+    border: 1px solid var(--theme-header-border, #e9ecef);
+    border-radius: 20px;
+}
+
+.userAvatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--theme-accent, #27ae60);
+    color: #ffffff;
+    font-size: 0.8rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.userText {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
 }
 
 .userPrimary {
-    font-size: 0.9rem;
+    font-size: 0.85rem;
     font-weight: 600;
     color: var(--theme-header-text, #2c3e50);
-    max-width: 100%;
+    max-width: 140px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+.userRoleBadge {
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 2px 7px;
+    border-radius: 10px;
+    background: rgba(39, 174, 96, 0.15);
+    color: var(--theme-accent, #27ae60);
 }
 
 .userSecondary {

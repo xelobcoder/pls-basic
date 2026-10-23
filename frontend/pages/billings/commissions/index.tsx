@@ -6,6 +6,7 @@ import { customFetch } from "@/lib/api"
 import { toast } from "sonner"
 import { Button, Card, Table, Spinner, Pagination } from "react-bootstrap"
 import { currencyFormatter } from "@/lib/utility"
+import { DollarSign } from "lucide-react"
 import DateFilterReusable from '@/components/DateFilterReusable'
 import styles from '../../../styles/SmsTemplateList.module.css'
 
@@ -50,13 +51,13 @@ export default function CommissionsPage() {
                     params,
                })
 
-               setCommissions(response.commissions)
+               setCommissions(response.commissions || [])
                setPagination({
-                    page: response.page,
-                    pageSize: response.pageSize,
-                    total: response.total
+                    page: response.page || 1,
+                    pageSize: response.pageSize || 10,
+                    total: response.total || 0
                })
-          } catch (error) {
+          } catch {
                toast.error("Failed to load commissions")
                setCommissions([])
           } finally {
@@ -69,84 +70,99 @@ export default function CommissionsPage() {
      }, [startDate, endDate])
 
      return (
-          <div className="container py-4">
-               <Card>
-                    <Card.Header>
-                         <div className="d-flex justify-content-between align-items-start">
-                              <div>
-                                   <Card.Title>Commissions Report</Card.Title>
-                                   <Card.Subtitle className="text-muted">
-                                        View total commissions earned by referrers within a date range
-                                   </Card.Subtitle>
-                              </div>
-                              <DateFilterReusable
-                                   label="Filter by date"
-                                   value={dateFilter}
-                                   onChange={(newVal) => {
-                                        setDateFilter(newVal)
-                                   }}
-                                   onDateRangeChange={(start, end) => {
-                                        setStartDate(start)
-                                        setEndDate(end)
-                                   }}
-                                   className="w-auto"
-                              />
-                         </div>
-                    </Card.Header>
-                    <Card.Body>
+          <div className="pls-page-container">
+               <div className="pls-page-header">
+                    <div className="pls-page-title-group">
+                         <h1 className="pls-page-title">
+                              <DollarSign className="pls-page-title-icon" size={24} />
+                              Referral Commissions
+                         </h1>
+                         <p className="pls-page-subtitle">
+                              Audit referral commission accruals, payout calculations, and service volume totals.
+                         </p>
+                    </div>
+               </div>
 
-                         {commissions.length > 0 && (
-                              <>
-                                   <div className="table-responsive">
-                                        <table className={`${styles.table}`}>
-                                             <thead>
-                                                  <tr>
-                                                       <th>Referer ID</th>
-                                                       <th>Referrer</th>
-                                                       <th>Type</th>
-                                                       <th>Commission Rate</th>
-                                                       <th>Service Amount</th>
-                                                       <th>Total Commission</th>
-                                                  </tr>
-                                             </thead>
-                                             <tbody>
-                                                  {commissions.map((commission) => (
-                                                       <tr key={`${commission.refererType}-${commission.refererId}`}>
-                                                            <td>{commission.refererId}</td>
-                                                            <td>{commission.referrer}</td>
-                                                            <td>
-                                                                 <span>
-                                                                      {commission.refererType.charAt(0).toUpperCase() + commission.refererType.slice(1)}
-                                                                 </span>
-                                                            </td>
-                                                            <td className="text-center">{commission.commissionRate}%</td>
-                                                            <td className="text-end">{currencyFormatter(commission.totalPayable)}</td>
-                                                            <td className="text-end fw-bold">
-                                                                 {currencyFormatter(commission.totalCommission)}
-                                                            </td>
-                                                       </tr>
-                                                  ))}
-                                             </tbody>
-                                             <tfoot>
-                                                  <tr>
-                                                       <td colSpan={5} className="text-end fw-bold">Total:</td>
-                                                       <td className="text-end fw-bold">
-                                                            {currencyFormatter(commissions.reduce((sum, c) => sum + c.totalCommission, 0))}
+               <div className="pls-card">
+                    <div className="pls-toolbar">
+                         <div className="small fw-semibold text-muted">
+                              Filter Payout Range:
+                         </div>
+                         <DateFilterReusable
+                              label="Filter by date"
+                              value={dateFilter}
+                              onChange={(newVal) => setDateFilter(newVal)}
+                              onDateRangeChange={(start, end) => {
+                                   setStartDate(start)
+                                   setEndDate(end)
+                              }}
+                              className="w-auto"
+                         />
+                    </div>
+
+                    <div className="p-3">
+                         {loading && (
+                              <div className="text-center py-5 text-muted small">
+                                   <div className="spinner-border spinner-border-sm me-2" role="status" />
+                                   Calculating commission accruals...
+                              </div>
+                         )}
+
+                         {!loading && commissions.length > 0 && (
+                              <div className="table-responsive">
+                                   <table className={styles.table}>
+                                        <thead className="table-light">
+                                             <tr>
+                                                  <th>Referrer ID</th>
+                                                  <th>Referrer Name</th>
+                                                  <th>Type</th>
+                                                  <th>Commission Rate</th>
+                                                  <th className="text-end">Service Amount</th>
+                                                  <th className="text-end">Commission Due</th>
+                                             </tr>
+                                        </thead>
+                                        <tbody>
+                                             {commissions.map((commission) => (
+                                                  <tr key={`${commission.refererType}-${commission.refererId}`}>
+                                                       <td className="fw-medium">{commission.refererId}</td>
+                                                       <td className="fw-semibold">{commission.referrer}</td>
+                                                       <td>
+                                                            <span className="pls-badge badge-muted">
+                                                                 {commission.refererType}
+                                                            </span>
+                                                       </td>
+                                                       <td>{commission.commissionRate}%</td>
+                                                       <td className="text-end">{currencyFormatter(commission.totalPayable)}</td>
+                                                       <td className="text-end fw-bold text-success">
+                                                            {currencyFormatter(commission.totalCommission)}
                                                        </td>
                                                   </tr>
-                                             </tfoot>
-                                        </table>
-                                   </div>
-                              </>
-                         )}
-
-                         {commissions.length === 0 && !loading && (
-                              <div className="text-center text-muted py-4">
-                                   <p>No commissions data available. Select a date range and generate the report.</p>
+                                             ))}
+                                        </tbody>
+                                        <tfoot className="border-top">
+                                             <tr>
+                                                  <td colSpan={4} className="text-end fw-bold py-3">Total Commission Accrued:</td>
+                                                  <td className="text-end fw-bold py-3">
+                                                       {currencyFormatter(commissions.reduce((sum, c) => sum + (c.totalPayable || 0), 0))}
+                                                  </td>
+                                                  <td className="text-end fw-bold py-3 text-success" style={{ fontSize: '1rem' }}>
+                                                       {currencyFormatter(commissions.reduce((sum, c) => sum + (c.totalCommission || 0), 0))}
+                                                  </td>
+                                             </tr>
+                                        </tfoot>
+                                   </table>
                               </div>
                          )}
-                    </Card.Body>
-               </Card>
+
+                         {!loading && commissions.length === 0 && (
+                              <div className="text-center text-muted py-5">
+                                   <DollarSign size={36} className="text-muted mb-2 opacity-50" />
+                                   <p className="mb-0 fw-medium">No commissions data found for the selected date range.</p>
+                                   <p className="small text-muted mt-1">Adjust the date filter above to view earlier payouts.</p>
+                              </div>
+                         )}
+                    </div>
+               </div>
           </div>
      )
 }
