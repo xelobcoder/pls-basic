@@ -6,6 +6,7 @@ export interface TestCreationRule {
   hasUnits: boolean
   units: string
   plan: string
+  plain?: string
   textReference: string
   upperLimit: string
   lowerLimit: string
@@ -37,6 +38,7 @@ export interface TestResult {
   lowerLimit?: string
   options?: string
   textReference?: string
+  plain?: string
 }
 
 export interface TestResults {

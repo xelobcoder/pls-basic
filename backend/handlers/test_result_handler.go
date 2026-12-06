@@ -264,6 +264,12 @@ func (h *TestResultHandler) mergeResultsWithRules(result *models.TestResult, rul
 			"lowerLimitChildren": rule.LowerLimitChildren,
 			"upperLimitNeonates": rule.UpperLimitNeonates,
 			"lowerLimitNeonates": rule.LowerLimitNeonates,
+			"lowerlimit":         rule.LowerLimit,
+			"upperlimit":         rule.UpperLimit,
+			"plain":              rule.Plain,
+			"ordering":           rule.Ordering,
+			"underCategory":      rule.UnderCategory,
+			"categoryid":         rule.CategoryID,
 		}
 
 		var res map[string]interface{}
@@ -280,12 +286,11 @@ func (h *TestResultHandler) mergeResultsWithRules(result *models.TestResult, rul
 			} else if idx, ok := resultIdxByName[rule.Name]; ok {
 				used[idx] = struct{}{}
 			}
-			if textRef, ok := res["textReference"].(string); ok {
+			if textRef, ok := res["textReference"].(string); ok && strings.TrimSpace(textRef) != "" {
 				mergedRule["textReference"] = textRef
 			}
 		} else {
 			mergedRule["value"] = nil
-			mergedRule["textReference"] = ""
 		}
 
 		merged = append(merged, mergedRule)
@@ -715,6 +720,7 @@ func (h *TestResultHandler) GetFullTestResult(serviceID uint) (*models.Service, 
 	}
 
 	if testPanel != nil {
+		additionalData["testPanel"] = testPanel
 		categoryRepo := repository.NewTestCategoryRepository(h.db)
 		if category, err := categoryRepo.GetByID(testPanel.Category); err == nil {
 			additionalData["category"] = category
@@ -740,6 +746,29 @@ func (h *TestResultHandler) GetFullTestResultDetail(c *fiber.Ctx) error {
 		})
 	}
 
+	settings, err := loadReportSettings(h.db)
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": "Unable to load report settings",
+		})
+	}
+
+	var panel *models.TestPanel
+	if rawPanel, ok := additionalData["testPanel"]; ok && rawPanel != nil {
+		panel, _ = rawPanel.(*models.TestPanel)
+	}
+
+	var entryUser, validationUser, generalUser *models.Role
+	if result.ResultEntryBy != 0 {
+		entryUser, _ = h.role.GetUserByID(result.ResultEntryBy)
+	}
+	if result.ValidatedBy != nil && *result.ValidatedBy != 0 {
+		validationUser, _ = h.role.GetUserByID(*result.ValidatedBy)
+	}
+	if employeeID, ok := c.Locals("employeeId").(uint); ok && employeeID != 0 {
+		generalUser, _ = h.role.GetUserByID(employeeID)
+	}
+
 	return c.JSON(fiber.Map{
 		"service":        service,
 		"result":         result,
@@ -750,13 +779,122 @@ func (h *TestResultHandler) GetFullTestResultDetail(c *fiber.Ctx) error {
 		"testPanel":      additionalData["testPanel"],
 		"specimen":       additionalData["specimen"],
 		"category":       additionalData["category"],
+		"reportSettings": settings,
+		"report":         buildLaboratoryReportData(h.db, service, result, patient, facility, panel, generalUser, settings, entryUser, validationUser),
 	})
+}
+
+func (h *TestResultHandler) ListComments(c *fiber.Ctx) error {
+	serviceID, err := strconv.ParseUint(c.Params("serviceid"), 10, 32)
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid service ID"})
+	}
+
+	comments, err := h.repo.ListComments(uint(serviceID))
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return c.JSON(fiber.Map{"comments": []fiber.Map{}})
+	}
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+	}
+
+	names := make(map[uint]string)
+	items := make([]fiber.Map, 0, len(comments))
+	for _, comment := range comments {
+		name, resolved := names[comment.CommentedBy]
+		if !resolved {
+			if user, userErr := h.role.GetUserByID(comment.CommentedBy); userErr == nil {
+				name = user.Username
+			}
+			names[comment.CommentedBy] = name
+		}
+		items = append(items, fiber.Map{
+			"id":              comment.ID,
+			"testResultId":    comment.TestResultID,
+			"comment":         comment.Comment,
+			"commentedBy":     comment.CommentedBy,
+			"commentedByName": name,
+			"commentedAt":     comment.CommentedAt,
+			"createdAt":       comment.CreatedAt,
+			"updatedAt":       comment.UpdatedAt,
+		})
+	}
+
+	return c.JSON(fiber.Map{"comments": items})
+}
+
+func (h *TestResultHandler) CreateComment(c *fiber.Ctx) error {
+	serviceID, err := strconv.ParseUint(c.Params("serviceid"), 10, 32)
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid service ID"})
+	}
+
+	var body struct {
+		Comment string `json:"comment"`
+	}
+	if err := c.BodyParser(&body); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid comment"})
+	}
+	text := strings.TrimSpace(body.Comment)
+	if text == "" {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Comment cannot be empty"})
+	}
+	if len([]rune(text)) > 2000 {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Comment is too long"})
+	}
+
+	employeeID, _ := c.Locals("employeeId").(uint)
+	comment, err := h.repo.AddComment(uint(serviceID), employeeID, text)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "Result not found for this service"})
+	}
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+	}
+
+	name := ""
+	if user, userErr := h.role.GetUserByID(comment.CommentedBy); userErr == nil {
+		name = user.Username
+	}
+	return c.Status(fiber.StatusCreated).JSON(fiber.Map{
+		"success": true,
+		"comment": fiber.Map{
+			"id":              comment.ID,
+			"testResultId":    comment.TestResultID,
+			"comment":         comment.Comment,
+			"commentedBy":     comment.CommentedBy,
+			"commentedByName": name,
+			"commentedAt":     comment.CommentedAt,
+			"createdAt":       comment.CreatedAt,
+			"updatedAt":       comment.UpdatedAt,
+		},
+	})
+}
+
+func (h *TestResultHandler) DeleteComment(c *fiber.Ctx) error {
+	serviceID, err := strconv.ParseUint(c.Params("serviceid"), 10, 32)
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid service ID"})
+	}
+	commentID, err := strconv.ParseUint(c.Params("commentid"), 10, 32)
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid comment ID"})
+	}
+
+	err = h.repo.DeleteComment(uint(serviceID), uint(commentID))
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "Comment not found"})
+	}
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+	}
+	return c.JSON(fiber.Map{"success": true})
 }
 
 func normalizeDrugSensitivity(raw string) string {
 	value := strings.ToLower(strings.TrimSpace(raw))
 	switch value {
-	case "reactive", "sensitive":
+	case "reactive", "sensitive", "resistant", "intermediate":
 		return value
 	default:
 		return ""

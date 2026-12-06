@@ -1,8 +1,8 @@
 /* Sidebar aligned with Lobnos PrimeLayout */
 .quickLinksSidebar {
-    width: var(--theme-sidebar-width, 280px);
-    background: var(--theme-sidebar-bg, #27ae60);
-    border-right: 1px solid var(--theme-sidebar-border, transparent);
+    width: var(--theme-sidebar-width, 248px);
+    background: var(--theme-sidebar-bg, #111827);
+    border-right: 1px solid var(--theme-sidebar-border, rgba(255, 255, 255, 0.08));
     display: flex;
     flex-direction: column;
     transition: width 0.25s ease;
@@ -91,11 +91,24 @@
 }
 
 .navItemActive {
-    background-color: var(--theme-sidebar-active, rgba(255, 255, 255, 0.2));
-    border-left-color: var(--theme-accent, #27ae60);
+    background-color: var(--theme-sidebar-active, #ffcb05);
+    border-left-color: var(--pps-gold, #ffcb05);
     color: var(--theme-sidebar-text, #ffffff);
     opacity: 1;
-    font-weight: 600;
+    font-weight: 700;
+}
+
+.portal .navItemActive,
+.slack .navItemActive {
+    background-color: #ffcb05;
+    color: #111827;
+    font-weight: 700;
+    border-left-color: #ffcb05;
+}
+
+.portal .navItemActive .navIcon,
+.slack .navItemActive .navIcon {
+    color: #111827;
 }
 
 .navIcon {
@@ -132,21 +145,23 @@
 .brandMark {
     flex-shrink: 0;
     object-fit: contain;
-    border-radius: 6px;
+    border-radius: 8px;
+    background: #ffcb05;
+    padding: 3px;
 }
 
 .slack .sidebarHeader {
     min-height: 58px;
     padding: 10px 14px;
     gap: 10px;
-    border-color: #613563;
+    border-color: #334155;
 }
 
 .portal .sidebarHeader {
-    min-height: 64px;
+    min-height: 58px;
     padding: 0 14px;
     gap: 10px;
-    border-color: #263244;
+    border-color: rgba(255, 255, 255, 0.08);
 }
 
 .portal .sidebarTitle,
@@ -180,25 +195,21 @@
     border-left: 0;
 }
 
+.portal .navIcon,
+.slack .navIcon {
+    color: #9ca3af;
+}
+
+.portal .navItemActive,
 .slack .navItemActive {
-    color: #3f0e40;
+    background-color: #ffcb05;
+    color: #111827;
     font-weight: 700;
 }
 
-.portal .navIcon {
-    color: #9aa6b8;
-}
-
-.slack .navIcon {
-    color: #d4bfd5;
-}
-
-.portal .navItemActive .navIcon {
-    color: white;
-}
-
+.portal .navItemActive .navIcon,
 .slack .navItemActive .navIcon {
-    color: #3f0e40;
+    color: #111827;
 }
 
 .quickLinksCollapsed .brandMark {

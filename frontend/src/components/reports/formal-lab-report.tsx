@@ -1,118 +1,31 @@
 'use client'
 
-import { Fragment, useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useRouter } from 'next/router'
 import { Button } from 'react-bootstrap'
-import { Printer } from 'lucide-react'
-import Image from 'next/image'
+import { ArrowLeft, Download, Eye, EyeOff, Printer } from 'lucide-react'
 import { customFetch } from '@/lib/api'
 import { toast } from 'sonner'
-import styles from './formal-lab-report.module.css'
-import { resolveFontFamily, useLayoutPreference } from '@/hooks/useLayoutPreference'
-
-interface ResultItem {
-    id?: number
-    name: string
-    plan: string
-    value?: string | null
-    units?: string
-    options?: string
-    textReference?: string
-    hasUnits?: boolean
-    upperLimit?: string | number | null
-    lowerLimit?: string | number | null
-    upperLimitMale?: string | null
-    lowerLimitMale?: string | null
-    upperLimitFemale?: string | null
-    lowerLimitFemale?: string | null
-    upperLimitChildren?: string | null
-    lowerLimitChildren?: string | null
-    upperLimitNeonates?: string | null
-    lowerLimitNeonates?: string | null
-    categoryid?: number | string | null
-    categoryName?: string | null
-    comment?: string | null
-    ordering?: number
-}
-
-interface FacilityInfo {
-    FacilityName: string
-    Address: string
-    Phone: string
-    Email: string
-    Website?: string
-    Image?: string
-    AdditionalInfo?: string
-}
-
-interface PatientInfo {
-    id: number
-    patientId: string
-    firstname: string
-    lastname: string
-    middlename?: string
-    dateOfBirth?: string
-    age?: number
-    ageType?: string
-    gender?: string
-    mobile?: string
-    email?: string
-    patientOrganization?: string
-    refered?: string
-    contactBelongsTo?: string
-    designation?: string
-}
+import type { ReportSettings } from '@/hooks/useReportSettings'
+import { CombinedLaboratoryReport, LaboratoryReport } from './laboratory-report/laboratory-report'
+import type { LaboratoryReportData } from './laboratory-report/types'
+import { createLaboratoryReportPdf, downloadPdf, laboratoryReportFilename } from './laboratory-report/pdf'
+import styles from './laboratory-report/laboratory-report.module.css'
 
 interface ServiceInfo {
     id: number
     patientId: string
     billingId: string
     testId: string
-    refererType?: string
     panelName?: string
     categoryName?: string
     createdAt: string
-    time?: string
-    refunded?: boolean
-}
-
-interface ResultInfo {
-    id: number
-    serviceId: number
-    testId: string
-    patientId: string
-    year: number
-    month: number
-    day: number
-    results: ResultItem[] | string
-    status: string
-    resultEntryBy: number
-    validatedBy: number | null
-    validatedAt: string | null
-    createdAt: string
-    updatedAt: string
-    comments?: string | null
-}
-
-interface StaffInfo {
-    name?: string
-    phone?: string
-    role?: string
-}
-
-interface CategoryInfo {
-    id: number
-    category: string
-    description?: string
 }
 
 interface ReportResponse {
     service: ServiceInfo
-    result: ResultInfo
-    patient: PatientInfo
-    facility: FacilityInfo | null
-    entryUser?: StaffInfo | null
-    validationUser?: StaffInfo | null
-    category?: CategoryInfo | null
+    report?: LaboratoryReportData | null
+    reportSettings?: Partial<ReportSettings> | null
 }
 
 interface FormalLabReportProps {
@@ -130,54 +43,31 @@ interface BillingServicesResponse {
     limit: number
 }
 
-type GroupedResults = Array<{ category: string; items: ResultItem[] }>
-
-function groupByCategory(items: ResultItem[]): GroupedResults {
-    const groups: GroupedResults = []
-    const seen = new Map<string, ResultItem[]>()
-    const sorted = [...items].sort((a, b) => (a.ordering ?? 0) - (b.ordering ?? 0))
-
-    for (const item of sorted) {
-        const cat = item.categoryName?.trim() || ''
-        if (!seen.has(cat)) {
-            seen.set(cat, [])
-            groups.push({ category: cat, items: seen.get(cat)! })
-        }
-        seen.get(cat)!.push(item)
-    }
-
-    return groups
+export interface ReportReferenceItem {
+    plan: string
+    lowerLimit?: string | number | null
+    upperLimit?: string | number | null
+    lowerLimitMale?: string | number | null
+    upperLimitMale?: string | number | null
+    lowerLimitFemale?: string | number | null
+    upperLimitFemale?: string | number | null
+    lowerLimitChildren?: string | number | null
+    upperLimitChildren?: string | number | null
+    lowerLimitNeonates?: string | number | null
+    upperLimitNeonates?: string | number | null
+    options?: string
+    textReference?: string
 }
 
-function normalizeResultItems(results: ResultInfo['results']): ResultItem[] {
-    const normalize = (items: ResultItem[]): ResultItem[] => {
-        return items.filter((item) => {
-            if ((item.plan || '').toLowerCase() !== 'drugsensitivity') return true
-            const value = (item.value || '').toString().toLowerCase().trim()
-            return value === 'reactive' || value === 'sensitive'
-        })
-    }
-
-    if (Array.isArray(results)) return normalize(results)
-    if (typeof results === 'string') {
-        try {
-            const parsed = JSON.parse(results)
-            return Array.isArray(parsed) ? normalize(parsed) : []
-        } catch {
-            return []
-        }
-    }
-    return []
-}
-
-function extractNumeric(val?: string | number | null): number {
-    if (val === null || val === undefined) return Number.NaN
-    return Number.parseFloat(String(val).trim().replace(/^[><=]+/, ''))
+export interface ReportReferencePatient {
+    age?: number
+    ageType?: string
+    gender?: string
 }
 
 type AgeGroup = 'male' | 'female' | 'children' | 'neonates'
 
-function getAgeGroup(patient: PatientInfo): AgeGroup {
+function getAgeGroup(patient: ReportReferencePatient): AgeGroup {
     const ageTypeRaw = (patient.ageType || 'Yrs').toLowerCase()
     const age = patient.age ?? 0
     const gender = (patient.gender || '').toLowerCase()
@@ -189,12 +79,12 @@ function getAgeGroup(patient: PatientInfo): AgeGroup {
 }
 
 function resolveReferenceLimits(
-    result: ResultItem,
+    result: ReportReferenceItem,
     ageGroup: AgeGroup
 ): { lower: string | number | null; upper: string | number | null } {
     if (result.plan !== 'limits') return { lower: null, upper: null }
 
-    const pairs: Record<AgeGroup, { lower?: string | null; upper?: string | null }> = {
+    const pairs: Record<AgeGroup, { lower?: string | number | null; upper?: string | number | null }> = {
         male: { lower: result.lowerLimitMale, upper: result.upperLimitMale },
         female: { lower: result.lowerLimitFemale, upper: result.upperLimitFemale },
         children: { lower: result.lowerLimitChildren, upper: result.upperLimitChildren },
@@ -206,35 +96,10 @@ function resolveReferenceLimits(
         return { lower: specific.lower ?? null, upper: specific.upper ?? null }
     }
 
-    // Fallback to general limits
     return { lower: result.lowerLimit ?? null, upper: result.upperLimit ?? null }
 }
 
-function buildFlag(result: ResultItem, patient: PatientInfo): string {
-    const plans = ['limits', 'greaterLess', 'greaterLessEqualTo']
-    if (!plans.includes(result.plan)) return ''
-
-    const current = extractNumeric(result.value)
-    if (Number.isNaN(current)) return ''
-
-    let lower: string | number | null
-    let upper: string | number | null
-
-    if (result.plan === 'limits') {
-        const resolved = resolveReferenceLimits(result, getAgeGroup(patient))
-        lower = resolved.lower
-        upper = resolved.upper
-    } else {
-        lower = result.lowerLimit ?? null
-        upper = result.upperLimit ?? null
-    }
-
-    if (!Number.isNaN(extractNumeric(upper)) && current > extractNumeric(upper)) return 'H'
-    if (!Number.isNaN(extractNumeric(lower)) && current < extractNumeric(lower)) return 'L'
-    return ''
-}
-
-export function buildReferenceRange(result: ResultItem, patient: PatientInfo): string {
+export function buildReferenceRange(result: ReportReferenceItem, patient: ReportReferencePatient): string {
     if ((result.plan || '').toLowerCase() === 'drugsensitivity') {
         return ''
     }
@@ -254,7 +119,7 @@ export function buildReferenceRange(result: ResultItem, patient: PatientInfo): s
     }
 
     if (result.plan === 'options' && result.options) {
-        return result.options.split(',').map(o => o.trim()).join(' | ')
+        return result.options.split(',').map(option => option.trim()).join(' | ')
     }
 
     if (result.textReference) return result.textReference
@@ -262,53 +127,44 @@ export function buildReferenceRange(result: ResultItem, patient: PatientInfo): s
     return ''
 }
 
-function buildUnit(result: ResultItem): string {
-    if (result.units) return result.units
-    if (result.plan === 'unit' && result.textReference) return result.textReference
-    return ''
-}
-
-function buildPatientName(patient: PatientInfo): string {
-    return [patient.firstname, patient.middlename, patient.lastname].filter(Boolean).join(' ') || 'N/A'
-}
-
-function buildAge(patient: PatientInfo): string {
-    return `${patient.age} ${patient.ageType || 'Yrs'}`
-}
-
 export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [], serviceIds = [] }: FormalLabReportProps) {
+    const router = useRouter()
     const [reports, setReports] = useState<ReportResponse[]>([])
     const [loading, setLoading] = useState(true)
-    const { reportFontFamily } = useLayoutPreference()
-    const selectedFont = resolveFontFamily(reportFontFamily, true)
+    const [isExporting, setIsExporting] = useState(false)
+    const [showPdfPreview, setShowPdfPreview] = useState(false)
+    const [pdfPreview, setPdfPreview] = useState<{ url: string; filename: string } | null>(null)
     const [internallySelectedServiceIds, setInternallySelectedServiceIds] = useState<number[]>([])
+    const reportContainerRef = useRef<HTMLDivElement | null>(null)
 
-    // Initialize internal selection when reports load
     useEffect(() => {
         if (reports.length > 0) {
-            setInternallySelectedServiceIds(reports.map(r => r.service.id))
+            setInternallySelectedServiceIds(reports.map(report => report.service.id))
         }
     }, [reports])
 
-    const toggleInternalSelect = (serviceId: number) => {
-        setInternallySelectedServiceIds(prev => {
-            if (prev.includes(serviceId)) {
-                return prev.filter(id => id !== serviceId)
-            } else {
-                return [...prev, serviceId]
-            }
-        })
+    useEffect(() => {
+        return () => {
+            if (pdfPreview?.url) URL.revokeObjectURL(pdfPreview.url)
+        }
+    }, [pdfPreview])
+
+    const toggleInternalSelect = (id: number) => {
+        setInternallySelectedServiceIds(previous => (
+            previous.includes(id)
+                ? previous.filter(item => item !== id)
+                : [...previous, id]
+        ))
     }
 
     const toggleSelectAll = () => {
         if (internallySelectedServiceIds.length === reports.length) {
             setInternallySelectedServiceIds([])
         } else {
-            setInternallySelectedServiceIds(reports.map(r => r.service.id))
+            setInternallySelectedServiceIds(reports.map(report => report.service.id))
         }
     }
 
-    // Stable string keys to avoid infinite re-renders from array prop references changing each render
     const serviceIdsKey = serviceIds.join(',')
     const selectedServiceIdsKey = selectedServiceIds.join(',')
 
@@ -320,18 +176,14 @@ export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [],
 
         async function loadReport() {
             setLoading(true)
+            setShowPdfPreview(false)
             try {
                 const selectedIds = new Set(selectedServiceIdsKey.split(',').filter(Boolean))
 
-                // Multi-service direct fetch (no billingId required)
                 if (serviceIdsKey !== '') {
                     const ids = serviceIdsKey.split(',').filter(Boolean)
                     const reportResponses = await Promise.all(
-                        ids.map((id) =>
-                            customFetch<ReportResponse>({
-                                path: `/testresults/result/printout/detail/${id}`,
-                            })
-                        )
+                        ids.map(id => customFetch<ReportResponse>({ path: `/testresults/result/printout/detail/${id}` }))
                     )
                     setReports(reportResponses)
                     return
@@ -343,19 +195,16 @@ export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [],
                         params: { page: 1, limit: 200 },
                     })
 
-                    const servicesToPrint = servicesResponse.data.filter((service) => {
+                    const servicesToPrint = servicesResponse.data.filter(service => {
                         if (selectedIds.size === 0) return true
                         return selectedIds.has(String(service.id))
                     })
 
                     const reportResponses = await Promise.all(
-                        servicesToPrint.map((service) =>
-                            customFetch<ReportResponse>({
-                                path: `/testresults/result/printout/detail/${service.id}`,
-                            })
+                        servicesToPrint.map(service =>
+                            customFetch<ReportResponse>({ path: `/testresults/result/printout/detail/${service.id}` })
                         )
                     )
-
                     setReports(reportResponses)
                     return
                 }
@@ -377,284 +226,191 @@ export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [],
         loadReport()
     }, [serviceId, billingId, serviceIdsKey, selectedServiceIdsKey])
 
+    const validReports = reports.filter(
+        report => report?.report && internallySelectedServiceIds.includes(report.service.id)
+    )
+
+    async function buildReportPdf(): Promise<{ blob: Blob; filename: string } | null> {
+        const element = reportContainerRef.current?.querySelector<HTMLElement>('[data-laboratory-report]')
+        if (!element) {
+            toast.error('Select at least one test to generate PDF')
+            return null
+        }
+        const blob = await createLaboratoryReportPdf([element])
+        const primary = validReports[0]
+        const filename = laboratoryReportFilename(
+            primary.service.billingId,
+            validReports.length === 1 ? primary.service.id : undefined
+        )
+        return { blob, filename }
+    }
+
+    async function handleDownloadPdf() {
+        try {
+            setIsExporting(true)
+            const built = await buildReportPdf()
+            if (!built) return
+            downloadPdf(built.blob, built.filename)
+        } catch (cause) {
+            toast.error(cause instanceof Error ? cause.message : 'Failed to export report PDF')
+        } finally {
+            setIsExporting(false)
+        }
+    }
+
+    async function handleTogglePdfPreview() {
+        if (showPdfPreview) {
+            setShowPdfPreview(false)
+            return
+        }
+        try {
+            setIsExporting(true)
+            const built = await buildReportPdf()
+            if (!built) return
+            const url = URL.createObjectURL(built.blob)
+            setPdfPreview(prev => {
+                if (prev?.url) URL.revokeObjectURL(prev.url)
+                return { url, filename: built.filename }
+            })
+            setShowPdfPreview(true)
+        } catch (cause) {
+            toast.error(cause instanceof Error ? cause.message : 'Failed to generate PDF preview')
+        } finally {
+            setIsExporting(false)
+        }
+    }
+
+    useEffect(() => {
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+                event.preventDefault()
+                void handleDownloadPdf()
+            }
+            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'p') {
+                event.preventDefault()
+                window.print()
+            }
+            if (event.key === 'Escape' && showPdfPreview) {
+                event.preventDefault()
+                setShowPdfPreview(false)
+            }
+        }
+        window.addEventListener('keydown', handleKeyDown)
+        return () => window.removeEventListener('keydown', handleKeyDown)
+    })
+
     if (loading) {
         return <div className={styles.emptyState}>Loading report...</div>
     }
 
-    const validReports = reports.filter(
-        (r) => r?.result && r.patient && r.service && internallySelectedServiceIds.includes(r.service.id)
-    )
-
-    if (validReports.length === 0) {
+    if (reports.length === 0) {
         return <div className={styles.emptyState}>No report data available.</div>
     }
 
-    const primary = validReports[0]
-    const facility: FacilityInfo = primary.facility ?? {
-        FacilityName: 'Laboratory',
-        Address: '',
-        Phone: '',
-        Email: '',
-        Website: '',
-        Image: '',
-        AdditionalInfo: '',
-    }
-    const logoUrl = facility.Image
-        ? `/api/backend/facilities/images/${encodeURIComponent(facility.Image)}`
-        : ''
-
-    const patientName = buildPatientName(primary.patient)
-    const ageGender = `${buildAge(primary.patient)} (${primary.patient.gender || 'N/A'})`
-    const laboratoryRef = `${primary.service.billingId} (${primary.service.id})`
-    const finalReportDate = primary.result.validatedAt
-    const facilityNameParts = facility.FacilityName.split(' ')
-
     const allSelected = reports.length > 0 && internallySelectedServiceIds.length === reports.length
+    const isMulti = reports.length > 1
+    const primarySettings = reports[0]?.report?.resultsettings ?? reports[0]?.reportSettings
 
     return (
-        <div className={styles.page} style={{ fontFamily: selectedFont }} data-laboratory-report>
-            {/* Print toolbar */}
+        <div>
             <div className={styles.toolbar}>
-                <Button variant="outline-secondary" size="sm" onClick={() => window.print()}>
+                <Button variant="outline-secondary" size="sm" onClick={() => router.back()} className="me-auto">
+                    <ArrowLeft size={14} className="me-1" />
+                    Back
+                </Button>
+                <Button variant="success" size="sm" onClick={() => window.print()} disabled={validReports.length === 0}>
                     <Printer size={14} className="me-1" />
-                    Print
+                    Print Report
+                </Button>
+                <Button variant="outline-primary" size="sm" onClick={handleTogglePdfPreview} disabled={isExporting || validReports.length === 0}>
+                    {showPdfPreview ? <EyeOff size={14} className="me-1" /> : <Eye size={14} className="me-1" />}
+                    {showPdfPreview ? 'Back to Report' : 'PDF Preview'}
+                </Button>
+                <Button variant="primary" size="sm" onClick={handleDownloadPdf} disabled={isExporting || validReports.length === 0}>
+                    <Download size={14} className="me-1" />
+                    {isExporting ? 'Preparing PDF...' : 'Download PDF'}
                 </Button>
             </div>
 
-            {/* Test selection UI (only show when there are multiple tests) */}
-            {reports.length > 1 && (
-                <div className={`card mb-3 test-selection-panel ${styles.testSelectionPanel}`} style={{ maxWidth: '1050px', margin: '0 auto' }}>
-                    <div className="card-body p-3">
+            {showPdfPreview && pdfPreview ? (
+                <div className={styles.pdfPreviewFrame}>
+                    <iframe
+                        src={`${pdfPreview.url}#toolbar=1&navpanes=1&scrollbar=1`}
+                        title="Laboratory Report PDF Preview"
+                        style={{ width: '100%', height: '100%', border: 'none' }}
+                    />
+                </div>
+            ) : isMulti ? (
+                <div className={styles.multiLayout}>
+                    <aside className={styles.multiSidebar}>
                         <div className="d-flex justify-content-between align-items-center mb-2">
                             <h6 className="mb-0 fw-bold text-uppercase" style={{ fontSize: '0.8rem', letterSpacing: 1 }}>
-                                Select Tests to Print ({internallySelectedServiceIds.length}/{reports.length})
+                                Select Tests ({internallySelectedServiceIds.length}/{reports.length})
                             </h6>
-                            <Button
-                                variant="outline-secondary"
-                                size="sm"
-                                onClick={toggleSelectAll}
-                            >
-                                {allSelected ? 'Deselect All' : 'Select All'}
-                            </Button>
                         </div>
-                        <div className="d-flex flex-wrap gap-2">
-                            {reports.map((report) => {
-                                const isSelected = internallySelectedServiceIds.includes(report.service.id);
+                        <div className="d-flex flex-column gap-2 mb-3">
+                            {reports.map(report => {
+                                const isSelected = internallySelectedServiceIds.includes(report.service.id)
                                 return (
-                                    <div
+                                    <label
                                         key={report.service.id}
-                                        className={`d-flex align-items-center gap-2 px-2 py-1 rounded border ${isSelected ? 'border-primary bg-primary bg-opacity-10' : 'border-secondary'
-                                            }`}
+                                        className={`d-flex align-items-center gap-2 px-2 py-2 rounded border ${isSelected ? 'border-primary bg-primary bg-opacity-10 fw-semibold' : 'border-secondary-subtle'}`}
                                         style={{ cursor: 'pointer', fontSize: '0.85rem' }}
-                                        onClick={() => toggleInternalSelect(report.service.id)}
                                     >
                                         <input
                                             type="checkbox"
                                             checked={isSelected}
-                                            onChange={(e) => e.stopPropagation()}
-                                            className="form-check-input"
+                                            onChange={() => toggleInternalSelect(report.service.id)}
+                                            className="form-check-input mt-0"
                                             style={{ cursor: 'pointer' }}
                                         />
                                         <span>{report.service.panelName || report.service.testId}</span>
-                                    </div>
+                                    </label>
                                 )
                             })}
                         </div>
+                        <div className="d-grid gap-2">
+                            <Button variant="outline-primary" size="sm" onClick={toggleSelectAll}>
+                                {allSelected ? 'Deselect All' : 'Select All'}
+                            </Button>
+                            <Button variant="success" size="sm" onClick={() => window.print()} disabled={validReports.length === 0}>
+                                <Printer size={14} className="me-1" />
+                                Print Combined
+                            </Button>
+                            <Button variant="primary" size="sm" onClick={handleDownloadPdf} disabled={isExporting || validReports.length === 0}>
+                                <Download size={14} className="me-1" />
+                                {isExporting ? 'Preparing PDF...' : 'Download PDF'}
+                            </Button>
+                        </div>
+                        <div className="mt-3 p-2 rounded bg-light border small text-muted">
+                            <div className="fw-semibold mb-1">Shortcuts</div>
+                            <div><kbd>Ctrl+P</kbd> Print &nbsp;·&nbsp; <kbd>Ctrl+S</kbd> PDF</div>
+                        </div>
+                    </aside>
+
+                    <div className={styles.reportWrapper} ref={reportContainerRef}>
+                        {validReports.length === 0 ? (
+                            <div className={styles.emptyState}>Select at least one test from the sidebar to preview the combined report.</div>
+                        ) : (
+                            <CombinedLaboratoryReport
+                                reports={validReports.map(r => r.report as LaboratoryReportData)}
+                                settings={primarySettings}
+                            />
+                        )}
                     </div>
+                </div>
+            ) : (
+                <div className={styles.reportWrapper} ref={reportContainerRef}>
+                    {validReports.length === 0 ? (
+                        <div className={styles.emptyState}>No report data available.</div>
+                    ) : (
+                        <LaboratoryReport
+                            data={validReports[0].report as LaboratoryReportData}
+                            settings={validReports[0].report?.resultsettings ?? validReports[0].reportSettings}
+                        />
+                    )}
                 </div>
             )}
-
-            <div className={styles.result}>
-                {/* ── SECTION 1: Company header ── */}
-                <section>
-                    <div className={styles.companyInfo}>
-                        <div className={styles.brandIdentity}>
-                            {logoUrl ? (
-                                <Image
-                                    src={logoUrl}
-                                    alt={facility.FacilityName}
-                                    width={40}
-                                    height={40}
-                                    className={styles.logo}
-                                />
-                            ) : null}
-                            <div className={styles.companyText}><div className={styles.companyName}>{facilityNameParts[0]}</div>{facilityNameParts.length > 1 && <div className={styles.companySubName}>{facilityNameParts.slice(1).join(' ')}</div>}</div>
-                        </div>
-                        <div className={styles.labContactHeader}>
-                            {facility.AdditionalInfo && (
-                                <div className={styles.companyAddress}>{facility.AdditionalInfo}</div>
-                            )}
-                            <div className={styles.companyAddress}>{facility.Address}</div>
-                            <div className={styles.companyContact}>
-                                Tel: {facility.Phone || 'N/A'} &nbsp;|&nbsp; Email: {facility.Email || 'N/A'}
-                                {facility.Website && <span> &nbsp;|&nbsp; {facility.Website}</span>}
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                {/* ── Report title bar ── */}
-                <div className={styles.reportTitleBar}>
-                    MEDICAL LABORATORY REPORT
-                </div>
-
-                {/* ── SECTION 2: Patient information ── */}
-                <section>
-                    <div className={styles.patientSection}>
-                        <div className={styles.patientGrid}>
-                            <div>
-                                <div className={styles.infoPair}>
-                                    <span className={styles.infoLabel}>Patient Name:</span>
-                                    <span className={styles.infoValue}>{patientName}</span>
-                                </div>
-                                <div className={styles.infoPair}>
-                                    <span className={styles.infoLabel}>Patient Ref:</span>
-                                    <span className={styles.infoValue}>{primary.patient.patientId}</span>
-                                </div>
-                                <div className={styles.infoPair}>
-                                    <span className={styles.infoLabel}>Age/Sex:</span>
-                                    <span className={styles.infoValue}>{ageGender}</span>
-                                </div>
-                            </div>
-                            <div>
-                                <div className={styles.infoPair}>
-                                    <span className={styles.infoLabel}>Lab Ref.:</span>
-                                    <span className={styles.infoValue}>{laboratoryRef}</span>
-                                </div>
-                                <div className={styles.infoPair}>
-                                    <span className={styles.infoLabel}>{finalReportDate ? 'Final Report Date:' : 'Result Entry Date:'}</span>
-                                    <span className={styles.infoValue}>{new Date(finalReportDate || primary.result.createdAt).toLocaleString()}</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                {/* ── SECTION 3: Result panels ── */}
-                {validReports.map((report, reportIndex) => {
-                    const resultItems = normalizeResultItems(report.result.results)
-                    const grouped = groupByCategory(resultItems)
-                    const panelName = report.service.panelName || report.result.testId || 'Laboratory Result'
-                    const panelComments = report.result.comments
-                    const entryUser = report.entryUser
-                    const validationUser = report.validationUser
-                    const reportedAt = report.result.validatedAt || report.result.updatedAt || report.result.createdAt
-
-                    return (
-                        <section key={`panel-${report.service.id}-${reportIndex}`} className={styles.panelBlock}>
-                            {/* Test name banner */}
-                            <h5 className={styles.testNameBand}>{panelName}</h5>
-
-                            {/* Results table */}
-                            <table className={styles.resultsTable}>
-                                <thead>
-                                    <tr>
-                                        <th style={{ width: '45%' }}>Investigation</th>
-                                        <th style={{ width: '20%' }}>Observed Value</th>
-                                        <th style={{ width: '10%' }}>Units</th>
-                                        <th style={{ width: '20%' }}>Range</th>
-                                        <th style={{ width: '5%' }}>Flag</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {resultItems.length === 0 && (
-                                        <tr>
-                                            <td colSpan={5}>No result items available.</td>
-                                        </tr>
-                                    )}
-                                    {grouped.map(({ category, items }, groupIdx) => (
-                                        <Fragment key={`g-${reportIndex}-${groupIdx}`}>
-                                            {category ? (
-                                                <tr className={styles.categoryRow}>
-                                                    <td colSpan={5}>{category}</td>
-                                                </tr>
-                                            ) : null}
-                                            {items.map((result, idx) => {
-                                                const flag = buildFlag(result, report.patient)
-                                                const isHigh = flag === 'H'
-                                                const isLow = flag === 'L'
-                                                return (
-                                                    <tr key={result.id ?? `r-${reportIndex}-${groupIdx}-${idx}`}>
-                                                        <td style={{ width: '45%' }}>
-                                                            {result.name}
-                                                        </td>
-                                                        <td
-                                                            style={{ width: '20%' }}
-                                                            className={isHigh ? styles.valueHigh : isLow ? styles.valueLow : undefined}
-                                                        >
-                                                            {(result.plan || '').toLowerCase() === 'drugsensitivity' && result.value
-                                                                ? result.value.replace(/\w\S*/g, (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
-                                                                : result.value ?? ''}
-                                                        </td>
-                                                        <td style={{ width: '10%' }}>
-                                                            {buildUnit(result)}
-                                                        </td>
-                                                        <td style={{ width: '20%' }}>
-                                                            {result.plan === 'options' ? '' : buildReferenceRange(result, report.patient)}
-                                                        </td>
-                                                        <td
-                                                            style={{ width: '5%' }}
-                                                            className={isHigh ? styles.flagHigh : isLow ? styles.flagLow : undefined}
-                                                        >
-                                                            {flag}
-                                                        </td>
-                                                    </tr>
-                                                )
-                                            })}
-                                        </Fragment>
-                                    ))}
-                                </tbody>
-                            </table>
-
-                            {/* Comments */}
-                            {panelComments && panelComments.trim().length > 0 && (
-                                <div className={styles.commentsBlock}>
-                                    <div className={styles.commentsLabel}>Comments</div>
-                                    <div dangerouslySetInnerHTML={{ __html: panelComments }} />
-                                </div>
-                            )}
-
-                            {/* Entry scientist */}
-                            <div className={styles.entrySection}>
-                                {entryUser?.name && validationUser?.name && entryUser.name === validationUser.name ? (
-                                    <div className={styles.entryRow}>
-                                        <span>Result Entered & Validated By:</span>
-                                        <span>{entryUser.name}{entryUser.role ? ` (${entryUser.role})` : ''}</span>
-                                        <span>{reportedAt ? new Date(reportedAt).toLocaleString() : ''}</span>
-                                    </div>
-                                ) : (
-                                    <>
-                                        {entryUser?.name && (
-                                            <div className={styles.entryRow}>
-                                                <span>Result Entry By:</span>
-                                                <span>{entryUser.name}{entryUser.role ? ` (${entryUser.role})` : ''}</span>
-                                                <span>{reportedAt ? new Date(reportedAt).toLocaleString() : ''}</span>
-                                            </div>
-                                        )}
-                                        {validationUser?.name && (
-                                            <div className={styles.entryRow}>
-                                                <span>Validated By:</span>
-                                                <span>{validationUser.name}{validationUser.role ? ` (${validationUser.role})` : ''}</span>
-                                                <span>{reportedAt ? new Date(reportedAt).toLocaleString() : ''}</span>
-                                            </div>
-                                        )}
-                                    </>
-                                )}
-                            </div>
-                        </section>
-                    )
-                })}
-
-                {/* ── SECTION 4: End of report ── */}
-                <section>
-                    <span className={styles.endOfReport}>****** End of Report ******</span>
-                </section>
-            </div>
-
-            {/* ── Developer info footer ── */}
-            <footer className={styles.versionFooter}>
-                Prime Laboratory System Basic
-            </footer>
         </div>
     )
 }

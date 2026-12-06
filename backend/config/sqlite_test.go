@@ -95,6 +95,57 @@ func TestSQLiteUpgradeCreatesVerifiedBackup(t *testing.T) {
 	}
 }
 
+func TestReportSettingsMigrationFromV4(t *testing.T) {
+	db, err := OpenSQLite(filepath.Join(t.TempDir(), "report-settings.sqlite"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	connection, _ := db.DB()
+	defer connection.Close()
+	if err := MigrateSQLite(db); err != nil {
+		t.Fatal(err)
+	}
+	for _, statement := range []string{
+		"DROP TABLE report_settings",
+		"ALTER TABLE test_panels DROP COLUMN report_title",
+		"ALTER TABLE test_panels DROP COLUMN literature",
+		"ALTER TABLE facillity DROP COLUMN street",
+		"DELETE FROM schema_migrations WHERE version >= 5",
+	} {
+		if err := db.Exec(statement).Error; err != nil {
+			t.Fatalf("prepare v4 fixture: %v", err)
+		}
+	}
+	if err := MigrateSQLite(db); err != nil {
+		t.Fatal(err)
+	}
+	var version int
+	if err := db.Raw("SELECT MAX(version) FROM schema_migrations").Scan(&version).Error; err != nil || version != 5 {
+		t.Fatalf("schema version=%d error=%v", version, err)
+	}
+	if !db.Migrator().HasTable("report_settings") {
+		t.Fatal("report settings table was not created")
+	}
+	for _, check := range []struct{ table, column string }{
+		{"test_panels", "report_title"},
+		{"test_panels", "method"},
+		{"test_panels", "instrumentation"},
+		{"test_panels", "use_literature"},
+		{"test_panels", "literature"},
+		{"facillity", "street"},
+		{"facillity", "additional_info"},
+	} {
+		var count int64
+		query := "SELECT COUNT(*) FROM pragma_table_info('" + check.table + "') WHERE name = ?"
+		if err := db.Raw(query, check.column).Scan(&count).Error; err != nil || count != 1 {
+			t.Fatalf("missing column %s.%s: %d %v", check.table, check.column, count, err)
+		}
+	}
+	if err := MigrateSQLite(db); err != nil {
+		t.Fatalf("repeated migration: %v", err)
+	}
+}
+
 func TestSnapshotImportPreservesIdentifiersAndRejectsUnknownSchema(t *testing.T) {
 	text := func(value string) *string { return &value }
 	snapshot := DatabaseSnapshot{

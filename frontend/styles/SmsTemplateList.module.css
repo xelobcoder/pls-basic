@@ -79,7 +79,7 @@
 }
 
 .table tbody tr:hover td {
-    background: rgba(39, 174, 96, 0.04);
+    background: rgba(0, 79, 113, 0.04);
 }
 
 .table tbody tr:nth-child(even) td {

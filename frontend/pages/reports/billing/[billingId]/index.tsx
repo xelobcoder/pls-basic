@@ -86,6 +86,10 @@ export default function BillingReportPage() {
                     map[row.serviceId] = row.status
                 }
                 setStatusMap(map)
+                const autoSelected = (servicesRes.data ?? [])
+                    .filter(s => !s.refunded && map[s.id] === 'validated')
+                    .map(s => s.id)
+                setSelectedIds(autoSelected)
             } catch (err) {
                 toast.error(err instanceof Error ? err.message : 'Failed to load billing details')
             } finally {

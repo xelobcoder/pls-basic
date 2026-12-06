@@ -13,6 +13,11 @@ export interface TestPanel {
   staffPrice: number
   insurancePrice: number
   partnerPrice: number
+  reportTitle: string
+  method: string
+  instrumentation: string
+  useLiterature: boolean
+  literature: string
 }
 
 export interface Category {
@@ -34,6 +39,11 @@ export interface TestPanelRequest {
   staffPrice: number
   insurancePrice: number
   partnerPrice: number
+  reportTitle: string
+  method: string
+  instrumentation: string
+  useLiterature: boolean
+  literature: string
 }
 
 export const testPanelSchema = z.object({
@@ -48,4 +58,9 @@ export const testPanelSchema = z.object({
   staffPrice: z.number().min(0, "Staff price must be positive"),
   insurancePrice: z.number().min(0, "Insurance price must be positive"),
   partnerPrice: z.number().min(0, "Partner price must be positive"),
+  reportTitle: z.string().max(300).optional(),
+  method: z.string().max(300).optional(),
+  instrumentation: z.string().max(300).optional(),
+  useLiterature: z.boolean(),
+  literature: z.string().optional(),
 })

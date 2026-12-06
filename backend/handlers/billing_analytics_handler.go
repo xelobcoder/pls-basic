@@ -64,6 +64,30 @@ func (h *BillingAnalyticsHandler) GetServiceAnalytics(c *fiber.Ctx) error {
 	return c.JSON(stats)
 }
 
+func (h *BillingAnalyticsHandler) GetOverviewAnalytics(c *fiber.Ctx) error {
+	startDate := c.Query("startDate")
+	endDate := c.Query("endDate")
+
+	start, err := time.Parse("2006-01-02", startDate)
+	if err != nil {
+		start = time.Now().AddDate(0, 0, -29)
+	}
+
+	end, err := time.Parse("2006-01-02", endDate)
+	if err != nil {
+		end = time.Now()
+	}
+
+	overview, err := models.GetLaboratoryOverviewAnalytics(h.db, start, end)
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": err.Error(),
+		})
+	}
+
+	return c.JSON(overview)
+}
+
 func (h *BillingAnalyticsHandler) UpdateDailyAnalytics(c *fiber.Ctx) error {
 	dateStr := c.Query("date")
 	date, err := time.Parse("2006-01-02", dateStr)

@@ -16,6 +16,11 @@ const testPanelSchema = z.object({
   staffPrice: z.number().min(0, "Staff price must be positive"),
   insurancePrice: z.number().min(0, "Insurance price must be positive"),
   partnerPrice: z.number().min(0, "Partner price must be positive"),
+  reportTitle: z.string().max(300).optional(),
+  method: z.string().max(300).optional(),
+  instrumentation: z.string().max(300).optional(),
+  useLiterature: z.boolean(),
+  literature: z.string().optional(),
 })
 
 type TestPanelFormValues = z.infer<typeof testPanelSchema>
@@ -50,6 +55,11 @@ export function TestPanelDialog({
       staffPrice: selectedPanel?.staffPrice || 0,
       insurancePrice: selectedPanel?.insurancePrice || 0,
       partnerPrice: selectedPanel?.partnerPrice || 0,
+      reportTitle: selectedPanel?.reportTitle || "",
+      method: selectedPanel?.method || "",
+      instrumentation: selectedPanel?.instrumentation || "",
+      useLiterature: selectedPanel?.useLiterature || false,
+      literature: selectedPanel?.literature || "",
     },
   })
 
@@ -67,6 +77,11 @@ export function TestPanelDialog({
         staffPrice: selectedPanel.staffPrice,
         insurancePrice: selectedPanel.insurancePrice,
         partnerPrice: selectedPanel.partnerPrice,
+        reportTitle: selectedPanel.reportTitle || "",
+        method: selectedPanel.method || "",
+        instrumentation: selectedPanel.instrumentation || "",
+        useLiterature: selectedPanel.useLiterature || false,
+        literature: selectedPanel.literature || "",
       })
     } else {
       form.reset({
@@ -80,6 +95,11 @@ export function TestPanelDialog({
         staffPrice: 0,
         insurancePrice: 0,
         partnerPrice: 0,
+        reportTitle: "",
+        method: "",
+        instrumentation: "",
+        useLiterature: false,
+        literature: "",
       })
     }
   }, [selectedPanel, form])
@@ -130,6 +150,41 @@ export function TestPanelDialog({
               checked={form.watch("hasDrugs")}
               onChange={e => form.setValue("hasDrugs", e.target.checked)}
             />
+          </div>
+
+          <div className="border rounded p-3 mb-3 bg-light">
+            <div className="fw-semibold small text-uppercase text-muted mb-2">Report Content</div>
+            <div className="mb-3">
+              <Form.Label>Report Title</Form.Label>
+              <Form.Control
+                {...form.register("reportTitle")}
+                placeholder={form.watch("name") || "Defaults to the test name"}
+              />
+            </div>
+            <div className="mb-3">
+              <Form.Label>Method</Form.Label>
+              <Form.Control {...form.register("method")} placeholder="Automated analyser" />
+            </div>
+            <div className="mb-3">
+              <Form.Label>Instrumentation</Form.Label>
+              <Form.Control {...form.register("instrumentation")} placeholder="Instrument name and model" />
+            </div>
+            <Form.Check
+              type="checkbox"
+              id="useLiterature"
+              label="Include clinical literature on the report"
+              checked={form.watch("useLiterature")}
+              onChange={e => form.setValue("useLiterature", e.target.checked)}
+              className="mb-2"
+            />
+            {form.watch("useLiterature") && (
+              <Form.Control
+                as="textarea"
+                rows={3}
+                {...form.register("literature")}
+                placeholder="Clinical literature or interpretation guidance"
+              />
+            )}
           </div>
 
           <div className="mb-3">

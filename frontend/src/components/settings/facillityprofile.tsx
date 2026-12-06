@@ -10,9 +10,11 @@ import { customFetch, customPostMultipart } from "@/lib/api"
 const formSchema = z.object({
   facilityName: z.string().min(2, "Name must be at least 2 characters"),
   address: z.string().min(5, "Enter a valid address"),
+  street: z.string().optional(),
   phone: z.string().min(10, "Enter a valid phone number"),
   email: z.string().email("Invalid email address").or(z.literal('')).optional(),
   website: z.string().url("Invalid website URL").or(z.literal('')).optional(),
+  additionalInfo: z.string().optional(),
   image: z.instanceof(File).optional()
 })
 
@@ -24,9 +26,11 @@ export default function FacillityProfile() {
     defaultValues: {
       facilityName: "",
       address: "",
+      street: "",
       phone: "",
       email: "",
       website: "",
+      additionalInfo: "",
       image: undefined
     },
   })
@@ -51,9 +55,11 @@ export default function FacillityProfile() {
             ID: number
             FacilityName: string
             Address: string
+            Street: string
             Phone: string
             Email: string
             Website: string
+            AdditionalInfo: string
             Image: string
           }>
           meta: {
@@ -70,9 +76,11 @@ export default function FacillityProfile() {
           form.reset({
             facilityName: facility.FacilityName,
             address: facility.Address,
+            street: facility.Street || "",
             phone: facility.Phone,
             email: facility.Email,
             website: facility.Website,
+            additionalInfo: facility.AdditionalInfo || "",
             image: undefined
           })
 
@@ -93,9 +101,11 @@ export default function FacillityProfile() {
       const formData = new FormData();
       formData.append('facilityName', values.facilityName);
       formData.append('address', values.address);
+      if (values.street) formData.append('street', values.street);
       formData.append('phone', values.phone);
       if (values.email) formData.append('email', values.email);
       if (values.website) formData.append('website', values.website);
+      if (values.additionalInfo) formData.append('additionalInfo', values.additionalInfo);
       if (values.image) formData.append('image', values.image);
 
       const response = await customPostMultipart<{ status: string, data: any[] }>({
@@ -113,9 +123,11 @@ export default function FacillityProfile() {
           form.reset({
             facilityName: facility.FacilityName,
             address: facility.Address,
+            street: facility.Street || '',
             phone: facility.Phone,
             email: facility.Email || '',
             website: facility.Website || '',
+            additionalInfo: facility.AdditionalInfo || '',
             image: undefined
           });
 
@@ -126,7 +138,6 @@ export default function FacillityProfile() {
       } else {
         toast.error('Failed to update facility profile');
       }
-      setPreview(null);
     } catch {
       toast.error('Failed to update facility profile');
     }
@@ -165,6 +176,15 @@ export default function FacillityProfile() {
                 <Form.Control.Feedback type="invalid">
                   {form.formState.errors.address?.message as string}
                 </Form.Control.Feedback>
+              </Form.Group>
+            </div>
+            <div className="col-12">
+              <Form.Group>
+                <Form.Label>Street (Optional)</Form.Label>
+                <Form.Control
+                  {...form.register("street")}
+                  placeholder="P.O. Box 123, Accra"
+                />
               </Form.Group>
             </div>
 
@@ -206,6 +226,18 @@ export default function FacillityProfile() {
                 <Form.Control.Feedback type="invalid">
                   {form.formState.errors.website?.message as string}
                 </Form.Control.Feedback>
+              </Form.Group>
+            </div>
+
+            <div className="col-12">
+              <Form.Group>
+                <Form.Label>Additional Info (Optional)</Form.Label>
+                <Form.Control
+                  as="textarea"
+                  rows={3}
+                  {...form.register("additionalInfo")}
+                  placeholder="Licence number, accreditation details, or other report footer notes"
+                />
               </Form.Group>
             </div>
 

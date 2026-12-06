@@ -125,6 +125,11 @@ func main() {
 	appearanceHandler := handlers.NewAppearanceHandler(db)
 	api.Get("/appearance", appearanceHandler.Get)
 	api.Put("/appearance", middleware.RoleAuth(models.Admin), appearanceHandler.Update)
+	reportSettingsHandler := handlers.NewReportSettingsHandler(db)
+	api.Get("/applicationsetting/resultsettings", reportSettingsHandler.Get)
+	api.Put("/applicationsetting/resultsettings", middleware.RoleAuth(models.Admin), reportSettingsHandler.Update)
+	api.Get("/applicationsetting/resultentrysettings", reportSettingsHandler.GetResultEntrySettings)
+	api.Put("/applicationsetting/resultentrysettings", middleware.RoleAuth(models.Admin), reportSettingsHandler.UpdateResultEntrySettings)
 	api.Post("/refresh-token", authHandler.RefreshToken)
 	api.Post("/maintenance/backup", middleware.RoleAuth(models.Admin, models.Manager), func(c *fiber.Ctx) error {
 		path, err := config.DatabasePath()

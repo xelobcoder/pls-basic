@@ -9,26 +9,9 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { toast } from "sonner"
 import { TestPanelDialog } from "./test-panel-dialog"
-import { TestPanel, Category, testPanelSchema } from "./types"
+import { TestPanel, TestPanelRequest, Category, testPanelSchema } from "./types"
 import { currencyFormatter } from "@/lib/utility"
 import { useRouter } from "next/navigation"
-
-
-
-
-interface TestPanelRequest {
-  testId: string
-  name: string
-  category: number
-  hasDrugs: boolean
-  price: number
-  corporatePrice: number
-  nhisPrice: number
-  phisPrice: number
-  staffPrice: number
-  insurancePrice: number
-  partnerPrice: number
-}
 
 export default function TestPanelSettings() {
   const router = useRouter()
@@ -55,6 +38,11 @@ export default function TestPanelSettings() {
       staffPrice: 0,
       insurancePrice: 0,
       partnerPrice: 0,
+      reportTitle: "",
+      method: "",
+      instrumentation: "",
+      useLiterature: false,
+      literature: "",
     },
   })
 
@@ -201,6 +189,11 @@ export default function TestPanelSettings() {
         staffPrice: values.staffPrice,
         insurancePrice: values.insurancePrice,
         partnerPrice: values.partnerPrice,
+        reportTitle: values.reportTitle || "",
+        method: values.method || "",
+        instrumentation: values.instrumentation || "",
+        useLiterature: values.useLiterature ?? false,
+        literature: values.literature || "",
       }
 
       if (selectedPanel) {
@@ -273,6 +266,11 @@ export default function TestPanelSettings() {
       staffPrice: panel.staffPrice,
       insurancePrice: panel.insurancePrice,
       partnerPrice: panel.partnerPrice,
+      reportTitle: panel.reportTitle || "",
+      method: panel.method || "",
+      instrumentation: panel.instrumentation || "",
+      useLiterature: panel.useLiterature ?? false,
+      literature: panel.literature || "",
     })
     setIsDialogOpen(true)
   }

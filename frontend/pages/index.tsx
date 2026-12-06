@@ -24,6 +24,8 @@ import {
     Users,
 } from 'lucide-react';
 import styles from '../styles/Dashboard.module.css';
+import { SmoothAreaTrendChart, CleanDonutChart, CHART_PALETTE, formatGhs } from '@/components/analytics/EnterpriseCharts';
+import type { LaboratoryOverviewAnalytics } from '@/components/analytics/types';
 
 interface WorkflowItem {
     title: string;
@@ -46,12 +48,14 @@ export default function LaboratoryDashboard() {
     const { user, company } = useApp();
     const [todayRequests, setTodayRequests] = useState<number | null>(null);
     const [totalPatients, setTotalPatients] = useState<number | null>(null);
+    const [overview, setOverview] = useState<LaboratoryOverviewAnalytics | null>(null);
     const [currentDateFormatted, setCurrentDateFormatted] = useState('');
 
     useEffect(() => {
         setCurrentDateFormatted(dayjs().format('dddd, MMMM D, YYYY'));
 
         const todayStr = dayjs().format('YYYY-MM-DD');
+        const thirtyDaysAgoStr = dayjs().subtract(29, 'days').format('YYYY-MM-DD');
 
         // Fetch Today's Daily Requests Count
         customFetch<{ total?: number }>({
@@ -85,6 +89,21 @@ export default function LaboratoryDashboard() {
                 if (typeof count === 'number') {
                     setTotalPatients(count);
                 }
+            })
+            .catch(() => {
+                // Graceful fallback
+            });
+
+        // Fetch 30-Day Laboratory & Financial Telemetry
+        customFetch<LaboratoryOverviewAnalytics>({
+            path: '/analytics/overview',
+            params: {
+                startDate: thirtyDaysAgoStr,
+                endDate: todayStr,
+            },
+        })
+            .then(res => {
+                if (res) setOverview(res);
             })
             .catch(() => {
                 // Graceful fallback
@@ -283,30 +302,96 @@ export default function LaboratoryDashboard() {
                     </div>
                 </Link>
 
-                <Link href="/reports" className={styles.kpiCard}>
+                <Link href="/analytics" className={styles.kpiCard}>
                     <div className={styles.kpiDetails}>
-                        <span className={styles.kpiLabel}>Financial Ledger</span>
-                        <span className={styles.kpiValue}>Daily Ledger</span>
-                        <span className={styles.kpiSubtitle}>Payments, receipts & balances</span>
+                        <span className={styles.kpiLabel}>30-Day Collected Revenue</span>
+                        <span className={styles.kpiValue} style={{ color: 'var(--pps-primary, #004f71)' }}>
+                            {overview ? formatGhs(overview.totalCollected) : '—'}
+                        </span>
+                        <span className={styles.kpiSubtitle}>
+                            {overview ? `${overview.collectionRate.toFixed(0)}% collected · ${overview.transactionCount} bills` : 'Revenue & collections'}
+                        </span>
                     </div>
                     <div className={`${styles.kpiIconWrapper} ${styles.accentAmber}`}>
-                        <Receipt size={22} />
+                        <TrendingUp size={22} />
                     </div>
                 </Link>
 
-                <div className={styles.kpiCard} style={{ cursor: 'default' }}>
+                <Link href="/operations" className={styles.kpiCard}>
                     <div className={styles.kpiDetails}>
-                        <span className={styles.kpiLabel}>System Integrity</span>
-                        <span className={styles.kpiValue} style={{ fontSize: '1.25rem', color: '#16a34a' }}>
-                            Ready & Secured
+                        <span className={styles.kpiLabel}>Result Validation (30d)</span>
+                        <span className={styles.kpiValue} style={{ color: '#15803d' }}>
+                            {overview ? `${overview.labOperations.validationRate.toFixed(0)}%` : 'Ready'}
                         </span>
-                        <span className={styles.kpiSubtitle}>Isolated SQLite with WAL</span>
+                        <span className={styles.kpiSubtitle}>
+                            {overview
+                                ? `${overview.labOperations.validatedTests} validated · ${overview.labOperations.pendingTests} pending`
+                                : 'Isolated SQLite with WAL'}
+                        </span>
                     </div>
                     <div className={`${styles.kpiIconWrapper} ${styles.accentGreen}`}>
                         <CheckCircle2 size={22} />
                     </div>
-                </div>
+                </Link>
             </div>
+
+            {overview && (overview.dailyTrends.length > 0 || overview.categoryBreakdown.length > 0) ? (
+                <div className="row g-3">
+                    <div className="col-12 col-lg-8">
+                        <div className="pls-card h-100">
+                            <div className="pls-toolbar">
+                                <div>
+                                    <h2 className="h6 fw-bold mb-0">30-Day Revenue &amp; Collections Trend</h2>
+                                    <div className="text-muted small">Daily billed vs collected performance</div>
+                                </div>
+                                <Link href="/analytics" className="btn btn-sm btn-outline-primary">
+                                    Full Analytics <ArrowRight size={14} className="ms-1" />
+                                </Link>
+                            </div>
+                            <div className="p-3">
+                                <SmoothAreaTrendChart
+                                    data={overview.dailyTrends.map(row => ({
+                                        ...row,
+                                        label: dayjs(row.date).isValid() ? dayjs(row.date).format('DD MMM') : row.date,
+                                    }))}
+                                    xKey="label"
+                                    series={[
+                                        { key: 'revenue', name: 'Billed', color: '#004f71' },
+                                        { key: 'collected', name: 'Collected', color: '#eab308' },
+                                    ]}
+                                    height={220}
+                                    valueFormatter={v => formatGhs(v)}
+                                />
+                            </div>
+                        </div>
+                    </div>
+                    <div className="col-12 col-lg-4">
+                        <div className="pls-card h-100">
+                            <div className="pls-toolbar">
+                                <div>
+                                    <h2 className="h6 fw-bold mb-0">Department Revenue Share</h2>
+                                    <div className="text-muted small">Top laboratory categories (30d)</div>
+                                </div>
+                            </div>
+                            <div className="p-3">
+                                {overview.categoryBreakdown.length === 0 ? (
+                                    <div className="text-center text-muted py-5">No test orders recorded yet.</div>
+                                ) : (
+                                    <CleanDonutChart
+                                        data={overview.categoryBreakdown.slice(0, 5).map((c, idx) => ({
+                                            name: c.categoryName,
+                                            value: c.totalAmount,
+                                            color: CHART_PALETTE[idx % CHART_PALETTE.length],
+                                        }))}
+                                        height={220}
+                                        valueFormatter={v => formatGhs(v)}
+                                    />
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            ) : null}
 
             {/* Workflow Sections */}
             {workflowSections.map((section) => {

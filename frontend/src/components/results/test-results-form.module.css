@@ -1,0 +1,15 @@
+.entryTable tbody tr.rowDanger td {
+	background-color: var(--bs-danger-bg-subtle, #fdecec) !important;
+}
+
+.entryTable tbody tr.rowNormal td {
+	background-color: var(--bs-success-bg-subtle, #eaf7ee) !important;
+}
+
+.entryTable tbody tr.rowDanger:hover td {
+	background-color: var(--bs-danger-border-subtle, #f7d7d7) !important;
+}
+
+.entryTable tbody tr.rowNormal:hover td {
+	background-color: var(--bs-success-border-subtle, #d5edda) !important;
+}

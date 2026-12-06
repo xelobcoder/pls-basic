@@ -33,7 +33,7 @@
     left: 0;
     right: 0;
     height: 3px;
-    background: linear-gradient(90deg, var(--theme-accent, #27ae60) 0%, #3b82f6 50%, #8b5cf6 100%);
+    background: linear-gradient(90deg, #ffcb05 0%, #004f71 55%, #111827 100%);
 }
 
 .heroContent {
@@ -54,7 +54,7 @@
 }
 
 .heroGreetingIcon {
-    color: var(--theme-accent, #27ae60);
+    color: var(--pps-primary, #004f71);
     display: inline-flex;
 }
 
@@ -108,22 +108,22 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    background-color: var(--theme-accent, #27ae60);
-    color: #ffffff !important;
-    border: none;
+    background-color: var(--pps-gold, #ffcb05);
+    color: var(--pps-obsidian, #111827) !important;
+    border: 1px solid #eab308;
     padding: 9px 18px;
     border-radius: 8px;
-    font-weight: 600;
+    font-weight: 700;
     font-size: 0.88rem;
     text-decoration: none;
     transition: all 0.2s ease;
-    box-shadow: 0 2px 4px rgba(39, 174, 96, 0.25);
+    box-shadow: 0 2px 4px rgba(234, 179, 8, 0.25);
 }
 
 .primaryCta:hover {
-    filter: brightness(1.08);
+    background-color: var(--pps-gold-hover, #f0bd00);
     transform: translateY(-1px);
-    box-shadow: 0 4px 10px rgba(39, 174, 96, 0.35);
+    box-shadow: 0 4px 10px rgba(234, 179, 8, 0.35);
 }
 
 .secondaryCta {
@@ -131,8 +131,8 @@
     align-items: center;
     gap: 8px;
     background-color: var(--theme-card-bg, #ffffff);
-    color: var(--theme-header-text, #1e293b) !important;
-    border: 1px solid var(--border, #cbd5e1);
+    color: var(--theme-header-text, #111827) !important;
+    border: 1px solid var(--border, #d1d5db);
     padding: 9px 16px;
     border-radius: 8px;
     font-weight: 600;
@@ -142,9 +142,9 @@
 }
 
 .secondaryCta:hover {
-    background-color: rgba(128, 128, 128, 0.05);
-    border-color: var(--theme-accent, #27ae60);
-    color: var(--theme-accent, #27ae60) !important;
+    background-color: #f8fafc;
+    border-color: var(--pps-primary, #004f71);
+    color: var(--pps-primary, #004f71) !important;
     transform: translateY(-1px);
 }
 
@@ -173,8 +173,8 @@
 
 .kpiCard:hover {
     transform: translateY(-2px);
-    box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.08);
-    border-color: var(--theme-accent, #27ae60);
+    box-shadow: 0 6px 16px -4px rgba(17, 24, 39, 0.09);
+    border-color: var(--pps-gold, #ffcb05);
 }
 
 .kpiDetails {
@@ -231,7 +231,7 @@
 }
 
 .sectionIcon {
-    color: var(--theme-accent, #27ae60);
+    color: var(--pps-primary, #004f71);
 }
 
 .sectionTitle {
@@ -273,8 +273,8 @@
 
 .workflowCard:hover {
     transform: translateY(-3px);
-    border-color: var(--theme-accent, #27ae60);
-    box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.09);
+    border-color: var(--pps-gold, #ffcb05);
+    box-shadow: 0 8px 20px -6px rgba(17, 24, 39, 0.1);
     color: inherit;
 }
 
@@ -339,7 +339,7 @@
     border-top: 1px dashed var(--border, #f1f5f9);
     font-size: 0.8rem;
     font-weight: 600;
-    color: var(--theme-accent, #27ae60);
+    color: var(--pps-primary, #004f71);
     margin-top: auto;
 }
 

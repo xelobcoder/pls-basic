@@ -42,21 +42,37 @@ async function buildHttpError(response: Response, fallback: string): Promise<Err
   }
 }
 
+async function expireSession(response: Response): Promise<boolean> {
+  if (typeof window === 'undefined' || window.location.pathname.startsWith('/authentication')) {
+    return false
+  }
+  console.warn('Unauthorized response from', response.url)
+  try {
+    await fetch('/api/auth/logout', { method: 'POST' })
+  } catch {
+    // The login page revalidates the cookie and will reject it if it is still present.
+  }
+  window.location.replace('/authentication/login')
+  return true
+}
+
+async function request<T>(url: string, init: RequestInit): Promise<T> {
+  const response = await fetch(url, init)
+  if (response.ok) return response.json()
+  if (response.status === 401 && (await expireSession(response))) {
+    return new Promise<T>(() => undefined)
+  }
+  throw await buildHttpError(response, `HTTP error! status: ${response.status}`)
+}
+
 export async function customFetch<T>({ path, params, headers }: FetchOptions): Promise<T> {
   try {
-    const url = buildUrl(path, params)
-    const response = await fetch(url, {
+    return await request<T>(buildUrl(path, params), {
       headers: {
         ...getDefaultHeaders(),
         ...headers,
       },
     })
-
-    if (!response.ok) {
-      throw await buildHttpError(response, `HTTP error! status: ${response.status}`)
-    }
-
-    return response.json()
   } catch (error) {
     console.error('Fetch error:', error)
     throw error
@@ -65,8 +81,7 @@ export async function customFetch<T>({ path, params, headers }: FetchOptions): P
 
 export async function customPost<T>({ path, body, headers }: RequestOptions): Promise<T> {
   try {
-    const url = buildUrl(path)
-    const response = await fetch(url, {
+    return await request<T>(buildUrl(path), {
       method: 'POST',
       headers: {
         ...getDefaultHeaders(),
@@ -74,12 +89,6 @@ export async function customPost<T>({ path, body, headers }: RequestOptions): Pr
       },
       body: JSON.stringify(body),
     })
-
-    if (!response.ok) {
-      throw await buildHttpError(response, `HTTP error! status: ${response.status}`)
-    }
-
-    return response.json()
   } catch (error) {
     console.error('POST error:', error)
     throw error
@@ -88,20 +97,13 @@ export async function customPost<T>({ path, body, headers }: RequestOptions): Pr
 
 export async function customPostMultipart<T>({ path, body, headers }: MultipartRequestOptions): Promise<T> {
   try {
-    const url = buildUrl(path)
-    const response = await fetch(url, {
+    return await request<T>(buildUrl(path), {
       method: 'POST',
       headers: {
         ...headers,
       },
       body: body,
     })
-
-    if (!response.ok) {
-      throw await buildHttpError(response, `HTTP error! status: ${response.status}`)
-    }
-
-    return response.json()
   } catch (error) {
     console.error('POST Multipart error:', error)
     throw error
@@ -110,8 +112,7 @@ export async function customPostMultipart<T>({ path, body, headers }: MultipartR
 
 export async function customPut<T>({ path, body, headers }: RequestOptions): Promise<T> {
   try {
-    const url = buildUrl(path)
-    const response = await fetch(url, {
+    return await request<T>(buildUrl(path), {
       method: 'PUT',
       headers: {
         ...getDefaultHeaders(),
@@ -119,12 +120,6 @@ export async function customPut<T>({ path, body, headers }: RequestOptions): Pro
       },
       body: JSON.stringify(body),
     })
-
-    if (!response.ok) {
-      throw await buildHttpError(response, `HTTP error! status: ${response.status}`)
-    }
-
-    return response.json()
   } catch (error) {
     console.error('PUT error:', error)
     throw error
@@ -133,20 +128,13 @@ export async function customPut<T>({ path, body, headers }: RequestOptions): Pro
 
 export async function customDelete<T>({ path, headers }: FetchOptions): Promise<T> {
   try {
-    const url = buildUrl(path)
-    const response = await fetch(url, {
+    return await request<T>(buildUrl(path), {
       method: 'DELETE',
       headers: {
         ...getDefaultHeaders(),
         ...headers,
       },
     })
-
-    if (!response.ok) {
-      throw await buildHttpError(response, `HTTP error! status: ${response.status}`)
-    }
-
-    return response.json()
   } catch (error) {
     console.error('DELETE error:', error)
     throw error

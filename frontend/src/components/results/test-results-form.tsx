@@ -3,6 +3,7 @@ import { Button, Form } from 'react-bootstrap'
 import { useForm, SubmitHandler } from "react-hook-form"
 import { LinkedDrug, TestCreationRule, TestResults } from '@/components/results/types'
 import styles from '../../../styles/SmsTemplateList.module.css'
+import entryStyles from './test-results-form.module.css'
 import { Save, ArrowLeft, ShieldCheck } from 'lucide-react'
 
 interface TestResultsFormProps {
@@ -22,6 +23,15 @@ interface TestResultsFormProps {
 }
 
 type AgeGroup = 'male' | 'female' | 'children' | 'neonates'
+type Flag = 'H' | 'L' | 'N' | ''
+
+const DRUG_SENSITIVITY_OPTIONS = [
+	{ value: 'none', label: 'Not Tested' },
+	{ value: 'sensitive', label: 'Sensitive' },
+	{ value: 'resistant', label: 'Resistant' },
+	{ value: 'intermediate', label: 'Intermediate' },
+	{ value: 'reactive', label: 'Reactive' },
+]
 
 function getAgeGroup(patient: { age: number; ageType: string; gender: string }): AgeGroup {
 	const ageTypeRaw = (patient.ageType || 'Yrs').toLowerCase()
@@ -47,6 +57,168 @@ function getRuleRange(rule: TestCreationRule, ageGroup: AgeGroup | null): { lowe
 		}
 	}
 	return { lower: rule.lowerLimit || '', upper: rule.upperLimit || '' }
+}
+
+function parseOperatorAndValue(textReference?: string): { operator: string | null; value: number } {
+	if (!textReference) return { operator: null, value: Number.NaN }
+	const source = textReference.trim()
+	let operatorPart = ''
+	let numericText = ''
+
+	for (const character of source) {
+		if (character === '<' || character === '>' || character === '=') {
+			operatorPart += character
+		} else if (/\d/.test(character) || (character === '.' && numericText)) {
+			numericText += character
+		}
+	}
+
+	if (!operatorPart || !numericText) return { operator: null, value: Number.NaN }
+
+	let operator: string | null = null
+	if (operatorPart.includes('=')) {
+		if (operatorPart.includes('<')) operator = '<='
+		else if (operatorPart.includes('>')) operator = '>='
+		else return { operator: null, value: Number.NaN }
+	} else if (operatorPart.includes('<') && !operatorPart.includes('>')) {
+		operator = '<'
+	} else if (operatorPart.includes('>') && !operatorPart.includes('<')) {
+		operator = '>'
+	}
+
+	return { operator, value: Number.parseFloat(numericText) }
+}
+
+function determineGreaterLessFlag(value: string | null | undefined, textReference?: string): Flag {
+	if (value === null || value === undefined || value === '' || !textReference) return ''
+	const { operator, value: referenceValue } = parseOperatorAndValue(textReference)
+	const numericValue = Number.parseFloat(String(value).trim())
+	if (!operator || Number.isNaN(referenceValue) || Number.isNaN(numericValue)) return ''
+
+	if (operator === '>') return numericValue > referenceValue ? 'N' : 'L'
+	if (operator === '>=') return numericValue >= referenceValue ? 'N' : 'L'
+	if (operator === '<') return numericValue < referenceValue ? 'N' : 'H'
+	if (operator === '<=') return numericValue <= referenceValue ? 'N' : 'H'
+	return ''
+}
+
+function determineLimitsFlag(value: string | null | undefined, lower: string, upper: string): Flag {
+	const numericValue = Number.parseFloat(String(value ?? '').trim())
+	const numericLower = Number.parseFloat(lower)
+	const numericUpper = Number.parseFloat(upper)
+	if (Number.isNaN(numericValue) || Number.isNaN(numericLower) || Number.isNaN(numericUpper)) return ''
+	if (numericValue > numericUpper) return 'H'
+	if (numericValue < numericLower) return 'L'
+	return ''
+}
+
+function getRowTone(rule: TestCreationRule, value: string | null | undefined, ageGroup: AgeGroup | null): 'danger' | 'normal' | '' {
+	const plan = (rule.plan || '').toLowerCase()
+	if (plan === 'limits') {
+		const { lower, upper } = getRuleRange(rule, ageGroup)
+		const flag = determineLimitsFlag(value, lower, upper)
+		if (flag === 'H' || flag === 'L') return 'danger'
+		if (flag === '') {
+			const numeric = Number.parseFloat(String(value ?? '').trim())
+			if (!Number.isNaN(numeric) && lower && upper) return 'normal'
+		}
+		return ''
+	}
+	if (plan === 'greaterless' || plan === 'greaterlessequalto') {
+		const flag = determineGreaterLessFlag(value, rule.textReference)
+		if (flag === 'H' || flag === 'L') return 'danger'
+		if (flag === 'N') return 'normal'
+	}
+	return ''
+}
+
+interface Biometry {
+	BPD: string
+	FL: string
+	HC: string
+	AC: string
+}
+
+function parseBiometryValue(rawValue?: string | null): Biometry {
+	const fallback: Biometry = { BPD: '', FL: '', HC: '', AC: '' }
+	if (!rawValue) return fallback
+
+	try {
+		const parsed = JSON.parse(rawValue)
+		if (parsed && typeof parsed === 'object') {
+			return {
+				BPD: parsed.BPD ?? parsed.bpd ?? '',
+				FL: parsed.FL ?? parsed.fl ?? '',
+				HC: parsed.HC ?? parsed.hc ?? '',
+				AC: parsed.AC ?? parsed.ac ?? '',
+			}
+		}
+	} catch {
+		// Not JSON, fall back to token parsing.
+	}
+
+	const getToken = (key: string) => {
+		const match = rawValue.match(new RegExp(`${key}\\s*[:=]\\s*([0-9]*\\.?[0-9]+)`, 'i'))
+		return match?.[1] || ''
+	}
+
+	return { BPD: getToken('BPD'), FL: getToken('FL'), HC: getToken('HC'), AC: getToken('AC') }
+}
+
+function calculateHadlockEfw({ BPD, FL, HC, AC }: Biometry): number | null {
+	const bpd = Number(BPD)
+	const fl = Number(FL)
+	const hc = Number(HC)
+	const ac = Number(AC)
+	if ([bpd, fl, hc, ac].some((value) => Number.isNaN(value) || value <= 0)) return null
+
+	const bpdCm = bpd / 10
+	const flCm = fl / 10
+	const hcCm = hc / 10
+	const acCm = ac / 10
+
+	const log10Efw =
+		1.3596 +
+		0.0064 * hcCm +
+		0.0424 * acCm +
+		0.174 * flCm +
+		0.00061 * bpdCm * acCm -
+		0.00386 * acCm * flCm
+
+	return Math.round(Math.pow(10, log10Efw))
+}
+
+function BiometryInput({ value, onChange }: { value: string; onChange: (next: string) => void }) {
+	const parsed = parseBiometryValue(value)
+	const efw = calculateHadlockEfw(parsed)
+
+	const update = (key: keyof Biometry, fieldValue: string) => {
+		onChange(JSON.stringify({ ...parsed, [key]: fieldValue }))
+	}
+
+	return (
+		<div>
+			<div className="d-flex flex-wrap gap-2">
+				{(['BPD', 'FL', 'HC', 'AC'] as const).map((key) => (
+					<div key={key} style={{ minWidth: '70px' }}>
+						<label className="small text-muted d-block mb-1">{key}</label>
+						<Form.Control
+							type="number"
+							step="0.1"
+							min="0"
+							size="sm"
+							value={parsed[key]}
+							onChange={(event) => update(key, event.target.value)}
+							style={{ width: '75px' }}
+						/>
+					</div>
+				))}
+			</div>
+			<small className="text-muted d-block mt-1">
+				{efw ? `Hadlock EFW: ${efw} g` : 'Enter BPD, FL, HC and AC (mm)'}
+			</small>
+		</div>
+	)
 }
 
 export function TestResultsForm({
@@ -87,145 +259,148 @@ export function TestResultsForm({
 				hasUnits: false,
 				units: '',
 				plan: 'drugSensitivity',
-				textReference: 'Reactive | Sensitive',
+				textReference: 'Sensitive | Resistant | Intermediate',
 				upperLimit: '',
 				lowerLimit: '',
-				options: 'reactive,sensitive,none',
+				options: DRUG_SENSITIVITY_OPTIONS.map(option => option.value).join(','),
 				drugId: drug.drugId,
 				drugName: drug.name,
 			}))
 	}, [hasDrugs, drugs, testRules, testId])
 
+	const buildRows = React.useCallback(() => [
+		...baseRows.map(rule => ({
+			id: rule.id,
+			testId: testId || rule.testId || '',
+			name: rule.name,
+			value: rule.value || '',
+			plan: rule.plan,
+			drugId: (rule as TestCreationRule & { drugId?: string }).drugId,
+			drugName: (rule as TestCreationRule & { drugName?: string }).drugName,
+			upperLimit: rule.upperLimit || '',
+			lowerLimit: rule.lowerLimit || '',
+			textReference: rule.textReference || '',
+			options: rule.options || '',
+			plain: rule.plain || '',
+		})),
+		...drugRows.map(drug => ({
+			id: drug.id,
+			testId: drug.testId,
+			name: drug.name,
+			value: drugResults[drug.drugId] || 'none',
+			plan: drug.plan,
+			drugId: drug.drugId,
+			drugName: drug.drugName,
+			upperLimit: drug.upperLimit,
+			lowerLimit: drug.lowerLimit,
+			textReference: drug.textReference,
+			options: drug.options,
+			plain: '',
+		})),
+	], [baseRows, drugRows, drugResults, testId])
+
 	const methods = useForm<TestResults>({
-		defaultValues: {
-			results: [
-				...baseRows.map(rule => ({
-					id: rule.id,
-					testId: testId || rule.testId || "",
-					name: rule.name,
-					value: rule.value || "",
-					plan: rule.plan,
-					drugId: (rule as TestCreationRule & { drugId?: string }).drugId,
-					drugName: (rule as TestCreationRule & { drugName?: string }).drugName,
-					upperLimit: rule.upperLimit,
-					lowerLimit: rule.lowerLimit,
-					textReference: rule.textReference,
-					options: rule.options
-				})),
-				...drugRows.map(drug => ({
-					id: drug.id,
-					testId: drug.testId,
-					name: drug.name,
-					value: drugResults[drug.drugId] || 'none',
-					plan: drug.plan,
-					drugId: drug.drugId,
-					drugName: drug.drugName,
-					upperLimit: drug.upperLimit,
-					lowerLimit: drug.lowerLimit,
-					textReference: drug.textReference,
-					options: drug.options
-				}))
-			]
-		}
+		defaultValues: { results: buildRows() }
 	})
 
-	// Reset form when testRules, drugs, or drugResults change
 	React.useEffect(() => {
-		methods.reset({
-			results: [
-				...baseRows.map(rule => ({
-					id: rule.id,
-					testId: testId || rule.testId || "",
-					name: rule.name,
-					value: rule.value || "",
-					plan: rule.plan,
-					drugId: (rule as TestCreationRule & { drugId?: string }).drugId,
-					drugName: (rule as TestCreationRule & { drugName?: string }).drugName,
-					upperLimit: rule.upperLimit,
-					lowerLimit: rule.lowerLimit,
-					textReference: rule.textReference,
-					options: rule.options
-				})),
-				...drugRows.map(drug => ({
-					id: drug.id,
-					testId: drug.testId,
-					name: drug.name,
-					value: drugResults[drug.drugId] || 'none',
-					plan: drug.plan,
-					drugId: drug.drugId,
-					drugName: drug.drugName,
-					upperLimit: drug.upperLimit,
-					lowerLimit: drug.lowerLimit,
-					textReference: drug.textReference,
-					options: drug.options
-				}))
-			]
-		})
-	}, [baseRows, drugRows, drugResults, testId, methods])
+		methods.reset({ results: buildRows() })
+	}, [buildRows, methods])
 
 	const sortedRules = baseRows
 	const sortedDrugRows = drugRows
-
 	const ageGroup: AgeGroup | null = patient ? getAgeGroup(patient) : null
 
-	const renderInput = (rule: TestCreationRule, index: number) => {
-		if (rule.plan === 'textReference') {
-			return (
-				<Form.Control
-					as="textarea"
-					id={`test-${rule.id}`}
-					{...methods.register(`results.${index}.value`)}
-					className="min-h-[100px]"
-					placeholder="Enter detailed text..."
-				/>
-			)
-		}
+	const parseOptions = (raw: string) => (raw || '').split(',').map(option => option.trim()).filter(Boolean)
 
-		if (rule.plan === 'options') {
-			const options = rule.options.split(',').map(opt => opt.trim())
+	const renderReference = (rule: TestCreationRule): React.ReactNode => {
+		const plan = (rule.plan || '').toLowerCase()
+		if (plan === 'limits') {
+			const { lower, upper } = getRuleRange(rule, ageGroup)
+			return lower || upper ? `${lower || 'min'}~${upper || 'max'}` : ''
+		}
+		if (plan === 'greaterless' || plan === 'greaterlessequalto') return rule.textReference || ''
+		if (plan === 'textreference') {
+			const references = (rule.textReference || '').split(/[\n,]/).map(part => part.trim()).filter(Boolean)
+			return references.map((reference, index) => (
+				<span key={index}>
+					{reference}
+					{index < references.length - 1 ? <br /> : null}
+				</span>
+			))
+		}
+		if (plan === 'fetalbiometry') {
+			return rule.textReference || 'Hadlock EFW'
+		}
+		return rule.textReference || ''
+	}
+
+	const renderInput = (rule: TestCreationRule, index: number) => {
+		const plan = (rule.plan || '').toLowerCase()
+		const valuePath = `results.${index}.value` as const
+		const id = `test-${rule.id}`
+
+		if (plan === 'options') {
+			const options = parseOptions(rule.options)
 			return (
 				<Form.Select
-					value={methods.watch(`results.${index}.value`)}
-					onChange={(e) => methods.setValue(`results.${index}.value`, e.target.value)}
-					className="w-auto"
+					id={id}
+					value={methods.watch(valuePath) || ''}
+					onChange={(event) => methods.setValue(valuePath, event.target.value)}
 					size="sm"
 				>
 					<option value="">Select option</option>
 					{options.map((option) => (
-						<option key={option} value={option}>
-							{option}
-						</option>
+						<option key={option} value={option}>{option}</option>
 					))}
 				</Form.Select>
 			)
 		}
 
-		if (rule.plan === 'drugSensitivity') {
+		if (plan === 'drugsensitivity') {
 			return (
 				<Form.Select
-					value={methods.watch(`results.${index}.value`) || 'none'}
-					onChange={(e) => methods.setValue(`results.${index}.value`, e.target.value)}
-					className="w-auto"
+					id={id}
+					value={methods.watch(valuePath) || 'none'}
+					onChange={(event) => methods.setValue(valuePath, event.target.value)}
 					size="sm"
 				>
-					<option value="none">None</option>
-					<option value="reactive">Reactive</option>
-					<option value="sensitive">Sensitive</option>
+					{DRUG_SENSITIVITY_OPTIONS.map((option) => (
+						<option key={option.value} value={option.value}>{option.label}</option>
+					))}
 				</Form.Select>
 			)
 		}
 
-		return (
-			<Form.Control
-				id={`test-${rule.id}`}
-				{...methods.register(`results.${index}.value`)}
-				type={rule.plan === 'limits' ? 'number' : 'text'}
-				step={rule.plan === 'limits' ? 'any' : undefined}
-				className="w-auto"
-				placeholder="Enter value"
-			/>
-		)
+		if (plan === 'time' || plan === 'date' || plan === 'datetime') {
+			const type = plan === 'datetime' ? 'datetime-local' : plan
+			return <Form.Control id={id} type={type} size="sm" {...methods.register(valuePath)} />
+		}
+
+		if (plan === 'fetalbiometry') {
+			return (
+				<BiometryInput
+					value={methods.watch(valuePath) || ''}
+					onChange={(next) => methods.setValue(valuePath, next)}
+				/>
+			)
+		}
+
+		if (plan === 'greaterless' || plan === 'greaterlessequalto') {
+			return <Form.Control id={id} type="number" step="0.1" min={0} size="sm" {...methods.register(valuePath)} />
+		}
+
+		if (plan === 'limits') {
+			return <Form.Control id={id} type="number" step="any" size="sm" {...methods.register(valuePath)} />
+		}
+
+		if (plan === 'plain') {
+			return <Form.Control as="textarea" id={id} rows={2} size="sm" {...methods.register(valuePath)} />
+		}
+
+		return <Form.Control id={id} type="text" size="sm" {...methods.register(valuePath)} />
 	}
+
 	return (
 		<div>
 			<div>
@@ -243,7 +418,7 @@ export function TestResultsForm({
 			</div>
 			<Form onSubmit={methods.handleSubmit(onSubmit)}>
 				<div className="table-responsive">
-					<table className={`${styles.table} pls-result-entry-table`} aria-label="Laboratory result entry">
+					<table className={`${styles.table} ${entryStyles.entryTable} pls-result-entry-table`} aria-label="Laboratory result entry">
 						<thead>
 							<tr>
 								<th style={{ width: '35%' }}>Parameter</th>
@@ -255,41 +430,50 @@ export function TestResultsForm({
 							</tr>
 						</thead>
 						<tbody>
-							{sortedRules.map((rule, index) => (
-								<tr key={index + 1}>
+							{sortedRules.length === 0 ? (
+								<tr>
+									<td colSpan={6} className="text-muted p-3">
+										No parameters are configured for this test panel.
+									</td>
+								</tr>
+							) : sortedRules.map((rule, index) => {
+								const tone = getRowTone(rule, methods.watch(`results.${index}.value`), ageGroup)
+								const rowClass = tone === 'danger'
+									? `table-danger ${entryStyles.rowDanger}`
+									: tone === 'normal'
+										? `table-success ${entryStyles.rowNormal}`
+										: ''
+								return (
+								<tr key={rule.id || index} className={rowClass}>
 									<td>
 										<Form.Label htmlFor={`test-${rule.id}`}>{rule.name}</Form.Label>
-										<input type="hidden" {...methods.register(`results.${index}.id`)} value={rule.id} />
-										<input type="hidden" {...methods.register(`results.${index}.testId`)} value={testId || rule.testId || ''} />
-										<input type="hidden" {...methods.register(`results.${index}.name`)} value={rule.name} />
-										<input type="hidden" {...methods.register(`results.${index}.drugId`)} value={(rule as unknown as { drugId?: string }).drugId || ''} />
-										<input type="hidden" {...methods.register(`results.${index}.drugName`)} value={(rule as unknown as { drugName?: string }).drugName || ''} />
+										<input type="hidden" {...methods.register(`results.${index}.id`)} />
+										<input type="hidden" {...methods.register(`results.${index}.testId`)} />
+										<input type="hidden" {...methods.register(`results.${index}.name`)} />
+										<input type="hidden" {...methods.register(`results.${index}.plan`)} />
+										<input type="hidden" {...methods.register(`results.${index}.drugId`)} />
+										<input type="hidden" {...methods.register(`results.${index}.drugName`)} />
+										<input type="hidden" {...methods.register(`results.${index}.upperLimit`)} />
+										<input type="hidden" {...methods.register(`results.${index}.lowerLimit`)} />
+										<input type="hidden" {...methods.register(`results.${index}.textReference`)} />
+										<input type="hidden" {...methods.register(`results.${index}.options`)} />
+										<input type="hidden" {...methods.register(`results.${index}.plain`)} />
 									</td>
-									<td>
-										{renderInput(rule, index)}
-									</td>
-									<td className="text-muted">
-										{rule.hasUnits && rule.units}
-									</td>
-									<td className="text-muted">
-										{(() => {
-											const { lower, upper } = getRuleRange(rule, ageGroup)
-											return (lower || upper)
-												? <span>{lower || 'min'} - {upper || 'max'}</span>
-												: null
-										})()}
-									</td>
+									<td>{renderInput(rule, index)}</td>
+									<td className="text-muted">{rule.hasUnits ? rule.units : ''}</td>
+									<td className="text-muted">{renderReference(rule)}</td>
 									<td className="d-none d-md-table-cell">{rule.plan}</td>
-									<td className="d-none d-md-table-cell small">{rule.plan === 'options' ? rule.options : rule.textReference || ''}</td>
+									<td className="d-none d-md-table-cell small">{rule.plan === 'limits' ? '' : rule.textReference || ''}</td>
 								</tr>
-							))}
+								)
+							})}
 						</tbody>
 					</table>
 				</div>
 
 				{hasDrugs && sortedDrugRows.length > 0 && (
 					<div className="mt-4">
-						<h4 className="fw-semibold mb-3">Drugs Sensitivity</h4>
+						<h4 className="fw-semibold mb-3">Drugs Sensitivity Test</h4>
 						<div className="table-responsive">
 							<table className={styles.table}>
 								<thead>
@@ -299,21 +483,25 @@ export function TestResultsForm({
 									</tr>
 								</thead>
 								<tbody>
-									{sortedDrugRows.map((drug, index) => (
-										<tr key={"drug-" + drug.drugId}>
-											<td>
-												<Form.Label htmlFor={`test-${drug.drugId}`}>{drug.name}</Form.Label>
-												<input type="hidden" {...methods.register(`results.${baseRows.length + index}.id`)} value={drug.id} />
-												<input type="hidden" {...methods.register(`results.${baseRows.length + index}.testId`)} value={drug.testId} />
-												<input type="hidden" {...methods.register(`results.${baseRows.length + index}.name`)} value={drug.name} />
-												<input type="hidden" {...methods.register(`results.${baseRows.length + index}.drugId`)} value={drug.drugId} />
-												<input type="hidden" {...methods.register(`results.${baseRows.length + index}.drugName`)} value={drug.drugName} />
-											</td>
-											<td>
-												{renderInput(drug, baseRows.length + index)}
-											</td>
-										</tr>
-									))}
+									{sortedDrugRows.map((drug, index) => {
+										const rowIndex = baseRows.length + index
+										return (
+											<tr key={"drug-" + drug.drugId}>
+												<td>
+													<Form.Label htmlFor={`test-${drug.drugId}`}>{drug.name}</Form.Label>
+													<input type="hidden" {...methods.register(`results.${rowIndex}.id`)} />
+													<input type="hidden" {...methods.register(`results.${rowIndex}.testId`)} />
+													<input type="hidden" {...methods.register(`results.${rowIndex}.name`)} />
+													<input type="hidden" {...methods.register(`results.${rowIndex}.plan`)} />
+													<input type="hidden" {...methods.register(`results.${rowIndex}.drugId`)} />
+													<input type="hidden" {...methods.register(`results.${rowIndex}.drugName`)} />
+													<input type="hidden" {...methods.register(`results.${rowIndex}.textReference`)} />
+													<input type="hidden" {...methods.register(`results.${rowIndex}.options`)} />
+												</td>
+												<td>{renderInput(drug, rowIndex)}</td>
+											</tr>
+										)
+									})}
 								</tbody>
 							</table>
 						</div>

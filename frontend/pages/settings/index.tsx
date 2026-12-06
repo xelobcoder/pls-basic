@@ -15,6 +15,7 @@ const TestCategorySettings = lazy(() => import('@/components/settings/test-categ
 const DrugsSettings = lazy(() => import('@/components/settings/drugs-settings'))
 const UserSettings = lazy(() => import('@/components/settings/user-settings'))
 const FacillityProfile = lazy(() => import('@/components/settings/facillityprofile'))
+const ReportSettingsPanel = lazy(() => import('@/components/settings/report-settings'))
 
 
 const LoadingFallback = () => (
@@ -153,14 +154,15 @@ export default function SettingsPage() {
       <div className="pls-card p-2">
         <ul className="nav nav-pills gap-1 flex-wrap" role="tablist">
           {[
-            { id: 'test-panel', label: 'Test Panels' },
-            { id: 'test-panel-bulk-pricing', label: 'Bulk Pricing' },
-            { id: 'test-category', label: 'Test Categories' },
-            { id: 'drugs', label: 'Drugs & Antibiotics' },
-            { id: 'users', label: 'Users & Roles' },
-            { id: 'facillityprofile', label: 'Facility Profile' },
-            { id: 'printing', label: 'Printing Preferences' },
-          ].map((tab) => (
+            { id: 'test-panel', label: 'Test Panels', adminOnly: false },
+            { id: 'test-panel-bulk-pricing', label: 'Bulk Pricing', adminOnly: false },
+            { id: 'test-category', label: 'Test Categories', adminOnly: false },
+            { id: 'drugs', label: 'Drugs & Antibiotics', adminOnly: false },
+            { id: 'users', label: 'Users & Roles', adminOnly: false },
+            { id: 'facillityprofile', label: 'Facility Profile', adminOnly: false },
+            { id: 'report-settings', label: 'Report Settings', adminOnly: true },
+            { id: 'printing', label: 'Printing Preferences', adminOnly: false },
+          ].filter(tab => !tab.adminOnly || user?.role === 'admin').map((tab) => (
             <li key={tab.id} className="nav-item" role="presentation">
               <button
                 className={`btn btn-sm ${activeTab === tab.id ? 'btn-primary text-white fw-semibold' : 'btn-light text-dark'}`}
@@ -220,6 +222,13 @@ export default function SettingsPage() {
               </Suspense>
             </div>
           )}
+          {activeTab === 'report-settings' && (
+            <div className="tab-pane active">
+              <Suspense fallback={<LoadingFallback />}>
+                <ReportSettingsPanel />
+              </Suspense>
+            </div>
+          )}
           {activeTab === 'printing' && (
             <div className="tab-pane active">
               <Card className="border-0 shadow-sm">
@@ -255,12 +264,14 @@ export default function SettingsPage() {
           )}
         </div>
 
-        <div className="d-flex justify-content-end gap-2 mt-4">
-          <Button variant="outline-secondary" size="sm" onClick={handleCancel}>Cancel</Button>
-          <Button variant="outline-primary" size="sm" onClick={handleSaveSettings} disabled={isLoading}>
-            {isLoading ? "Saving..." : "Save Changes"}
-          </Button>
-        </div>
+        {activeTab !== 'report-settings' && (
+          <div className="d-flex justify-content-end gap-2 mt-4">
+            <Button variant="outline-secondary" size="sm" onClick={handleCancel}>Cancel</Button>
+            <Button variant="outline-primary" size="sm" onClick={handleSaveSettings} disabled={isLoading}>
+              {isLoading ? "Saving..." : "Save Changes"}
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   )

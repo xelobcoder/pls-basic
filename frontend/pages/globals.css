@@ -1,56 +1,98 @@
 @import "bootstrap/dist/css/bootstrap.min.css";
 
 :root {
-  /* PLS / Lobnos theme tokens */
-  --theme-sidebar-bg: #27ae60;
-  --theme-sidebar-text: #ffffff;
-  --theme-sidebar-hover: rgba(255, 255, 255, 0.1);
-  --theme-sidebar-active: rgba(255, 255, 255, 0.2);
-  --theme-sidebar-border: transparent;
-  --theme-sidebar-width: 280px;
-  --theme-accent: #27ae60;
+  /* PrimePharmacy MTN Ghana Design System Tokens */
+  --pps-gold: #ffcb05;
+  --pps-gold-hover: #f0bd00;
+  --pps-gold-soft: #fef9c3;
+  --pps-gold-border: #fde047;
+
+  --pps-obsidian: #111827;
+  --pps-obsidian-2: #1f2937;
+  --pps-obsidian-3: #334155;
+
+  --pps-primary: #004f71;
+  --pps-primary-dark: #003b56;
+  --pps-primary-light: #00678f;
+  --pps-accent: #ffcb05;
+
+  --pps-bg: #f5f7fa;
+  --pps-surface: #f8fafc;
+  --pps-card: #ffffff;
+  --pps-ink: #111827;
+  --pps-ink-secondary: #374151;
+  --pps-ink-muted: #6b7280;
+  --pps-border: #e5e7eb;
+  --pps-border-strong: #d1d5db;
+
+  --pps-success: #15803d;
+  --pps-success-bg: #dcfce7;
+  --pps-warning: #b45309;
+  --pps-warning-bg: #fef3c7;
+  --pps-danger: #dc2626;
+  --pps-danger-bg: #fee2e2;
+  --pps-info: #0369a1;
+  --pps-info-bg: #e0f2fe;
+
+  /* Bootstrap overrides for MTN Ghana Corporate Primary */
+  --bs-primary: #004f71;
+  --bs-primary-rgb: 0, 79, 113;
+  --bs-link-color: #004f71;
+  --bs-link-hover-color: #003b56;
+  --bs-body-bg: #f5f7fa;
+  --bs-body-color: #111827;
+  --bs-border-color: #e5e7eb;
+
+  /* PLS theme tokens */
+  --theme-sidebar-bg: #111827;
+  --theme-sidebar-text: #e5e7eb;
+  --theme-sidebar-hover: rgba(255, 255, 255, 0.08);
+  --theme-sidebar-active: #ffcb05;
+  --theme-sidebar-border: rgba(255, 255, 255, 0.08);
+  --theme-sidebar-width: 248px;
+  --theme-accent: #004f71;
 
   --theme-header-bg: #ffffff;
-  --theme-header-text: #2c3e50;
-  --theme-header-border: #e9ecef;
+  --theme-header-text: #111827;
+  --theme-header-border: #e5e7eb;
 
-  --theme-body-bg: #f8f9fa;
+  --theme-body-bg: #f5f7fa;
   --theme-card-bg: #ffffff;
   --theme-font-family: 'Raleway', 'Segoe UI', sans-serif;
   --bs-body-font-family: var(--theme-font-family);
 
-  --radius: 0.5rem;
-  --background: oklch(0.99 0.002 240);
-  --foreground: oklch(0.15 0.01 240);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.15 0.01 240);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.15 0.01 240);
-  --primary: oklch(0.45 0.12 240);
-  --primary-foreground: oklch(0.98 0.005 240);
-  --secondary: oklch(0.96 0.003 240);
-  --secondary-foreground: oklch(0.25 0.01 240);
-  --muted: oklch(0.96 0.003 240);
-  --muted-foreground: oklch(0.5 0.01 240);
-  --accent: oklch(0.94 0.005 240);
-  --accent-foreground: oklch(0.25 0.01 240);
-  --destructive: oklch(0.55 0.18 15);
-  --border: oklch(0.88 0.005 240);
-  --input: oklch(0.88 0.005 240);
-  --ring: oklch(0.45 0.12 240);
-  --chart-1: oklch(0.5 0.15 240);
-  --chart-2: oklch(0.55 0.12 200);
-  --chart-3: oklch(0.6 0.1 160);
-  --chart-4: oklch(0.65 0.08 120);
-  --chart-5: oklch(0.7 0.06 80);
-  --sidebar: #28a745;
-  --sidebar-foreground: #ffffff;
-  --sidebar-primary: oklch(0.45 0.12 240);
-  --sidebar-primary-foreground: oklch(0.98 0.005 240);
-  --sidebar-accent: oklch(0.92 0.005 240);
-  --sidebar-accent-foreground: oklch(0.25 0.01 240);
-  --sidebar-border: oklch(0.88 0.005 240);
-  --sidebar-ring: oklch(0.45 0.12 240);
+  --radius: 0.625rem;
+  --background: #f5f7fa;
+  --foreground: #111827;
+  --card: #ffffff;
+  --card-foreground: #111827;
+  --popover: #ffffff;
+  --popover-foreground: #111827;
+  --primary: #004f71;
+  --primary-foreground: #ffffff;
+  --secondary: #f8fafc;
+  --secondary-foreground: #1f2937;
+  --muted: #f1f5f9;
+  --muted-foreground: #6b7280;
+  --accent: #fef9c3;
+  --accent-foreground: #111827;
+  --destructive: #dc2626;
+  --border: #e5e7eb;
+  --input: #d1d5db;
+  --ring: #004f71;
+  --chart-1: #004f71;
+  --chart-2: #ffcb05;
+  --chart-3: #15803d;
+  --chart-4: #0369a1;
+  --chart-5: #d97706;
+  --sidebar: #111827;
+  --sidebar-foreground: #e5e7eb;
+  --sidebar-primary: #ffcb05;
+  --sidebar-primary-foreground: #111827;
+  --sidebar-accent: #1f2937;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  --sidebar-ring: #ffcb05;
 }
 
 .dark {
@@ -448,21 +490,93 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background-color: var(--theme-accent, #27ae60);
-  color: #ffffff !important;
-  border: none;
+  background-color: var(--pps-gold, #ffcb05);
+  color: var(--pps-obsidian, #111827) !important;
+  border: 1px solid #eab308;
   padding: 7px 14px;
   border-radius: 6px;
   font-size: 0.84rem;
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
   transition: all 0.2s ease;
   cursor: pointer;
 }
 
 .pls-btn-primary:hover {
-  filter: brightness(1.08);
+  background-color: var(--pps-gold-hover, #f0bd00);
+  box-shadow: 0 2px 8px rgba(234, 179, 8, 0.3);
   transform: translateY(-1px);
+}
+
+.btn-primary {
+  --bs-btn-bg: #004f71;
+  --bs-btn-border-color: #003b56;
+  --bs-btn-hover-bg: #003b56;
+  --bs-btn-hover-border-color: #002b40;
+  --bs-btn-active-bg: #003b56;
+  --bs-btn-active-border-color: #002b40;
+  --bs-btn-disabled-bg: #004f71;
+  --bs-btn-disabled-border-color: #004f71;
+}
+
+.btn-outline-primary {
+  --bs-btn-color: #004f71;
+  --bs-btn-border-color: #004f71;
+  --bs-btn-hover-bg: #004f71;
+  --bs-btn-hover-border-color: #004f71;
+  --bs-btn-active-bg: #003b56;
+  --bs-btn-active-border-color: #003b56;
+}
+
+.pps-stat-card {
+  background: var(--pps-card, #ffffff);
+  border: 1px solid var(--pps-border, #e5e7eb);
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(17, 24, 39, 0.05);
+  padding: 1rem 1.25rem;
+  height: 100%;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.pps-stat-card:hover {
+  border-color: var(--pps-gold, #ffcb05);
+  box-shadow: 0 4px 12px rgba(17, 24, 39, 0.07);
+}
+
+.pps-stat-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--pps-ink-muted, #6b7280);
+  margin-bottom: 0.35rem;
+}
+
+.pps-stat-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--pps-ink, #111827);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.pps-stat-sub {
+  font-size: 0.75rem;
+  color: var(--pps-ink-muted, #6b7280);
+  margin-top: 0.25rem;
+}
+
+.pps-gold-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--pps-gold-soft, #fef9c3);
+  color: #854d0e;
+  border: 1px solid var(--pps-gold-border, #fde047);
 }
 
 @media (max-width: 768px) {

@@ -1,12 +1,12 @@
 'use client'
 
 import React, { useEffect, useState } from 'react'
-import { notFound } from 'next/navigation'
 import { useRouter } from 'next/router'
 import { customFetch, customPost, customPut } from '@/lib/api'
 import { TestResultsForm } from '@/components/results/test-results-form'
+import { ResultComments } from '@/components/results/result-comments'
 import { TestCreationRule, TestResults } from '@/components/results/types'
-import { Button, Card } from 'react-bootstrap'
+import { Alert, Button, Card } from 'react-bootstrap'
 import { ArrowLeft, Printer } from 'lucide-react'
 import { dailyRequestUrl, requestReturnUrl } from '@/lib/laboratory-workflow'
 import { useApp } from '@/context/AppContext'
@@ -23,6 +23,7 @@ interface ResultItem {
     upperLimit: string
     textReference: string
     options: string
+    plain?: string
     hasUnits: boolean
     units: string
 }
@@ -80,10 +81,13 @@ export default function Page() {
     const router = useRouter()
     const [service, setService] = useState<ServiceResponse | null>(null)
     const [loading, setLoading] = useState(true)
+    const [loadError, setLoadError] = useState('')
     const [isCompleted, setIsCompleted] = useState<boolean>(false)
     const [isSubmitting, setIsSubmitting] = useState(false)
     const [reload, setReload] = useState(0)
-    const employeeid = useApp().user?.employeeid
+    const user = useApp().user
+    const employeeid = user?.employeeid
+    const canManageComments = ['admin', 'manager'].includes(user?.role || '')
 
     useEffect(() => {
         async function fetchService() {
@@ -104,13 +108,13 @@ export default function Page() {
                     drugOptions = allDrugs || []
                 }
 
-                if (!response.testCreationRules) {
-                    notFound()
-                }
-                setService({ ...response, drugs: drugOptions })
+                setService({ ...response, testCreationRules: response.testCreationRules || [], drugs: drugOptions })
                 setIsCompleted(response.result?.status === 'completed')
-            } catch {
-                toast.error('Failed to load service data')
+                setLoadError('')
+            } catch (error) {
+                const message = error instanceof Error ? error.message : 'Failed to load service data'
+                setLoadError(message)
+                toast.error(message)
             } finally {
                 setLoading(false)
             }
@@ -132,15 +136,23 @@ export default function Page() {
                     serviceid: parseInt(router.query.serviceid.toString()),
                     results: data.results
                         .filter((result) => {
-                            if (result.plan !== 'drugSensitivity') return true
+                            if ((result.plan || '').toLowerCase() !== 'drugsensitivity') return true
                             const value = (result.value || '').toLowerCase().trim()
-                            return value === 'reactive' || value === 'sensitive'
+                            return ['reactive', 'sensitive', 'resistant', 'intermediate'].includes(value)
                         })
                         .map(result => {
+                            const matchedRule = (service.testCreationRules || []).find(
+                                rule => (result.id && rule.id === result.id) || rule.name === result.name
+                            )
                             const baseFields = {
+                                ...(matchedRule?.id ? { id: matchedRule.id } : {}),
                                 name: result.name,
                                 value: result.value,
                                 plan: result.plan,
+                                hasUnits: matchedRule?.hasUnits ?? false,
+                                units: matchedRule?.units || '',
+                                ...(matchedRule?.ordering !== undefined ? { ordering: matchedRule.ordering } : {}),
+                                ...(matchedRule?.categoryid !== undefined ? { categoryid: matchedRule.categoryid } : {}),
                                 ...(result.drugId ? { drugId: result.drugId } : {}),
                                 ...(result.drugName ? { drugName: result.drugName } : {})
                             }
@@ -149,21 +161,38 @@ export default function Page() {
                                 return {
                                     ...baseFields,
                                     upperLimit: result.upperLimit,
-                                    lowerLimit: result.lowerLimit
+                                    lowerLimit: result.lowerLimit,
+                                    ...(matchedRule?.upperLimitMale !== undefined ? { upperLimitMale: matchedRule.upperLimitMale } : {}),
+                                    ...(matchedRule?.lowerLimitMale !== undefined ? { lowerLimitMale: matchedRule.lowerLimitMale } : {}),
+                                    ...(matchedRule?.upperLimitFemale !== undefined ? { upperLimitFemale: matchedRule.upperLimitFemale } : {}),
+                                    ...(matchedRule?.lowerLimitFemale !== undefined ? { lowerLimitFemale: matchedRule.lowerLimitFemale } : {}),
+                                    ...(matchedRule?.upperLimitChildren !== undefined ? { upperLimitChildren: matchedRule.upperLimitChildren } : {}),
+                                    ...(matchedRule?.lowerLimitChildren !== undefined ? { lowerLimitChildren: matchedRule.lowerLimitChildren } : {}),
+                                    ...(matchedRule?.upperLimitNeonates !== undefined ? { upperLimitNeonates: matchedRule.upperLimitNeonates } : {}),
+                                    ...(matchedRule?.lowerLimitNeonates !== undefined ? { lowerLimitNeonates: matchedRule.lowerLimitNeonates } : {}),
                                 }
                             }
 
-                            if (result.plan === 'textReference') {
+                            const plan = (result.plan || '').toLowerCase()
+
+                            if (plan === 'textreference' || plan === 'greaterless' || plan === 'greaterlessequalto') {
                                 return {
                                     ...baseFields,
                                     textReference: result.textReference
                                 }
                             }
 
-                            if (result.plan === 'options') {
+                            if (plan === 'options') {
                                 return {
                                     ...baseFields,
                                     options: result.options
+                                }
+                            }
+
+                            if (plan === 'plain') {
+                                return {
+                                    ...baseFields,
+                                    plain: result.plain
                                 }
                             }
 
@@ -240,7 +269,14 @@ export default function Page() {
         )
     }
 
-    if (!service?.testCreationRules) return null
+    if (!service) {
+        return (
+            <Alert variant="danger" className="d-flex justify-content-between align-items-center gap-2">
+                <span>{loadError || 'Unable to load this test result.'}</span>
+                <Button variant="outline-secondary" size="sm" onClick={() => router.push('/operations')}>Back to Operations</Button>
+            </Alert>
+        )
+    }
 
     return (
         <div>
@@ -266,6 +302,11 @@ export default function Page() {
                 validateResultsAction={validateResultsAction}
                 onSubmit={data => handleSubmit(data)}
                 onSaveAndReturn={data => handleSubmit(data, true)}
+            />
+            <ResultComments
+                serviceId={router.query.serviceid as string}
+                disabled={service.isNew}
+                canDelete={canManageComments}
             />
         </div>
     )

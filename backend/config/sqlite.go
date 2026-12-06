@@ -145,10 +145,10 @@ func MigrateSQLite(db *gorm.DB) error {
 		if err := tx.Raw("SELECT MAX(version) FROM schema_migrations").Scan(&version).Error; err != nil {
 			return err
 		}
-		if version > 4 {
+		if version > 5 {
 			return fmt.Errorf("database schema is newer than this application; install the newer application")
 		}
-		if version == 4 {
+		if version == 5 {
 			return nil
 		}
 		if version == 0 {
@@ -200,6 +200,49 @@ func MigrateSQLite(db *gorm.DB) error {
 		if err := tx.Exec("CREATE TABLE IF NOT EXISTS appearance_settings (id INTEGER PRIMARY KEY CHECK (id = 1), layout TEXT NOT NULL, font_family TEXT NOT NULL, report_font_family TEXT NOT NULL, updated_at DATETIME NOT NULL)").Error; err != nil {
 			return err
 		}
-		return tx.Exec("INSERT INTO schema_migrations (version) VALUES (4)").Error
+		if version < 4 {
+			if err := tx.Exec("INSERT INTO schema_migrations (version) VALUES (4)").Error; err != nil {
+				return err
+			}
+		}
+		if err := tx.Exec("CREATE TABLE IF NOT EXISTS report_settings (id INTEGER PRIMARY KEY CHECK (id = 1), settings TEXT NOT NULL, result_entry_settings TEXT, updated_at DATETIME NOT NULL)").Error; err != nil {
+			return err
+		}
+		reportColumns := []struct {
+			table      string
+			column     string
+			definition string
+		}{
+			{"test_panels", "report_title", "TEXT NOT NULL DEFAULT ''"},
+			{"test_panels", "method", "TEXT NOT NULL DEFAULT ''"},
+			{"test_panels", "instrumentation", "TEXT NOT NULL DEFAULT ''"},
+			{"test_panels", "use_literature", "INTEGER NOT NULL DEFAULT 0"},
+			{"test_panels", "literature", "TEXT"},
+			{"facillity", "street", "TEXT"},
+			{"facillity", "additional_info", "TEXT"},
+		}
+		for _, column := range reportColumns {
+			if err := ensureSQLiteColumn(tx, column.table, column.column, column.definition); err != nil {
+				return fmt.Errorf("schema upgrade aborted while preparing report settings: %w", err)
+			}
+		}
+		if version < 5 {
+			if err := tx.Exec("INSERT INTO schema_migrations (version) VALUES (5)").Error; err != nil {
+				return err
+			}
+		}
+		return nil
 	})
+}
+
+func ensureSQLiteColumn(tx *gorm.DB, table, column, definition string) error {
+	var count int64
+	query := fmt.Sprintf("SELECT COUNT(*) FROM pragma_table_info('%s') WHERE name = ?", table)
+	if err := tx.Raw(query, column).Scan(&count).Error; err != nil {
+		return err
+	}
+	if count > 0 {
+		return nil
+	}
+	return tx.Exec(fmt.Sprintf("ALTER TABLE %s ADD COLUMN %s %s", table, column, definition)).Error
 }

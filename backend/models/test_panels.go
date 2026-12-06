@@ -13,8 +13,13 @@ type TestPanel struct {
 	NhisPrice      float64 `json:"nhisPrice" gorm:"column:nhis_price;not null;default:0;type:decimal(10,2)"`
 	PhisPrice      float64 `json:"phisPrice" gorm:"column:phis_price;not null;default:0;type:decimal(10,2)"`
 	StaffPrice     float64 `json:"staffPrice" gorm:"column:staff_price;not null;default:0;type:decimal(10,2)"`
-	InsurancePrice float64 `json:"insurancePrice" gorm:"column:insurance_price;not null;default:0;type:decimal(10,2)"`
-	PartnerPrice   float64 `json:"partnerPrice" gorm:"column:partner_price;not null;default:0;type:decimal(10,2)"`
+	InsurancePrice  float64 `json:"insurancePrice" gorm:"column:insurance_price;not null;default:0;type:decimal(10,2)"`
+	PartnerPrice    float64 `json:"partnerPrice" gorm:"column:partner_price;not null;default:0;type:decimal(10,2)"`
+	ReportTitle     string  `json:"reportTitle" gorm:"column:report_title;type:varchar(300);not null;default:''"`
+	Method          string  `json:"method" gorm:"type:varchar(300);not null;default:''"`
+	Instrumentation string  `json:"instrumentation" gorm:"type:varchar(300);not null;default:''"`
+	UseLiterature   bool    `json:"useLiterature" gorm:"column:use_literature;not null;default:false"`
+	Literature      string  `json:"literature" gorm:"type:text"`
 }
 
 func (TestPanel) TableName() string {

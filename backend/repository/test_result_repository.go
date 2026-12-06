@@ -194,7 +194,7 @@ func (r *TestResultRepository) GetTestIDFromService(serviceID string) (string, e
 
 func (r *TestResultRepository) GetTestCreationRules(testID string) (interface{}, error) {
 	var rules []models.TestCreationRule
-	if err := r.db.Where("testid = ?", testID).Find(&rules).Error; err != nil {
+	if err := r.db.Where("testid = ?", testID).Order("ordering ASC, id ASC").Find(&rules).Error; err != nil {
 		return nil, err
 	}
 	return rules, nil
@@ -210,10 +210,51 @@ func (r *TestResultRepository) GetTestCreationRulesByIDs(ids []uint) (interface{
 
 func (r *TestResultRepository) GetByServiceID(serviceID uint) (*models.TestResult, error) {
 	var result models.TestResult
-	if err := r.db.Where("serviceid = ?", serviceID).First(&result).Error; err != nil {
+	if err := r.db.Preload("Comments").Where("serviceid = ?", serviceID).First(&result).Error; err != nil {
 		return nil, err
 	}
 	return &result, nil
+}
+
+func (r *TestResultRepository) ListComments(serviceID uint) ([]models.TestResultComment, error) {
+	var result models.TestResult
+	if err := r.db.Select("id").Where("serviceid = ?", serviceID).First(&result).Error; err != nil {
+		return nil, err
+	}
+	var comments []models.TestResultComment
+	err := r.db.Where("testresultid = ?", result.ID).Order("commentedat ASC, id ASC").Find(&comments).Error
+	return comments, err
+}
+
+func (r *TestResultRepository) AddComment(serviceID, employeeID uint, comment string) (*models.TestResultComment, error) {
+	var result models.TestResult
+	if err := r.db.Where("serviceid = ?", serviceID).First(&result).Error; err != nil {
+		return nil, err
+	}
+	entry := models.TestResultComment{
+		TestResultID: result.ID,
+		Comment:      comment,
+		CommentedBy:  employeeID,
+	}
+	if err := r.db.Create(&entry).Error; err != nil {
+		return nil, err
+	}
+	return &entry, nil
+}
+
+func (r *TestResultRepository) DeleteComment(serviceID, commentID uint) error {
+	var result models.TestResult
+	if err := r.db.Where("serviceid = ?", serviceID).First(&result).Error; err != nil {
+		return err
+	}
+	deletion := r.db.Where("id = ? AND testresultid = ?", commentID, result.ID).Delete(&models.TestResultComment{})
+	if deletion.Error != nil {
+		return deletion.Error
+	}
+	if deletion.RowsAffected == 0 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
 }
 
 // GetStatusByBillingID returns lightweight status records for all test results

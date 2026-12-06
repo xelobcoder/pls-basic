@@ -25,13 +25,14 @@
     grid-area: header;
     min-width: 0;
     height: var(--header-height);
-    border-bottom: 1px solid var(--theme-header-border, #e9ecef);
+    border-top: 3px solid var(--pps-gold, #ffcb05);
+    border-bottom: 1px solid var(--theme-header-border, #e5e7eb);
     display: flex;
     align-items: center;
     padding: 0 20px;
     flex-shrink: 0;
     background-color: var(--theme-header-bg, #ffffff);
-    color: var(--theme-header-text, #2c3e50);
+    color: var(--theme-header-text, #111827);
     z-index: 100;
 }
 
@@ -97,10 +98,10 @@
     width: 28px;
     height: 28px;
     border-radius: 50%;
-    background: var(--theme-accent, #27ae60);
-    color: #ffffff;
+    background: var(--pps-gold, #ffcb05);
+    color: var(--pps-obsidian, #111827);
     font-size: 0.8rem;
-    font-weight: 700;
+    font-weight: 800;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -117,7 +118,7 @@
 .userPrimary {
     font-size: 0.85rem;
     font-weight: 600;
-    color: var(--theme-header-text, #2c3e50);
+    color: var(--theme-header-text, #111827);
     max-width: 140px;
     white-space: nowrap;
     overflow: hidden;
@@ -131,8 +132,9 @@
     letter-spacing: 0.5px;
     padding: 2px 7px;
     border-radius: 10px;
-    background: rgba(39, 174, 96, 0.15);
-    color: var(--theme-accent, #27ae60);
+    background: var(--pps-gold-soft, #fef9c3);
+    color: #854d0e;
+    border: 1px solid var(--pps-gold-border, #fde047);
 }
 
 .userSecondary {
@@ -233,11 +235,11 @@
 }
 
 .dropdownGridItem:hover {
-    border-color: var(--theme-accent, #27ae60);
-    color: var(--theme-accent, #27ae60);
-    background-color: rgba(39, 174, 96, 0.08);
+    border-color: var(--pps-gold, #ffcb05);
+    color: var(--pps-primary, #004f71);
+    background-color: var(--pps-gold-soft, #fef9c3);
     transform: translateY(-1px);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    box-shadow: 0 2px 8px rgba(17, 24, 39, 0.06);
 }
 
 .dropdownGridIcon {
@@ -316,28 +318,30 @@
 }
 
 .portal {
-    --header-height: 64px;
-    --theme-sidebar-width: 250px;
-    --theme-sidebar-bg: #18212f;
-    --theme-sidebar-text: #e7edf5;
+    --header-height: 58px;
+    --theme-sidebar-width: 248px;
+    --theme-sidebar-bg: #111827;
+    --theme-sidebar-text: #e5e7eb;
     --theme-sidebar-hover: rgba(255, 255, 255, .08);
-    --theme-sidebar-active: rgba(46, 125, 50, .22);
-    --theme-sidebar-border: #263244;
+    --theme-sidebar-active: #ffcb05;
+    --theme-sidebar-border: rgba(255, 255, 255, .08);
     --theme-header-text: #111827;
-    --theme-accent: #4caf50;
+    --theme-body-bg: #f5f7fa;
+    --theme-accent: #004f71;
     font-size: 14px;
 }
 
 .workspace {
     --header-height: 58px;
     --theme-sidebar-width: 272px;
-    --theme-sidebar-bg: #4a154b;
-    --theme-sidebar-text: #f8f4f8;
-    --theme-sidebar-hover: rgb(249 237 255 / 12%);
-    --theme-sidebar-active: #f9edff;
-    --theme-sidebar-border: #613563;
-    --theme-header-text: #1d1c1d;
-    --theme-body-bg: #f8f8f8;
+    --theme-sidebar-bg: #1f2937;
+    --theme-sidebar-text: #f3f4f6;
+    --theme-sidebar-hover: rgba(255, 255, 255, .09);
+    --theme-sidebar-active: #ffcb05;
+    --theme-sidebar-border: #334155;
+    --theme-header-text: #111827;
+    --theme-body-bg: #f5f7fa;
+    --theme-accent: #004f71;
     grid-template-areas: "header header" "sidebar content";
     font-size: 13px;
     line-height: 1.45;
@@ -350,6 +354,13 @@
 
 .classical {
     --theme-sidebar-width: 248px;
+    --theme-sidebar-bg: #004f71;
+    --theme-sidebar-text: #ffffff;
+    --theme-sidebar-hover: rgba(255, 255, 255, 0.1);
+    --theme-sidebar-active: rgba(255, 203, 5, 0.2);
+    --theme-sidebar-border: #003b56;
+    --theme-accent: #ffcb05;
+    --theme-body-bg: #f5f7fa;
 }
 
 .portal .contentWrapper {

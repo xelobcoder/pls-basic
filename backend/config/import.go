@@ -48,7 +48,7 @@ func ImportSnapshot(snapshot DatabaseSnapshot, destination string) (*MigrationRe
 	if err := MigrateSQLite(db); err != nil {
 		return nil, err
 	}
-	order := []string{"clients", "organizations", "practitioners", "roles", "drug_categories", "drugs", "test_categories", "test_panels", "test_panel_drugs", "testcreationrulecategories", "testcreationrules", "billings", "services", "test_ascension", "test_results", "test_result_comments", "test_results_audit", "paymentmodes", "payment_histories", "billing_audits", "billing_daily_summary", "facillity"}
+	order := []string{"clients", "organizations", "practitioners", "roles", "drug_categories", "drugs", "test_categories", "test_panels", "test_panel_drugs", "testcreationrulecategories", "testcreationrules", "billings", "services", "test_ascension", "test_results", "test_result_comments", "test_results_audit", "paymentmodes", "payment_histories", "billing_audits", "billing_daily_summary", "facillity", "report_settings"}
 	priority := make(map[string]int)
 	for index, name := range order {
 		priority[name] = index
