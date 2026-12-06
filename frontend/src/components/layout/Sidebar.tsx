@@ -1,79 +1,254 @@
-'use client';
+'use client'
 
-import Link from 'next/link';
-import Image from 'next/image';
-import { usePathname } from 'next/navigation';
-import { useSidebar } from '@/context/SidebarContext';
+import { useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
+import Image from 'next/image'
+import { usePathname } from 'next/navigation'
+import { useSidebar } from '@/context/SidebarContext'
 import {
-	Home, Users, UserPlus, Receipt, Settings,
-	BarChart, Stethoscope, Building2, TrendingUp, DollarSign,
-	ClipboardList, ChevronLeft, ChevronRight,
-} from 'lucide-react';
-import styles from './Sidebar.module.css';
-import type { LayoutPreference } from '@/hooks/useLayoutPreference';
-import { useApp } from '@/context/AppContext';
+  BarChart3,
+  Building2,
+  ChevronDown,
+  ChevronRight,
+  ClipboardList,
+  DollarSign,
+  FileCheck2,
+  FlaskConical,
+  Home,
+  Palette,
+  Pill,
+  Printer,
+  Receipt,
+  Settings,
+  Stethoscope,
+  Tags,
+  TrendingUp,
+  UserCog,
+  UserPlus,
+  Users,
+  type LucideIcon,
+} from 'lucide-react'
+import styles from './Sidebar.module.css'
+import type { LayoutPreference } from '@/hooks/useLayoutPreference'
+import { useApp } from '@/context/AppContext'
 
-const sidebarLinks = [
-	{ name: 'Dashboard', href: '/', icon: Home },
-	{ name: 'Registration', href: '/client-registration', icon: UserPlus },
-	{ name: 'Patients', href: '/patients', icon: Users },
-	{ name: 'Practitioners', href: '/practitioners', icon: Stethoscope },
-	{ name: 'Organizations', href: '/organizations', icon: Building2 },
-	{ name: 'Transactions', href: '/patients/transactions', icon: Receipt },
-	{ name: 'Commissions', href: '/billings/commissions', icon: DollarSign },
-	{ name: 'Daily Requests', href: '/operations', icon: ClipboardList },
-	{ name: 'Analytics', href: '/analytics', icon: TrendingUp },
-	{ name: 'Reports', href: '/reports', icon: BarChart },
-	{ name: 'Settings', href: '/settings', icon: Settings },
-];
+interface NavLinkItem {
+  name: string
+  href: string
+  icon: LucideIcon
+  exact?: boolean
+  adminOnly?: boolean
+}
 
-export function Sidebar({ layout = 'classical', onNavigate }: { layout?: LayoutPreference; onNavigate?: () => void }) {
-	const pathname = usePathname();
-	const { isOpen, toggleSidebar } = useSidebar();
-	const { company } = useApp();
+interface NavGroup {
+  id: string
+  name: string
+  icon: LucideIcon
+  items: NavLinkItem[]
+}
 
-	return (
-		<aside
-			className={`${styles.quickLinksSidebar} ${styles[layout]} ${isOpen ? '' : styles.quickLinksCollapsed} d-print-none`}
-		>
-			<div className={styles.sidebarHeader}>
-				{layout !== 'classical' && <Image className={styles.brandMark} src="/pls-logo.png" alt="PLS" width={32} height={32} />}
-				<h3 className={styles.sidebarTitle}>{layout === 'classical' ? 'Quick Links' : layout === 'portal' ? 'Prime Laboratory Basic' : company || 'Laboratory'}</h3>
-				<button
-					className={styles.sidebarActionButton}
-					onClick={toggleSidebar}
-					title={isOpen ? 'Collapse Quick Links' : 'Expand Quick Links'}
-					aria-label={isOpen ? 'Collapse navigation' : 'Expand navigation'}
-				>
-					{isOpen ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
-				</button>
-			</div>
+const topLinks: NavLinkItem[] = [
+  { name: 'Dashboard', href: '/', icon: Home, exact: true },
+]
 
-			<nav className={styles.sidebarNav} aria-label="Quick Links Navigation">
-				{sidebarLinks.map((item) => {
-					const Icon = item.icon;
-					const isActive = item.href === '/'
-						? pathname === '/'
-						: !!pathname?.startsWith(item.href);
+const navGroups: NavGroup[] = [
+  {
+    id: 'laboratory',
+    name: 'Laboratory',
+    icon: FlaskConical,
+    items: [
+      { name: 'Daily Requests', href: '/operations', icon: ClipboardList },
+      { name: 'Reports', href: '/reports', icon: BarChart3 },
+    ],
+  },
+  {
+    id: 'patients',
+    name: 'Patients & Directory',
+    icon: Users,
+    items: [
+      { name: 'Registration', href: '/client-registration', icon: UserPlus },
+      { name: 'Patients', href: '/patients', icon: Users },
+      { name: 'Practitioners', href: '/practitioners', icon: Stethoscope },
+      { name: 'Organizations', href: '/organizations', icon: Building2 },
+    ],
+  },
+  {
+    id: 'billing',
+    name: 'Billing & Analytics',
+    icon: Receipt,
+    items: [
+      { name: 'Transactions', href: '/patients/transactions', icon: Receipt },
+      { name: 'Commissions', href: '/billings/commissions', icon: DollarSign },
+      { name: 'Analytics', href: '/analytics', icon: TrendingUp },
+    ],
+  },
+  {
+    id: 'settings',
+    name: 'Settings',
+    icon: Settings,
+    items: [
+      { name: 'Appearance & Backup', href: '/settings', icon: Palette, exact: true },
+      { name: 'Test Panels', href: '/settings/test-panels', icon: FlaskConical },
+      { name: 'Bulk Pricing', href: '/settings/bulk-pricing', icon: DollarSign },
+      { name: 'Test Categories', href: '/settings/test-categories', icon: Tags },
+      { name: 'Drugs & Antibiotics', href: '/settings/drugs', icon: Pill },
+      { name: 'Users & Roles', href: '/settings/users', icon: UserCog },
+      { name: 'Facility Profile', href: '/settings/facility-profile', icon: Building2 },
+      { name: 'Report Settings', href: '/settings/report-settings', icon: FileCheck2, adminOnly: true },
+      { name: 'Printing Preferences', href: '/settings/printing', icon: Printer },
+    ],
+  },
+]
 
-					return (
-						<Link
-							key={item.href}
-							href={item.href}
-							className={`${styles.navItem} ${isActive ? styles.navItemActive : ''}`}
-							title={!isOpen ? item.name : undefined}
-							aria-label={item.name}
-							aria-current={isActive ? 'page' : undefined}
-							onClick={onNavigate}
-						>
-							<span className={styles.navIcon}>
-								<Icon size={18} strokeWidth={isActive ? 2.5 : 2} />
-							</span>
-							<span className={styles.navLabel}>{item.name}</span>
-						</Link>
-					);
-				})}
-			</nav>
-		</aside>
-	);
+function isItemActive(pathname: string | null, item: NavLinkItem): boolean {
+  if (!pathname) return false
+  if (item.exact) return pathname === item.href
+  if (item.href === '/patients') {
+    return (
+      pathname === '/patients' ||
+      (pathname.startsWith('/patients/') && !pathname.startsWith('/patients/transactions'))
+    )
+  }
+  if (item.href === '/operations') {
+    return pathname === '/operations' || pathname.startsWith('/operations/')
+  }
+  return pathname === item.href || pathname.startsWith(`${item.href}/`)
+}
+
+export function Sidebar({
+  layout = 'portal',
+  onNavigate,
+}: {
+  layout?: LayoutPreference
+  onNavigate?: () => void
+}) {
+  const pathname = usePathname()
+  const { isOpen, setIsOpen } = useSidebar()
+  const { company, user } = useApp()
+  const isAdmin = user?.role === 'admin'
+
+  const visibleGroups = useMemo(
+    () =>
+      navGroups.map(group => ({
+        ...group,
+        items: group.items.filter(item => !item.adminOnly || isAdmin),
+      })),
+    [isAdmin]
+  )
+
+  const activeGroupId = useMemo(() => {
+    const match = visibleGroups.find(group => group.items.some(item => isItemActive(pathname, item)))
+    return match?.id ?? null
+  }, [visibleGroups, pathname])
+
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>(() => ({
+    laboratory: true,
+    ...(activeGroupId ? { [activeGroupId]: true } : {}),
+  }))
+
+  useEffect(() => {
+    if (activeGroupId) {
+      setOpenGroups(prev => (prev[activeGroupId] ? prev : { ...prev, [activeGroupId]: true }))
+    }
+  }, [activeGroupId])
+
+  const toggleGroup = (groupId: string) => {
+    if (!isOpen) {
+      setIsOpen(true)
+      setOpenGroups(prev => ({ ...prev, [groupId]: true }))
+      return
+    }
+    setOpenGroups(prev => ({ ...prev, [groupId]: !prev[groupId] }))
+  }
+
+  return (
+    <aside
+      className={`${styles.quickLinksSidebar} ${styles[layout]} ${isOpen ? '' : styles.quickLinksCollapsed} d-print-none`}
+    >
+      <div className={styles.sidebarHeader}>
+        <Image className={styles.brandMark} src="/pls-logo.png" alt="PLS" width={32} height={32} />
+        <div className={styles.sidebarBrandCopy}>
+          <h3 className={styles.sidebarTitle}>
+            {layout === 'classical' ? 'Quick Links' : layout === 'portal' ? 'Prime Lab Basic' : company || 'Laboratory'}
+          </h3>
+          <span className={styles.sidebarSubtitle}>LIMS Workspace</span>
+        </div>
+      </div>
+
+      <nav className={styles.sidebarNav} aria-label="Primary Navigation">
+        {topLinks.map(item => {
+          const Icon = item.icon
+          const active = isItemActive(pathname, item)
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`${styles.navItem} ${active ? styles.navItemActive : ''}`}
+              title={!isOpen ? item.name : undefined}
+              aria-label={item.name}
+              aria-current={active ? 'page' : undefined}
+              onClick={onNavigate}
+            >
+              <span className={styles.navIcon}>
+                <Icon size={18} strokeWidth={active ? 2.4 : 2} />
+              </span>
+              <span className={styles.navLabel}>{item.name}</span>
+            </Link>
+          )
+        })}
+
+        {visibleGroups.map(group => {
+          const GroupIcon = group.icon
+          const containsActive = group.items.some(item => isItemActive(pathname, item))
+          const isExpanded = isOpen && Boolean(openGroups[group.id])
+          const submenuId = `pls-nav-group-${group.id}`
+
+          return (
+            <div key={group.id} className={styles.navGroup}>
+              <button
+                type="button"
+                className={`${styles.navGroupButton} ${containsActive ? styles.navGroupCurrent : ''}`}
+                onClick={() => toggleGroup(group.id)}
+                title={!isOpen ? group.name : undefined}
+                aria-label={group.name}
+                aria-expanded={isExpanded}
+                aria-controls={submenuId}
+              >
+                <span className={styles.navIcon}>
+                  <GroupIcon size={18} strokeWidth={containsActive ? 2.4 : 2} />
+                </span>
+                <span className={styles.navLabel}>{group.name}</span>
+                <span className={styles.groupChevron} aria-hidden="true">
+                  {isExpanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                </span>
+              </button>
+
+              {isExpanded ? (
+                <div id={submenuId} className={styles.submenu} role="group" aria-label={group.name}>
+                  {group.items.map(item => {
+                    const ItemIcon = item.icon
+                    const active = isItemActive(pathname, item)
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className={`${styles.navItem} ${styles.navChildItem} ${active ? styles.navItemActive : ''}`}
+                        aria-current={active ? 'page' : undefined}
+                        onClick={onNavigate}
+                      >
+                        <span className={styles.navIcon}>
+                          <ItemIcon size={15} strokeWidth={active ? 2.4 : 2} />
+                        </span>
+                        <span className={styles.navLabel}>{item.name}</span>
+                      </Link>
+                    )
+                  })}
+                </div>
+              ) : null}
+            </div>
+          )
+        })}
+      </nav>
+    </aside>
+  )
 }

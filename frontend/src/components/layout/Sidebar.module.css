@@ -1,11 +1,11 @@
-/* Sidebar aligned with Lobnos PrimeLayout */
+/* Sidebar aligned with Lobnos PrimeLayout + PrimePharmacy MTN Ghana theme */
 .quickLinksSidebar {
     width: var(--theme-sidebar-width, 248px);
     background: var(--theme-sidebar-bg, #111827);
     border-right: 1px solid var(--theme-sidebar-border, rgba(255, 255, 255, 0.08));
     display: flex;
     flex-direction: column;
-    transition: width 0.25s ease;
+    transition: width 0.2s ease;
     flex-shrink: 0;
     z-index: 90;
     height: 100%;
@@ -13,102 +13,135 @@
 }
 
 .quickLinksCollapsed {
-    width: 60px;
+    width: 68px;
 }
 
 .sidebarHeader {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    padding: 16px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
-    min-height: 60px;
+    gap: 10px;
+    padding: 0 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    min-height: 58px;
+    flex-shrink: 0;
 }
 
 .quickLinksCollapsed .sidebarHeader {
     justify-content: center;
-    padding: 16px 0;
+    padding: 0;
+}
+
+.sidebarBrandCopy {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
 }
 
 .sidebarTitle {
-    font-size: 0.875rem;
-    font-weight: 600;
+    font-size: 0.9rem;
+    font-weight: 700;
     color: var(--theme-sidebar-text, #ffffff);
     margin: 0;
-    text-transform: uppercase;
-    letter-spacing: 0;
+    line-height: 1.2;
     white-space: nowrap;
     overflow: hidden;
+    text-overflow: ellipsis;
 }
 
-.sidebarActionButton {
-    width: 28px;
-    height: 28px;
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    background: transparent;
-    border-radius: 4px;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--theme-sidebar-text, #ffffff);
-    opacity: 0.8;
-    transition: all 0.15s ease;
-    flex-shrink: 0;
-}
-
-.sidebarActionButton:hover {
-    opacity: 1;
-    background-color: var(--theme-sidebar-hover, rgba(255, 255, 255, 0.1));
+.sidebarSubtitle {
+    font-size: 0.68rem;
+    color: rgba(255, 203, 5, 0.85);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
 }
 
 .sidebarNav {
     flex: 1;
-    padding: 12px 0;
+    padding: 12px 10px 18px;
     overflow-y: auto;
     overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
 }
 
-.navItem {
+.navGroup {
+    display: flex;
+    flex-direction: column;
+    margin-top: 2px;
+}
+
+.navItem,
+.navGroupButton {
     width: 100%;
-    border-left: 3px solid transparent;
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    padding: 10px 16px;
-    transition: all 0.2s ease;
-    color: var(--theme-sidebar-text, #ffffff);
-    opacity: 0.9;
-    font-size: 0.9rem;
+    padding: 9px 11px;
+    border-radius: 7px;
+    border: none;
+    background: transparent;
+    transition: background-color 0.15s ease, color 0.15s ease;
+    color: var(--theme-sidebar-text, #e5e7eb);
+    opacity: 0.92;
+    font-size: 0.88rem;
     font-weight: 500;
     white-space: nowrap;
     text-decoration: none;
+    cursor: pointer;
+    text-align: left;
 }
 
-.navItem:hover {
-    background-color: var(--theme-sidebar-hover, rgba(255, 255, 255, 0.1));
-    color: var(--theme-sidebar-text, #ffffff);
+.navGroupButton {
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.88);
+}
+
+.navItem:hover,
+.navGroupButton:hover {
+    background-color: var(--theme-sidebar-hover, rgba(255, 255, 255, 0.08));
+    color: #ffffff;
+    opacity: 1;
+}
+
+.navGroupCurrent {
+    color: #ffcb05;
+}
+
+.navGroupCurrent .navIcon {
+    color: #ffcb05;
+}
+
+.submenu {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 2px 0 4px 14px;
+    padding-left: 8px;
+    border-left: 1px solid rgba(255, 203, 5, 0.28);
+}
+
+.navChildItem {
+    padding: 7px 10px;
+    font-size: 0.84rem;
 }
 
 .navItemActive {
     background-color: var(--theme-sidebar-active, #ffcb05);
-    border-left-color: var(--pps-gold, #ffcb05);
-    color: var(--theme-sidebar-text, #ffffff);
+    color: #111827 !important;
     opacity: 1;
     font-weight: 700;
 }
 
-.portal .navItemActive,
-.slack .navItemActive {
-    background-color: #ffcb05;
-    color: #111827;
-    font-weight: 700;
-    border-left-color: #ffcb05;
+.classical .navItemActive {
+    background-color: rgba(255, 203, 5, 0.22);
+    color: #ffcb05 !important;
+    box-shadow: inset 3px 0 #ffcb05;
 }
 
-.portal .navItemActive .navIcon,
-.slack .navItemActive .navIcon {
-    color: #111827;
+.classical .navItemActive .navIcon {
+    color: #ffcb05;
 }
 
 .navIcon {
@@ -117,9 +150,13 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-right: 12px;
+    margin-right: 10px;
     flex-shrink: 0;
-    color: inherit;
+    color: #9ca3af;
+}
+
+.navItemActive .navIcon {
+    color: #111827;
 }
 
 .navLabel {
@@ -128,7 +165,17 @@
     text-overflow: ellipsis;
 }
 
-.quickLinksCollapsed .navItem {
+.groupChevron {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.72;
+    margin-left: 6px;
+    flex-shrink: 0;
+}
+
+.quickLinksCollapsed .navItem,
+.quickLinksCollapsed .navGroupButton {
     padding: 10px 0;
     justify-content: center;
 }
@@ -138,7 +185,9 @@
 }
 
 .quickLinksCollapsed .navLabel,
-.quickLinksCollapsed .sidebarTitle {
+.quickLinksCollapsed .sidebarBrandCopy,
+.quickLinksCollapsed .groupChevron,
+.quickLinksCollapsed .submenu {
     display: none;
 }
 
@@ -150,72 +199,6 @@
     padding: 3px;
 }
 
-.slack .sidebarHeader {
-    min-height: 58px;
-    padding: 10px 14px;
-    gap: 10px;
-    border-color: #334155;
-}
-
-.portal .sidebarHeader {
-    min-height: 58px;
-    padding: 0 14px;
-    gap: 10px;
-    border-color: rgba(255, 255, 255, 0.08);
-}
-
-.portal .sidebarTitle,
-.slack .sidebarTitle {
-    text-transform: none;
-    font-size: 14px;
-    line-height: 1.2;
-    white-space: normal;
-}
-
-.portal .sidebarNav {
-    padding: 18px 10px;
-}
-
-.slack .sidebarNav {
-    padding: 10px 10px 16px;
-}
-
-.portal .navItem {
-    border-radius: 6px;
-    padding: 10px 12px;
-    font-size: 14px;
-}
-
-.slack .navItem {
-    min-height: 32px;
-    border-radius: 6px;
-    padding: 5px 9px;
-    font-size: 14px;
-    line-height: 1.4;
-    border-left: 0;
-}
-
-.portal .navIcon,
-.slack .navIcon {
-    color: #9ca3af;
-}
-
-.portal .navItemActive,
-.slack .navItemActive {
-    background-color: #ffcb05;
-    color: #111827;
-    font-weight: 700;
-}
-
-.portal .navItemActive .navIcon,
-.slack .navItemActive .navIcon {
-    color: #111827;
-}
-
-.quickLinksCollapsed .brandMark {
-    display: none;
-}
-
 @media (max-width: 768px) {
     .quickLinksSidebar {
         width: 100% !important;
@@ -223,25 +206,33 @@
     }
 
     .sidebarHeader {
-        justify-content: space-between;
-        padding: 16px;
+        justify-content: flex-start;
+        padding: 0 16px;
     }
 
-    .sidebarTitle,
+    .sidebarBrandCopy,
     .navLabel,
-    .quickLinksCollapsed .sidebarTitle,
+    .groupChevron,
+    .quickLinksCollapsed .sidebarBrandCopy,
+    .quickLinksCollapsed .navLabel,
+    .quickLinksCollapsed .groupChevron {
+        display: flex;
+    }
+
     .quickLinksCollapsed .navLabel {
         display: block;
     }
 
     .navItem,
-    .quickLinksCollapsed .navItem {
+    .navGroupButton,
+    .quickLinksCollapsed .navItem,
+    .quickLinksCollapsed .navGroupButton {
         justify-content: flex-start;
-        padding: 10px 16px;
+        padding: 9px 12px;
     }
 
     .navIcon,
     .quickLinksCollapsed .navIcon {
-        margin-right: 12px;
+        margin-right: 10px;
     }
 }

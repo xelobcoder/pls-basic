@@ -19,6 +19,8 @@ export interface TestCreationRule {
   upperLimitNeonates?: string | null
   lowerLimitNeonates?: string | null
   options: string
+  ordering?: number | string | null
+  categoryid?: number | string | null
 }
 
 export interface LinkedDrug {

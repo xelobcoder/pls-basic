@@ -29,20 +29,24 @@ export async function createLaboratoryReportPdf(elements: HTMLElement[]): Promis
   for (const element of elements) {
     await Promise.all(
       Array.from(element.querySelectorAll('img')).map(async image => {
+        if (image.dataset.logoError === 'true') return
         if (image.complete) return
-        await new Promise<void>((resolve, reject) => {
-          const timeout = window.setTimeout(
-            () => reject(new Error('The laboratory logo took too long to load. Please retry.')),
-            15000
-          )
+        await new Promise<void>(resolve => {
+          const timeout = window.setTimeout(() => {
+            image.style.display = 'none'
+            resolve()
+          }, 10000)
           image.addEventListener('load', () => { clearTimeout(timeout); resolve() }, { once: true })
           image.addEventListener(
             'error',
-            () => { clearTimeout(timeout); reject(new Error('The laboratory logo could not be loaded. Please retry.')) },
+            () => {
+              clearTimeout(timeout)
+              image.style.display = 'none'
+              resolve()
+            },
             { once: true }
           )
         })
-        if (!image.naturalWidth) throw new Error('The laboratory logo could not be loaded. Please retry.')
       })
     )
 
@@ -50,20 +54,28 @@ export async function createLaboratoryReportPdf(elements: HTMLElement[]): Promis
       scale: 2,
       useCORS: true,
       logging: false,
-      imageTimeout: 15000,
+      imageTimeout: 10000,
       backgroundColor: '#ffffff',
       onclone: cloned => {
         cloned.querySelectorAll<HTMLElement>('.pdf-hide-footer').forEach(footer => { footer.style.display = 'none' })
+        cloned.querySelectorAll<HTMLElement>('[data-laboratory-report]').forEach(pageEl => {
+          pageEl.style.minHeight = 'auto'
+        })
       },
     })
 
     const bounds = element.getBoundingClientRect()
     const scale = canvas.width / bounds.width
-    const boundaries = Array.from(element.querySelectorAll('tr, p, h5, .report-container')).map(node =>
-      Math.floor((node.getBoundingClientRect().top - bounds.top) * scale)
+    const boundaries = Array.from(
+      element.querySelectorAll('tr, h5, [data-signature-block], [data-disclaimer], .report-container, p')
     )
-    const contentWidth = 190
-    const contentHeight = 267
+      .filter(node => {
+        const sigParent = node.closest('[data-signature-block]')
+        return !sigParent || sigParent === node
+      })
+      .map(node => Math.floor((node.getBoundingClientRect().top - bounds.top) * scale))
+    const contentWidth = 194
+    const contentHeight = 276
     const capacity = Math.floor((contentHeight * canvas.width) / contentWidth)
     const tables = Array.from(element.querySelectorAll('table'))
       .map(table => {
@@ -85,7 +97,11 @@ export async function createLaboratoryReportPdf(elements: HTMLElement[]): Promis
       if (page++) pdf.addPage()
       const table = tables.find(item => start > item.headerStart + item.headerHeight && start < item.end)
       const headerHeight = table ? Math.min(table.headerHeight, Math.floor(capacity / 4)) : 0
-      const end = start + reportPageCuts(canvas.height - start, capacity - headerHeight, boundaries.map(y => y - start))[1]
+      const remaining = canvas.height - start
+      const end =
+        remaining <= capacity - headerHeight + 8
+          ? canvas.height
+          : start + reportPageCuts(remaining, capacity - headerHeight, boundaries.map(y => y - start))[1]
       const slice = document.createElement('canvas')
       slice.width = canvas.width
       slice.height = end - start + headerHeight
@@ -95,12 +111,12 @@ export async function createLaboratoryReportPdf(elements: HTMLElement[]): Promis
         context.drawImage(canvas, 0, table.headerStart, canvas.width, headerHeight, 0, 0, canvas.width, headerHeight)
       }
       context.drawImage(canvas, 0, start, canvas.width, end - start, 0, headerHeight, canvas.width, end - start)
-      pdf.addImage(slice.toDataURL('image/png'), 'PNG', 10, 10, contentWidth, (slice.height * contentWidth) / canvas.width)
-      pdf.setFontSize(10)
-      pdf.setTextColor(60, 60, 60)
-      pdf.text(String(page), 105, 285, { align: 'center' })
+      pdf.addImage(slice.toDataURL('image/png'), 'PNG', 8, 7, contentWidth, (slice.height * contentWidth) / canvas.width)
+      pdf.setFontSize(9)
+      pdf.setTextColor(80, 80, 80)
+      pdf.text(String(page), 105, 288, { align: 'center' })
       pdf.setFontSize(8)
-      pdf.text('Prime Laboratory System Basic', 105, 290, { align: 'center' })
+      pdf.text('Prime Laboratory System Basic', 105, 293, { align: 'center' })
       start = end
     }
   }

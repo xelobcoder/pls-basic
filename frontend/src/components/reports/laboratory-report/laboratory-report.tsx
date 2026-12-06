@@ -1,6 +1,6 @@
 'use client'
 
-import type { CSSProperties } from 'react'
+import type { CSSProperties, SyntheticEvent } from 'react'
 import Barcode from 'react-barcode'
 import dayjs from 'dayjs'
 import { mergeReportSettings, type ReportSettings } from '@/hooks/useReportSettings'
@@ -19,6 +19,7 @@ interface LaboratoryReportProps {
   settings?: Partial<ReportSettings> | null
   className?: string
   showWatermark?: boolean
+  fallbackCompanyInfo?: Partial<LaboratoryReportCompanyInfo> | null
 }
 
 interface CombinedLaboratoryReportProps {
@@ -26,6 +27,12 @@ interface CombinedLaboratoryReportProps {
   settings?: Partial<ReportSettings> | null
   className?: string
   showWatermark?: boolean
+  fallbackCompanyInfo?: Partial<LaboratoryReportCompanyInfo> | null
+}
+
+function hideBrokenLogo(event: SyntheticEvent<HTMLImageElement>) {
+  event.currentTarget.style.display = 'none'
+  event.currentTarget.dataset.logoError = 'true'
 }
 
 function patientName(patient?: LaboratoryReportPatientInformation | null): string {
@@ -95,48 +102,49 @@ function BreakNameHeader({
   settings: ReportSettings
   logourl?: string | null
 }) {
-  const nameParts = (companyInfo.name || '').split(' ')
-  const largeName = nameParts[0] || ''
+  const nameParts = (companyInfo.name || '').trim().split(/\s+/).filter(Boolean)
+  const largeName = nameParts[0] || companyInfo.name || ''
   const subName = nameParts.slice(1).join(' ')
   const email = companyInfo.prNum || companyInfo.email
+  const phone = [companyInfo.phonenumber, companyInfo.alternativenumber].filter(Boolean).join(' || ')
 
   return (
     <header className={styles.header}>
       <div className={styles.logoSection}>
         {logourl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={logourl} alt="Laboratory logo" className={styles.logo} crossOrigin="anonymous" />
+          <img src={logourl} alt="Laboratory logo" className={styles.logo} crossOrigin="anonymous" onError={hideBrokenLogo} />
         ) : null}
         <div>
           <div
             className={styles.labNameLarge}
             style={{
-              fontSize: `${settings.companyInfo.namefontsize || 20}px`,
+              fontSize: `${settings.companyInfo.namefontsize && settings.companyInfo.namefontsize >= 16 ? settings.companyInfo.namefontsize : 20}px`,
               color: settings.companyInfo.color,
               fontFamily: settings.companyInfo.fontFamily,
             }}
           >
             {largeName}
           </div>
-          <div
-            className={styles.labNameSub}
-            style={{
-              fontSize: `${settings.companyInfo.subnameFontSize || 12}px`,
-              color: settings.companyInfo.subnameColor,
-              fontFamily: settings.companyInfo.fontFamily,
-            }}
-          >
-            {subName}
-          </div>
+          {subName ? (
+            <div
+              className={styles.labNameSub}
+              style={{
+                fontSize: `${settings.companyInfo.subnameFontSize || 12}px`,
+                color: settings.companyInfo.subnameColor,
+                fontFamily: settings.companyInfo.fontFamily,
+              }}
+            >
+              {subName}
+            </div>
+          ) : null}
         </div>
       </div>
       <div className={styles.labContactHeader}>
-        <div>{companyInfo.address}</div>
+        {companyInfo.additionalInfo ? <div>{companyInfo.additionalInfo}</div> : null}
+        {companyInfo.address ? <div>{companyInfo.address}</div> : null}
         {companyInfo.street ? <div>{companyInfo.street}</div> : null}
-        <div>
-          Phone No: {companyInfo.phonenumber}
-          {companyInfo.alternativenumber ? ` || ${companyInfo.alternativenumber}` : ''}
-        </div>
+        {phone ? <div>Phone No: {phone}</div> : null}
         {email ? <div>Email: {email}</div> : null}
       </div>
     </header>
@@ -152,19 +160,25 @@ function DefaultHeader({
   settings: ReportSettings
   logourl?: string | null
 }) {
+  const phone = [companyInfo.phonenumber, companyInfo.alternativenumber].filter(Boolean).join(' || ')
+  const email = companyInfo.email || companyInfo.prNum
+
   return (
-    <div className={styles.companyInfoResult}>
-      <div className={styles.logoBox}>
-        {logourl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={logourl} alt="Laboratory logo" className={styles.companyLogo} crossOrigin="anonymous" />
-        ) : null}
-      </div>
+    <div
+      className={styles.companyInfoResult}
+      style={!logourl ? { gridTemplateColumns: '1fr' } : undefined}
+    >
+      {logourl ? (
+        <div className={styles.logoBox}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={logourl} alt="Laboratory logo" className={styles.companyLogo} crossOrigin="anonymous" onError={hideBrokenLogo} />
+        </div>
+      ) : null}
       <div>
         <div
           className={styles.companyName}
           style={{
-            fontSize: `${settings.companyInfo.namefontsize || 25}px`,
+            fontSize: `${settings.companyInfo.namefontsize && settings.companyInfo.namefontsize >= 16 ? settings.companyInfo.namefontsize : 22}px`,
             color: settings.companyInfo.color,
             fontFamily: settings.companyInfo.fontFamily,
           }}
@@ -172,12 +186,15 @@ function DefaultHeader({
           {companyInfo.name}
         </div>
         {companyInfo.additionalInfo ? <div className={styles.companyAddress}>{companyInfo.additionalInfo}</div> : null}
-        <div className={styles.companyAddress}>{companyInfo.address}</div>
+        {companyInfo.address ? <div className={styles.companyAddress}>{companyInfo.address}</div> : null}
         {companyInfo.street ? <div className={styles.companyAddress}>{companyInfo.street}</div> : null}
-        <div className={styles.companyAddress}>
-          Tel: {companyInfo.phonenumber}
-          {companyInfo.alternativenumber ? ` || ${companyInfo.alternativenumber}` : ''} Email: {companyInfo.email || companyInfo.prNum}
-        </div>
+        {phone || email ? (
+          <div className={styles.companyAddress}>
+            {phone ? `Tel: ${phone}` : ''}
+            {phone && email ? '  •  ' : ''}
+            {email ? `Email: ${email}` : ''}
+          </div>
+        ) : null}
       </div>
     </div>
   )
@@ -192,19 +209,22 @@ function DondeeHeader({
   settings: ReportSettings
   logourl?: string | null
 }) {
+  const phone = [companyInfo.phonenumber, companyInfo.alternativenumber].filter(Boolean).join(' | ')
+  const email = companyInfo.email || companyInfo.prNum
+
   return (
     <div className={styles.dondeeHeader}>
       <div className={styles.dondeeRow}>
         <div>
           {logourl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={logourl} alt="Laboratory logo" className={styles.dondeeLogo} crossOrigin="anonymous" />
+            <img src={logourl} alt="Laboratory logo" className={styles.dondeeLogo} crossOrigin="anonymous" onError={hideBrokenLogo} />
           ) : null}
         </div>
         <div
           className={styles.dondeeName}
           style={{
-            fontSize: `${settings.companyInfo.namefontsize || 25}px`,
+            fontSize: `${settings.companyInfo.namefontsize && settings.companyInfo.namefontsize >= 16 ? settings.companyInfo.namefontsize : 24}px`,
             color: settings.companyInfo.color,
             fontFamily: settings.companyInfo.fontFamily,
           }}
@@ -212,13 +232,10 @@ function DondeeHeader({
           {companyInfo.name}
         </div>
         <div className={styles.dondeeAddress}>
-          <div className={styles.dondeeAddressValue}>{companyInfo.address}</div>
+          {companyInfo.address ? <div className={styles.dondeeAddressValue}>{companyInfo.address}</div> : null}
           {companyInfo.street ? <div className={styles.dondeeAddressValue}>{companyInfo.street}</div> : null}
-          <div>
-            Tel: {companyInfo.phonenumber}
-            {companyInfo.alternativenumber ? ` | ${companyInfo.alternativenumber}` : ''}
-          </div>
-          <div>Email: {companyInfo.email || companyInfo.prNum}</div>
+          {phone ? <div>Tel: {phone}</div> : null}
+          {email ? <div>Email: {email}</div> : null}
         </div>
       </div>
     </div>
@@ -234,20 +251,23 @@ function FullWidthHeader({
   settings: ReportSettings
   logourl?: string | null
 }) {
+  const phone = [companyInfo.phonenumber, companyInfo.alternativenumber].filter(Boolean).join(' • ')
+  const email = companyInfo.email || companyInfo.prNum
+
   return (
     <div className={styles.fullWidthHeader}>
-      <div style={{ display: 'flex', alignItems: 'center', marginBottom: 10 }}>
+      <div style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
         {logourl ? (
-          <div style={{ width: '25%', flexShrink: 0, display: 'flex', justifyContent: 'center' }}>
+          <div style={{ width: '22%', flexShrink: 0, display: 'flex', justifyContent: 'center' }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={logourl} alt="Laboratory logo" style={{ maxWidth: '100%', maxHeight: 80, objectFit: 'contain' }} crossOrigin="anonymous" />
+            <img src={logourl} alt="Laboratory logo" style={{ maxWidth: '100%', maxHeight: 72, objectFit: 'contain' }} crossOrigin="anonymous" onError={hideBrokenLogo} />
           </div>
         ) : null}
         <div
           className={styles.fullWidthName}
           style={{
             flex: 1,
-            fontSize: `${settings.companyInfo.namefontsize || 31}px`,
+            fontSize: `${settings.companyInfo.namefontsize && settings.companyInfo.namefontsize >= 16 ? settings.companyInfo.namefontsize : 28}px`,
             color: settings.companyInfo.color,
             fontFamily: settings.companyInfo.fontFamily,
           }}
@@ -257,44 +277,71 @@ function FullWidthHeader({
       </div>
       <div className={styles.fullWidthRedLine} />
       {companyInfo.additionalInfo ? <div className={styles.fullWidthAddress}>{companyInfo.additionalInfo}</div> : null}
-      <div className={styles.fullWidthAddress}>{companyInfo.address}</div>
+      {companyInfo.address ? <div className={styles.fullWidthAddress}>{companyInfo.address}</div> : null}
       {companyInfo.street ? <div className={styles.fullWidthAddress}>{companyInfo.street}</div> : null}
-      <div className={styles.fullWidthContact}>
-        <span style={{ fontWeight: 700 }}>Tel:</span> {companyInfo.phonenumber}
-        {companyInfo.alternativenumber ? <span> • {companyInfo.alternativenumber}</span> : null}
-        {companyInfo.email || companyInfo.prNum ? (
-          <span>
-            {' '}
-            • <span style={{ fontWeight: 700 }}>Email:</span> {companyInfo.email || companyInfo.prNum}
-          </span>
-        ) : null}
-      </div>
+      {phone || email ? (
+        <div className={styles.fullWidthContact}>
+          {phone ? (
+            <>
+              <span style={{ fontWeight: 700 }}>Tel:</span> {phone}
+            </>
+          ) : null}
+          {email ? (
+            <span>
+              {phone ? ' • ' : ''}
+              <span style={{ fontWeight: 700 }}>Email:</span> {email}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   )
+}
+
+function resolveEffectiveCompanyInfo(
+  companyInfo?: LaboratoryReportCompanyInfo | null,
+  fallbackCompanyInfo?: Partial<LaboratoryReportCompanyInfo> | null
+): LaboratoryReportCompanyInfo | null {
+  const merged: LaboratoryReportCompanyInfo = {
+    name: companyInfo?.name || fallbackCompanyInfo?.name || '',
+    address: companyInfo?.address || fallbackCompanyInfo?.address || '',
+    street: companyInfo?.street || fallbackCompanyInfo?.street || '',
+    phonenumber: companyInfo?.phonenumber || fallbackCompanyInfo?.phonenumber || '',
+    alternativenumber: companyInfo?.alternativenumber || fallbackCompanyInfo?.alternativenumber || '',
+    email: companyInfo?.email || fallbackCompanyInfo?.email || '',
+    prNum: companyInfo?.prNum || fallbackCompanyInfo?.prNum || '',
+    additionalInfo: companyInfo?.additionalInfo || fallbackCompanyInfo?.additionalInfo || '',
+    website: companyInfo?.website || fallbackCompanyInfo?.website || '',
+  }
+  const hasAnyContent = Object.values(merged).some(value => Boolean(value && String(value).trim()))
+  return hasAnyContent ? merged : null
 }
 
 export function CompanyHeader({
   companyInfo,
   settings,
   logourl,
+  fallbackCompanyInfo,
 }: {
   companyInfo?: LaboratoryReportCompanyInfo | null
   settings: ReportSettings
   logourl?: string | null
+  fallbackCompanyInfo?: Partial<LaboratoryReportCompanyInfo> | null
 }) {
-  if (!companyInfo) return null
-  const nameParts = (companyInfo.name || '').split(' ')
+  const effectiveCompany = resolveEffectiveCompanyInfo(companyInfo, fallbackCompanyInfo)
+  if (!effectiveCompany) return null
+  const nameParts = (effectiveCompany.name || '').trim().split(/\s+/).filter(Boolean)
   const headerType = settings.companyInfo.headerType || 'default'
   if (headerType === 'default' && settings.companyInfo.breakname && nameParts.length > 1) {
-    return <BreakNameHeader companyInfo={companyInfo} settings={settings} logourl={logourl} />
+    return <BreakNameHeader companyInfo={effectiveCompany} settings={settings} logourl={logourl} />
   }
   if (headerType === 'dondee') {
-    return <DondeeHeader companyInfo={companyInfo} settings={settings} logourl={logourl} />
+    return <DondeeHeader companyInfo={effectiveCompany} settings={settings} logourl={logourl} />
   }
   if (headerType === 'fullwidth') {
-    return <FullWidthHeader companyInfo={companyInfo} settings={settings} logourl={logourl} />
+    return <FullWidthHeader companyInfo={effectiveCompany} settings={settings} logourl={logourl} />
   }
-  return <DefaultHeader companyInfo={companyInfo} settings={settings} logourl={logourl} />
+  return <DefaultHeader companyInfo={effectiveCompany} settings={settings} logourl={logourl} />
 }
 
 export function PatientInformation({
@@ -436,39 +483,52 @@ function SignatureBlock({
   const allowBarcode = showBarcodeOverride ?? true
   const showBarcode = allowBarcode && settings.includeBarcode && Boolean(data.patientid) && Boolean(barcodeValue)
 
+  if (!settings.useIndividualValidations && !showBarcode) return null
+
   return (
-    <div className={styles.signatureBlock}>
+    <div
+      data-signature-block
+      className={[
+        styles.signatureBlock,
+        showBarcode ? styles.signatureBlockWithBarcode : '',
+        'report-container',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+    >
       {settings.useIndividualValidations ? (
-        <div>
+        <div className={styles.signatureMeta}>
           {enteredAndValidated ? (
             <div className={styles.signatureRow}>
               <span>Result Entered &amp; Validated By:</span>
-              <span>{data.resultentry}</span>
-              <p style={{ margin: 0 }}>{lastUpdated}</p>
+              <span>{data.resultentry || '—'}</span>
+              <span className={styles.signatureDate}>{lastUpdated}</span>
             </div>
           ) : (
             <div className={styles.signatureRow}>
               <span>Result Entry By:</span>
-              <span>{data.resultentry}</span>
-              <p style={{ margin: 0 }}>{enteredOn || lastUpdated}</p>
+              <span>{data.resultentry || '—'}</span>
+              <span className={styles.signatureDate}>{enteredOn || lastUpdated}</span>
             </div>
           )}
           {otherValidators.map(validator => (
             <div key={validator.employeeid} className={styles.signatureRow}>
               <span>Validated By:</span>
               <span>{validator.username}</span>
-              <p style={{ margin: 0 }}>{lastUpdated}</p>
+              <span className={styles.signatureDate}>{lastUpdated}</span>
             </div>
           ))}
         </div>
-      ) : null}
+      ) : (
+        <div className={styles.signatureMeta} />
+      )}
       {showBarcode && barcodeValue ? (
         <div className={styles.barcodeRow}>
           <Barcode
             value={String(barcodeValue)}
-            height={40}
-            width={1.5}
-            fontSize={12}
+            height={28}
+            width={1.2}
+            fontSize={10}
             displayValue={false}
             margin={0}
           />
@@ -686,9 +746,8 @@ function ReportFooterMeta({
       ) : null}
       {resolved.showEndOfResult ? <span className={styles.endOfReport}>******End of Report ******</span> : null}
       {resolved.includeLimitations ? (
-        <div className={styles.disclaimer}>
-          <span className={styles.disclaimerLabel}>PLEASE NOTE:</span>
-          <br />
+        <div className={`${styles.disclaimer} report-container`} data-disclaimer>
+          <span className={styles.disclaimerLabel}>PLEASE NOTE:</span>{' '}
           <span>
             {resolved.limitations ||
               'This modality has its own limitations and the impression should be considered only as a professional opinion and correlated with clinical and other relevant patient data.'}
@@ -700,9 +759,16 @@ function ReportFooterMeta({
   )
 }
 
-export function LaboratoryReport({ data, settings, className, showWatermark }: LaboratoryReportProps) {
+export function LaboratoryReport({
+  data,
+  settings,
+  className,
+  showWatermark,
+  fallbackCompanyInfo,
+}: LaboratoryReportProps) {
   const resolved = mergeReportSettings(settings ?? data.resultsettings)
   const shouldShowWatermark = showWatermark ?? resolved.includeWatermark
+  const effectiveCompany = resolveEffectiveCompanyInfo(data.companyInfo, fallbackCompanyInfo)
   const testInfo = data.testInfo
   const method = testInfo?.method?.trim()
   const instrumentation = testInfo?.instrumentation?.trim()
@@ -714,7 +780,12 @@ export function LaboratoryReport({ data, settings, className, showWatermark }: L
       style={{ '--font-family': resolved.fontfamily } as CSSProperties}
     >
       <div className={styles.result}>
-        <CompanyHeader companyInfo={data.companyInfo} settings={resolved} logourl={data.logourl} />
+        <CompanyHeader
+          companyInfo={data.companyInfo}
+          settings={resolved}
+          logourl={data.logourl}
+          fallbackCompanyInfo={fallbackCompanyInfo}
+        />
         <div
           className={styles.reportTitleBar}
           style={{ backgroundColor: resolved.mainReportHeaderBgColor, color: resolved.mainReportHeaderColor }}
@@ -723,8 +794,8 @@ export function LaboratoryReport({ data, settings, className, showWatermark }: L
         </div>
         <PatientInformation data={data} settings={resolved} />
         <div style={{ position: 'relative', width: '100%' }}>
-          {shouldShowWatermark && data.companyInfo?.name ? (
-            <Watermark text={data.companyInfo.name} subText={data.patientInformation?.fullpatientid} />
+          {shouldShowWatermark && effectiveCompany?.name ? (
+            <Watermark text={effectiveCompany.name} subText={data.patientInformation?.fullpatientid} />
           ) : null}
           <section className={styles.resultsArea}>
             <TestResultsTable data={data} settings={resolved} />
@@ -758,11 +829,13 @@ export function CombinedLaboratoryReport({
   settings,
   className,
   showWatermark,
+  fallbackCompanyInfo,
 }: CombinedLaboratoryReportProps) {
   if (reports.length === 0) return null
   const primary = reports[0]
   const resolved = mergeReportSettings(settings ?? primary.resultsettings)
   const shouldShowWatermark = showWatermark ?? resolved.includeWatermark
+  const effectiveCompany = resolveEffectiveCompanyInfo(primary.companyInfo, fallbackCompanyInfo)
 
   return (
     <div
@@ -771,7 +844,12 @@ export function CombinedLaboratoryReport({
       style={{ '--font-family': resolved.fontfamily } as CSSProperties}
     >
       <div className={styles.result}>
-        <CompanyHeader companyInfo={primary.companyInfo} settings={resolved} logourl={primary.logourl} />
+        <CompanyHeader
+          companyInfo={primary.companyInfo}
+          settings={resolved}
+          logourl={primary.logourl}
+          fallbackCompanyInfo={fallbackCompanyInfo}
+        />
         <div
           className={styles.reportTitleBar}
           style={{ backgroundColor: resolved.mainReportHeaderBgColor, color: resolved.mainReportHeaderColor }}
@@ -780,8 +858,8 @@ export function CombinedLaboratoryReport({
         </div>
         <PatientInformation data={primary} settings={resolved} isBulk />
         <div style={{ position: 'relative', width: '100%' }}>
-          {shouldShowWatermark && primary.companyInfo?.name ? (
-            <Watermark text={primary.companyInfo.name} subText={primary.patientInformation?.fullpatientid} />
+          {shouldShowWatermark && effectiveCompany?.name ? (
+            <Watermark text={effectiveCompany.name} subText={primary.patientInformation?.fullpatientid} />
           ) : null}
           <section className={styles.resultsArea}>
             {reports.map((report, index) => {
@@ -807,7 +885,6 @@ export function CombinedLaboratoryReport({
                   ) : null}
                   <CommentsSection comments={report.comments} settings={testResolved} />
                   <LiteratureSection literature={report.literatureReview} />
-                  <hr className={styles.testSectionRule} />
                   <SignatureBlock data={report} settings={testResolved} showBarcodeOverride={isLast} />
                 </section>
               )

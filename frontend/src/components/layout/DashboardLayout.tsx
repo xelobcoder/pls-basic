@@ -6,10 +6,24 @@ import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { Dropdown } from 'react-bootstrap';
 import { useTheme } from 'next-themes';
 import { useApp } from '@/context/AppContext';
+import { useSidebar } from '@/context/SidebarContext';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { resolveFontFamily, useLayoutPreference } from '@/hooks/useLayoutPreference';
 import { Toaster } from 'sonner';
-import { Menu, House, Users, Settings, Sun, Moon, LogOut, Building2, Receipt, Stethoscope } from 'lucide-react';
+import {
+    Menu,
+    House,
+    Users,
+    Settings,
+    Sun,
+    Moon,
+    LogOut,
+    Building2,
+    Receipt,
+    Stethoscope,
+    ArrowLeft,
+    ArrowRight,
+} from 'lucide-react';
 import styles from './DashboardLayout.module.css';
 
 interface DashboardLayoutProps {
@@ -27,6 +41,7 @@ export function DashboardLayout({
     showActionButtons = true,
 }: DashboardLayoutProps) {
     const { user, company } = useApp();
+    const { isOpen, toggleSidebar } = useSidebar();
     const { layout, fontFamily } = useLayoutPreference(user?.employeeid);
     const { theme, setTheme } = useTheme();
 
@@ -60,15 +75,49 @@ export function DashboardLayout({
     const labName = (company || '').trim() || 'Prime Laboratory Basic';
 
     return (
-        <div className={`${styles.container} ${layout === 'slack' ? styles.workspace : layout === 'classical' ? styles.classical : styles.portal}`} data-layout={layout} onKeyDown={event => { if (event.key === 'Escape') setMobileOpen(false); }}>
-            {mobileOpen && <button type="button" aria-label="Close navigation" className={`${styles.mobileOverlay} d-print-none`} onClick={() => setMobileOpen(false)} />}
-            <div id="staff-section-navigation" className={`${styles.leftColumn} ${mobileOpen ? styles.mobileOpen : ''} d-print-none`}>
+        <div
+            className={`${styles.container} ${layout === 'slack' ? styles.workspace : layout === 'classical' ? styles.classical : styles.portal}`}
+            data-layout={layout}
+            onKeyDown={event => { if (event.key === 'Escape') setMobileOpen(false); }}
+        >
+            {mobileOpen && (
+                <button
+                    type="button"
+                    aria-label="Close navigation"
+                    className={`${styles.mobileOverlay} d-print-none`}
+                    onClick={() => setMobileOpen(false)}
+                />
+            )}
+            <div
+                id="staff-section-navigation"
+                className={`${styles.leftColumn} ${mobileOpen ? styles.mobileOpen : ''} d-print-none`}
+            >
                 <Sidebar layout={layout} onNavigate={() => setMobileOpen(false)} />
             </div>
 
             <header className={`${styles.darkHeader} d-print-none`}>
                 <div className={styles.headerContent}>
                     <div className={styles.headerCompany}>
+                        <button
+                            type="button"
+                            className={`${styles.sidebarToggleHeader} d-none d-md-inline-flex`}
+                            onClick={toggleSidebar}
+                            title={isOpen ? 'Collapse navigation' : 'Expand navigation'}
+                            aria-label={isOpen ? 'Collapse navigation' : 'Expand navigation'}
+                            aria-expanded={isOpen}
+                        >
+                            {isOpen ? <ArrowLeft size={16} /> : <ArrowRight size={16} />}
+                        </button>
+                        <button
+                            type="button"
+                            className={styles.mobileMenuButton}
+                            onClick={() => setMobileOpen(open => !open)}
+                            aria-label="Toggle navigation menu"
+                            aria-expanded={mobileOpen}
+                            aria-controls="staff-section-navigation"
+                        >
+                            <Menu size={18} />
+                        </button>
                         {layout === 'slack' && <Image src="/pls-logo.png" alt="Prime Laboratory System" width={32} height={32} />}
                         <h2 className={styles.companyName} title={labName}>{labName}</h2>
                     </div>
@@ -90,6 +139,7 @@ export function DashboardLayout({
 
                         {showActionButtons && (
                             <button
+                                type="button"
                                 className={styles.themeToggle}
                                 onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
                                 title={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
@@ -98,16 +148,6 @@ export function DashboardLayout({
                                 {mounted && theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
                             </button>
                         )}
-
-                        <button
-                            className={styles.mobileMenuButton}
-                            onClick={() => setMobileOpen(open => !open)}
-                            aria-label="Toggle navigation menu"
-                            aria-expanded={mobileOpen}
-                            aria-controls="staff-section-navigation"
-                        >
-                            <Menu size={18} />
-                        </button>
 
                         <Dropdown>
                             <Dropdown.Toggle id="role-links-dropdown" variant="outline-light" className={styles.roleDropdownToggle}>
@@ -161,7 +201,6 @@ export function DashboardLayout({
                 </div>
                 <Toaster position="top-center" />
             </main>
-
         </div>
     );
 }

@@ -6,7 +6,7 @@
   max-width: 100%;
   min-height: 297mm;
   margin: 5px auto;
-  padding: 5mm;
+  padding: 4mm 5mm;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -29,8 +29,10 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 10px;
+  margin-bottom: 6px;
   padding-bottom: 5px;
+  border-bottom: 1.5px solid #1e293b;
+  gap: 12px;
 }
 
 .logoSection {
@@ -174,10 +176,10 @@
 /* Report title bar */
 .reportTitleBar {
   text-align: center;
-  padding: 5px 0;
-  font-size: 13pt;
+  padding: 4px 0;
+  font-size: 12.5pt;
   font-weight: bold;
-  margin: 10px 0;
+  margin: 6px 0;
   letter-spacing: 1px;
   text-transform: uppercase;
   -webkit-print-color-adjust: exact;
@@ -188,15 +190,15 @@
 .patientInfoSection {
   display: grid;
   grid-template-columns: 1.2fr 1fr;
-  gap: 0 20px;
-  font-size: 14px;
-  padding-bottom: 10px;
+  gap: 0 18px;
+  font-size: 13px;
+  padding-bottom: 6px;
   border-bottom: 1px solid black;
   text-transform: capitalize;
 }
 
 .infoBlock {
-  line-height: 1.5;
+  line-height: 1.38;
   text-transform: uppercase;
 }
 
@@ -229,9 +231,11 @@
   text-align: center;
   text-transform: uppercase;
   border-bottom: 2px solid #f8f9fa;
-  margin: 8px 0 0;
-  padding: 5px 0;
+  margin: 6px 0 0;
+  padding: 4px 0;
   font-weight: bold;
+  break-inside: avoid;
+  page-break-inside: avoid;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
@@ -249,18 +253,18 @@
 }
 
 .resultTable thead th {
-  padding: 6px 8px;
+  padding: 4px 6px;
   font-weight: bold;
   text-align: left;
   border: none;
 }
 
 .resultTable tbody td {
-  padding: 3px 8px;
+  padding: 2px 6px;
   vertical-align: top;
   word-break: break-word;
   overflow-wrap: anywhere;
-  line-height: 1.25;
+  line-height: 1.2;
   border: none;
 }
 
@@ -378,23 +382,42 @@
 
 /* Signature and barcode */
 .signatureBlock {
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   line-height: 1.2;
-  margin-top: 6px;
+  margin-top: 5px;
   width: 100%;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.signatureBlockWithBarcode {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.signatureMeta {
+  min-width: 0;
 }
 
 .signatureRow {
   display: grid;
-  grid-template-columns: 25% 50% 25%;
-  gap: 2px;
-  margin-bottom: 4px;
+  grid-template-columns: 32% 40% 28%;
+  gap: 4px;
+  margin-bottom: 2px;
   width: 100%;
+}
+
+.signatureDate {
+  white-space: nowrap;
 }
 
 .barcodeRow {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
+  flex-shrink: 0;
 }
 
 /* Method lines */
@@ -428,16 +451,18 @@
   display: flex;
   justify-content: center;
   color: #6b7280;
-  font-size: 13px;
-  margin-top: 12px;
-  margin-bottom: 4px;
+  font-size: 12px;
+  margin-top: 6px;
+  margin-bottom: 2px;
 }
 
 /* Limitations */
 .disclaimer {
-  font-size: 13px;
-  margin-top: 4px;
-  line-height: 1.45;
+  font-size: 11.5px;
+  margin-top: 2px;
+  line-height: 1.35;
+  break-inside: avoid;
+  page-break-inside: avoid;
 }
 
 .disclaimerLabel {
@@ -539,11 +564,9 @@
 }
 
 .testSection {
-  margin-bottom: 18px;
-  padding-bottom: 12px;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
   border-bottom: 1px dashed #cbd5e1;
-  break-inside: avoid;
-  page-break-inside: avoid;
 }
 
 .testSection:last-of-type {
@@ -653,12 +676,12 @@
 @media print {
   @page {
     size: A4;
-    margin: 10mm;
+    margin: 7mm 8mm;
   }
 
   .page {
     margin: 0 !important;
-    padding: 5mm !important;
+    padding: 0 !important;
     width: 100% !important;
     min-height: initial !important;
     box-shadow: none !important;

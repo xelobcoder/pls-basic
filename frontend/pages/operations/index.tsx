@@ -1,6 +1,6 @@
 "use client"
-import { useEffect, useState, type FormEvent } from 'react'
-import { Button, Form, Modal } from 'react-bootstrap'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { Button, Form } from 'react-bootstrap'
 import { ArrowUpRight, ChevronLeft, ChevronRight, RotateCcw, Search, Printer } from 'lucide-react'
 import { useRouter } from 'next/router'
 import dayjs from 'dayjs'
@@ -31,15 +31,23 @@ interface DailyRequest {
 }
 
 const paymentColors = {
-  pending: { background: '#f8d7da', color: '#842029' },
-  partial: { background: '#fff3cd', color: '#664d03' },
-  paid: { background: '#d1e7dd', color: '#0f5132' },
-  cancelled: { background: '#e2e3e5', color: '#41464b' },
+  pending: { background: '#fef2f2', color: '#991b1b' },
+  partial: { background: '#fffbeb', color: '#92400e' },
+  paid: { background: '#f0fdf4', color: '#166534' },
+  cancelled: { background: '#f3f4f6', color: '#4b5563' },
 }
 
-const resultColors = { pending: '#664d03', completed: '#055160', validated: '#0f5132' }
-const initialFilters = () => ({ filterType: 'patientname', q: '', startDate: dayjs().format('YYYY-MM-DD'), endDate: dayjs().format('YYYY-MM-DD'), paymentStatus: 'all', resultStatus: 'all', sort: 'newest' })
-const filterStorageKey = 'primebasic-daily-request-filters';
+const resultColors = { pending: '#b45309', completed: '#0369a1', validated: '#15803d' }
+const initialFilters = () => ({
+  filterType: 'patientname',
+  q: '',
+  startDate: dayjs().format('YYYY-MM-DD'),
+  endDate: dayjs().format('YYYY-MM-DD'),
+  paymentStatus: 'all',
+  resultStatus: 'all',
+  sort: 'newest',
+})
+const filterStorageKey = 'primebasic-daily-request-filters'
 
 export default function Page() {
   const router = useRouter()
@@ -49,7 +57,6 @@ export default function Page() {
   const [dateFilter, setDateFilter] = useState('Today')
   const [pagination, setPagination] = useState({ page: 1, count: 10 })
   const [selected, setSelected] = useState<Set<string>>(new Set())
-  const [opened, setOpened] = useState<DailyRequest[]>([])
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -130,63 +137,200 @@ export default function Page() {
     })
   }
 
+  function openVisit(billingIds: string[]) {
+    if (billingIds.length === 0) return
+    if (billingIds.length === 1) {
+      router.push(`/operations/visit?billingId=${encodeURIComponent(billingIds[0])}`)
+      return
+    }
+    router.push(`/operations/visit?billingIds=${billingIds.map(id => encodeURIComponent(id)).join(',')}`)
+  }
+
+  const stats = useMemo(() => {
+    const pendingPayment = requests.filter(r => r.paymentStatus === 'pending').length
+    const totalTests = requests.reduce((sum, r) => sum + r.services.length, 0)
+    return { pendingPayment, totalTests }
+  }, [requests])
+
   const allSelected = requests.length > 0 && requests.every(request => selected.has(request.billingId))
   const pages = Math.max(1, Math.ceil(total / pagination.count))
 
-  return <div>
-    <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-      <div><h1 className="h4 mb-1">Daily Requests</h1><div className="text-muted small">Today: {dayjs().format('D MMMM YYYY [ ]ddd')}</div></div>
-      <div className="small">Requests: {total} <span className="mx-2">|</span> Tests on Page: {requests.reduce((sum, request) => sum + request.services.length, 0)}</div>
-    </div>
-    <Form onSubmit={load} className="pls-table-controls mb-3" aria-label="Daily request filters">
-      <Form.Select aria-label="Filter by" value={filters.filterType} onChange={event => setFilters(current => ({ ...current, filterType: event.target.value }))}>
-        <option value="patientname">Patient Name</option><option value="patientid">Patient ID</option><option value="billingid">Billing ID</option><option value="testname">Laboratory Test</option>
-      </Form.Select>
-      <Form.Control aria-label="Search daily requests" placeholder="Enter value" value={filters.q} onChange={event => setFilters(current => ({ ...current, q: event.target.value }))} />
-      <DateFilterReusable label="Date Range" value={dateFilter} onChange={setDateFilter} onDateRangeChange={(startDate, endDate) => { setFilters(current => ({ ...current, startDate, endDate })); setApplied(current => ({ ...current, startDate, endDate })); setPagination(current => ({ ...current, page: 1 })); }} />
-      <Form.Select aria-label="Payment status" value={filters.paymentStatus} onChange={event => setFilters(current => ({ ...current, paymentStatus: event.target.value }))}>
-        <option value="all">All Payments</option><option value="pending">Pending</option><option value="partial">Partial</option><option value="paid">Paid</option><option value="cancelled">Cancelled</option>
-      </Form.Select>
-      <Form.Select aria-label="Result status" value={filters.resultStatus} onChange={event => setFilters(current => ({ ...current, resultStatus: event.target.value }))}>
-        <option value="all">All Result Stages</option><option value="pending">Pending</option><option value="completed">Completed</option><option value="validated">Validated</option>
-      </Form.Select>
-      <Form.Select aria-label="Request order" value={filters.sort} onChange={event => setFilters(current => ({ ...current, sort: event.target.value }))}><option value="newest">Newest First</option><option value="oldest">Oldest First</option><option value="patient">Patient Name</option></Form.Select>
-      <Button variant="outline-primary" disabled={!selected.size || loading} onClick={() => setOpened(requests.filter(request => selected.has(request.billingId)))}><ArrowUpRight size={16} className="me-1" />Open Selected ({selected.size})</Button>
-      <Button type="submit" disabled={loading}><Search size={16} className="me-1" />{loading ? 'Loading...' : 'Load'}</Button>
-      <Button variant="outline-secondary" title="Reset filters" aria-label="Reset filters" onClick={() => { const reset = initialFilters(); setFilters(reset); setApplied(reset); setDateFilter('Today'); setPagination(current => ({ ...current, page: 1 })); }}><RotateCcw size={16} /></Button>
-    </Form>
-    {error && <div className="alert alert-danger" role="alert">{error} <Button size="sm" variant="outline-danger" onClick={() => setReload(value => value + 1)}>Retry</Button></div>}
-    <div className={`${styles.tablewrapper} mt-0`}>
-      <div className="table-responsive">
-        <table className={styles.table} aria-label="Daily requests" aria-busy={loading}>
-          <thead><tr><th style={{ width: 48 }}><Form.Check aria-label="Select all visible requests" checked={allSelected} disabled={loading || !requests.length} onChange={() => setSelected(allSelected ? new Set() : new Set(requests.map(request => request.billingId)))} /></th><th>Patient</th><th>Request</th><th>Progress</th><th>Action</th></tr></thead>
-          <tbody>
-            {loading ? <tr><td colSpan={5} className="text-center py-4" role="status">Loading requests...</td></tr> : requests.map(request => <tr key={request.billingId} style={paymentColors[request.paymentStatus]}>
-              <td><Form.Check aria-label={`Select request ${request.billingId}`} checked={selected.has(request.billingId)} onChange={() => toggle(request.billingId)} /></td>
-              <td><div className="fw-semibold">{request.patientName || request.patientId}</div><div className="small">ID: {request.patientId}</div><div className="small">Billing: {request.billingId}</div><div className="small">Billed: {dayjs(request.billingDate).format('DD MMM YYYY HH:mm')}</div></td>
-              <td><div>{dayjs(request.billingDate).format('DD MMM YYYY HH:mm')}</div><div className="text-capitalize mt-1">{request.paymentStatus}</div><div className="small mt-1">Paid: {request.totalPaid.toFixed(2)} / {request.totalPayable.toFixed(2)}</div></td>
-              <td><div className="fw-semibold mb-1">Total: {request.services.length}</div><div className="small mb-2">Pending: {request.services.filter(service => service.resultStatus === 'pending').length} | Completed: {request.services.filter(service => service.resultStatus === 'completed').length} | Validated: {request.services.filter(service => service.resultStatus === 'validated').length}</div>{request.services.map(service => <div key={service.id} className="d-flex justify-content-between align-items-center gap-3 py-1 border-bottom">{service.resultStatus === 'validated' ? <button type="button" className="btn btn-link btn-sm p-0 text-start fw-semibold text-success text-decoration-none" title={`View / print ${service.panelName || service.testId}`} onClick={() => router.push(`/reports/service/${service.id}`)}>{service.panelName || service.testId}</button> : <span>{service.panelName || service.testId}</span>}<span className="text-capitalize" style={{ color: resultColors[service.resultStatus] }}>{service.resultStatus}</span></div>)}</td>
-              <td><div className="d-grid gap-2">{(() => { const ready = request.services.filter(service => service.resultStatus === 'validated'); return ready.length > 0 ? <Button size="sm" variant="outline-success" title="Print ready results" onClick={() => router.push(ready.length === 1 ? `/reports/service/${ready[0].id}` : `/reports/service/multi?services=${ready.map(s => s.id).join(',')}`)}><Printer size={14} className="me-1" />Print Ready ({ready.length})</Button> : null })()}<Button size="sm" variant="outline-primary" onClick={() => setOpened([request])}>Open</Button></div></td>
-            </tr>)}
-            {!loading && !requests.length && <tr><td colSpan={5} className="text-center py-4">No records found for selected date and status.</td></tr>}
-          </tbody>
-        </table>
+  return (
+    <div>
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h1 className="h4 mb-1 fw-bold">Daily Requests</h1>
+          <div className="text-muted small">Today: {dayjs().format('D MMMM YYYY [ ]ddd')}</div>
+        </div>
+        <div className="d-flex align-items-center gap-2 flex-wrap">
+          <span className="badge bg-primary">Requests: {total}</span>
+          <span className="badge bg-secondary">Tests: {stats.totalTests}</span>
+          {stats.pendingPayment > 0 ? (
+            <span className="badge bg-danger">Payment Pending: {stats.pendingPayment}</span>
+          ) : null}
+        </div>
       </div>
-      <div className="pls-pagination-bar">
-        <span className="small text-muted">Showing {requests.length} of {total} requests</span>
-        <Form.Select aria-label="Requests per page" size="sm" className="w-auto" value={pagination.count} onChange={event => setPagination({ page: 1, count: Number(event.target.value) })}>{[10, 25, 50, 100].map(count => <option key={count} value={count}>{count} per page</option>)}</Form.Select>
-        <div className="d-flex align-items-center gap-2"><Button size="sm" variant="outline-secondary" title="Previous page" aria-label="Previous page" disabled={loading || pagination.page <= 1} onClick={() => setPagination(current => ({ ...current, page: current.page - 1 }))}><ChevronLeft size={16} /></Button><span className="small">Page {pagination.page} of {pages}</span><Button size="sm" variant="outline-secondary" title="Next page" aria-label="Next page" disabled={loading || pagination.page >= pages} onClick={() => setPagination(current => ({ ...current, page: current.page + 1 }))}><ChevronRight size={16} /></Button></div>
+
+      <Form onSubmit={load} className="pls-table-controls mb-3" aria-label="Daily request filters">
+        <Form.Select aria-label="Filter by" value={filters.filterType} onChange={event => setFilters(current => ({ ...current, filterType: event.target.value }))}>
+          <option value="patientname">Patient Name</option>
+          <option value="patientid">Patient ID</option>
+          <option value="billingid">Billing ID</option>
+          <option value="testname">Laboratory Test</option>
+        </Form.Select>
+        <Form.Control aria-label="Search daily requests" placeholder="Enter value" value={filters.q} onChange={event => setFilters(current => ({ ...current, q: event.target.value }))} />
+        <DateFilterReusable label="Date Range" value={dateFilter} onChange={setDateFilter} onDateRangeChange={(startDate, endDate) => { setFilters(current => ({ ...current, startDate, endDate })); setApplied(current => ({ ...current, startDate, endDate })); setPagination(current => ({ ...current, page: 1 })); }} />
+        <Form.Select aria-label="Payment status" value={filters.paymentStatus} onChange={event => setFilters(current => ({ ...current, paymentStatus: event.target.value }))}>
+          <option value="all">All Payments</option>
+          <option value="pending">Pending</option>
+          <option value="partial">Partial</option>
+          <option value="paid">Paid</option>
+          <option value="cancelled">Cancelled</option>
+        </Form.Select>
+        <Form.Select aria-label="Result status" value={filters.resultStatus} onChange={event => setFilters(current => ({ ...current, resultStatus: event.target.value }))}>
+          <option value="all">All Result Stages</option>
+          <option value="pending">Pending</option>
+          <option value="completed">Completed</option>
+          <option value="validated">Validated</option>
+        </Form.Select>
+        <Form.Select aria-label="Request order" value={filters.sort} onChange={event => setFilters(current => ({ ...current, sort: event.target.value }))}>
+          <option value="newest">Newest First</option>
+          <option value="oldest">Oldest First</option>
+          <option value="patient">Patient Name</option>
+        </Form.Select>
+        <Button variant="outline-primary" disabled={!selected.size || loading} onClick={() => openVisit(Array.from(selected))}>
+          <ArrowUpRight size={16} className="me-1" />Open ({selected.size})
+        </Button>
+        <Button type="submit" disabled={loading}>
+          <Search size={16} className="me-1" />{loading ? 'Loading...' : 'Load'}
+        </Button>
+        <Button variant="outline-secondary" title="Reset filters" aria-label="Reset filters" onClick={() => { const reset = initialFilters(); setFilters(reset); setApplied(reset); setDateFilter('Today'); setPagination(current => ({ ...current, page: 1 })); }}>
+          <RotateCcw size={16} />
+        </Button>
+      </Form>
+
+      {error && <div className="alert alert-danger" role="alert">{error} <Button size="sm" variant="outline-danger" onClick={() => setReload(value => value + 1)}>Retry</Button></div>}
+
+      <div className={`${styles.tablewrapper} mt-0`}>
+        <div className="table-responsive">
+          <table className={styles.table} aria-label="Daily requests" aria-busy={loading}>
+            <thead>
+              <tr>
+                <th style={{ width: 48 }}>
+                  <Form.Check
+                    aria-label="Select all visible requests"
+                    checked={allSelected}
+                    disabled={loading || !requests.length}
+                    onChange={() => setSelected(allSelected ? new Set() : new Set(requests.map(request => request.billingId)))}
+                  />
+                </th>
+                <th>Patient</th>
+                <th>Request</th>
+                <th>Progress</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr><td colSpan={5} className="text-center py-4" role="status">Loading requests...</td></tr>
+              ) : requests.map(request => (
+                <tr key={request.billingId} style={paymentColors[request.paymentStatus]}>
+                  <td>
+                    <Form.Check
+                      aria-label={`Select request ${request.billingId}`}
+                      checked={selected.has(request.billingId)}
+                      onChange={() => toggle(request.billingId)}
+                    />
+                  </td>
+                  <td>
+                    <div className="fw-semibold">{request.patientName || request.patientId}</div>
+                    <div className="small">ID: {request.patientId}</div>
+                    <div className="small">Billing: {request.billingId}</div>
+                    <div className="small">Billed: {dayjs(request.billingDate).format('DD MMM YYYY HH:mm')}</div>
+                  </td>
+                  <td>
+                    <div>{dayjs(request.billingDate).format('DD MMM YYYY HH:mm')}</div>
+                    <div className="text-capitalize mt-1 fw-semibold">{request.paymentStatus}</div>
+                    <div className="small mt-1">Paid: {request.totalPaid.toFixed(2)} / {request.totalPayable.toFixed(2)}</div>
+                  </td>
+                  <td>
+                    <div className="fw-semibold mb-1">Total: {request.services.length}</div>
+                    <div className="small mb-2">
+                      Pending: {request.services.filter(service => service.resultStatus === 'pending').length} |{' '}
+                      Completed: {request.services.filter(service => service.resultStatus === 'completed').length} |{' '}
+                      Validated: {request.services.filter(service => service.resultStatus === 'validated').length}
+                    </div>
+                    {request.services.map(service => (
+                      <div key={service.id} className="d-flex justify-content-between align-items-center gap-3 py-1 border-bottom">
+                        {service.resultStatus === 'validated' ? (
+                          <button
+                            type="button"
+                            className="btn btn-link btn-sm p-0 text-start fw-semibold text-success text-decoration-none"
+                            title={`View / print ${service.panelName || service.testId}`}
+                            onClick={() => router.push(`/reports/service/${service.id}`)}
+                          >
+                            {service.panelName || service.testId}
+                          </button>
+                        ) : (
+                          <span>{service.panelName || service.testId}</span>
+                        )}
+                        <span className="text-capitalize fw-semibold" style={{ color: resultColors[service.resultStatus] }}>
+                          {service.resultStatus}
+                        </span>
+                      </div>
+                    ))}
+                  </td>
+                  <td>
+                    <div className="d-grid gap-2">
+                      {(() => {
+                        const ready = request.services.filter(service => service.resultStatus === 'validated')
+                        return ready.length > 0 ? (
+                          <Button
+                            size="sm"
+                            variant="outline-success"
+                            title="Print ready results"
+                            onClick={() =>
+                              router.push(
+                                ready.length === 1
+                                  ? `/reports/service/${ready[0].id}`
+                                  : `/reports/service/multi?services=${ready.map(s => s.id).join(',')}`
+                              )
+                            }
+                          >
+                            <Printer size={14} className="me-1" />
+                            Print Ready ({ready.length})
+                          </Button>
+                        ) : null
+                      })()}
+                      <Button size="sm" variant="primary" onClick={() => openVisit([request.billingId])}>
+                        Open
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+              {!loading && !requests.length && (
+                <tr><td colSpan={5} className="text-center py-4">No records found for selected date and status.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <div className="pls-pagination-bar">
+          <span className="small text-muted">Showing {requests.length} of {total} requests</span>
+          <Form.Select aria-label="Requests per page" size="sm" className="w-auto" value={pagination.count} onChange={event => setPagination({ page: 1, count: Number(event.target.value) })}>
+            {[10, 25, 50, 100].map(count => <option key={count} value={count}>{count} per page</option>)}
+          </Form.Select>
+          <div className="d-flex align-items-center gap-2">
+            <Button size="sm" variant="outline-secondary" title="Previous page" aria-label="Previous page" disabled={loading || pagination.page <= 1} onClick={() => setPagination(current => ({ ...current, page: current.page - 1 }))}>
+              <ChevronLeft size={16} />
+            </Button>
+            <span className="small">Page {pagination.page} of {pages}</span>
+            <Button size="sm" variant="outline-secondary" title="Next page" aria-label="Next page" disabled={loading || pagination.page >= pages} onClick={() => setPagination(current => ({ ...current, page: current.page + 1 }))}>
+              <ChevronRight size={16} />
+            </Button>
+          </div>
+        </div>
       </div>
     </div>
-    <Modal show={opened.length > 0} onHide={() => setOpened([])} animation={false} size="xl" dialogClassName="pls-top-dialog">
-      <Modal.Header closeButton><Modal.Title className="h5">Request Details</Modal.Title></Modal.Header>
-      <Modal.Body>{opened.map(request => <section key={request.billingId} className="mb-4" data-pls-tables>
-        <h2 className="h6">{request.patientName} <span className="text-muted">{request.patientId} / {request.billingId}</span></h2>
-        <div className="table-responsive"><table className={styles.table}><thead><tr><th>Investigation</th><th>Service ID</th><th>Test ID</th><th>Referrer Type</th><th>Created</th><th>Price</th><th>Status</th><th>Action</th></tr></thead><tbody>{request.services.map(service => <tr key={service.id}>
-          <td>{service.panelName || service.testId}{service.categoryName && <div className="text-muted small">{service.categoryName}</div>}</td><td>{service.id}</td><td>{service.testId}</td><td>{service.refererType}</td><td>{dayjs(service.createdAt).format('DD MMM YYYY HH:mm')}</td><td className="text-end">{service.price.toFixed(2)}</td><td className="text-capitalize">{service.resultStatus}</td><td><div className="d-flex flex-wrap gap-2"><Button size="sm" variant="outline-primary" onClick={() => { setOpened([]); router.push({ pathname: `/operations/result/${service.id}`, query: { returnTo: router.asPath } }); }}>{service.resultStatus === 'validated' ? 'Review Result' : 'Enter Result'}</Button>{service.resultStatus === 'validated' && <Button size="sm" variant="outline-secondary" title="View and print result" onClick={() => { setOpened([]); router.push(`/reports/service/${service.id}`); }}><Printer size={14} className="me-1" />View / Print</Button>}</div></td>
-        </tr>)}</tbody></table></div>
-        <Button variant="link" size="sm" onClick={() => { setOpened([]); router.push(`/reports/billing/${request.billingId}`); }}>Billing and Results</Button>
-      </section>)}</Modal.Body>
-    </Modal>
-  </div>
+  )
 }

@@ -61,9 +61,9 @@ func TestLaboratoryOverviewAnalytics(t *testing.T) {
 	billing := models.Billing{
 		PatientID:     patient.PatientID,
 		TotalPayable:  120,
-		TotalPaid:     120,
+		TotalPaid:     0,
 		BillingDate:   now,
-		Status:        models.BillingStatusCompleted,
+		Status:        models.BillingStatusInitiated,
 		UpdatedBy:     admin.EmployeeID,
 		PaymentModes:  "1",
 	}

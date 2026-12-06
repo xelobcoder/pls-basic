@@ -6,9 +6,11 @@ import { Button } from 'react-bootstrap'
 import { ArrowLeft, Download, Eye, EyeOff, Printer } from 'lucide-react'
 import { customFetch } from '@/lib/api'
 import { toast } from 'sonner'
-import type { ReportSettings } from '@/hooks/useReportSettings'
+import { useApp } from '@/context/AppContext'
+import { resolveFontFamily, useLayoutPreference } from '@/hooks/useLayoutPreference'
+import { mergeReportSettings, type ReportSettings } from '@/hooks/useReportSettings'
 import { CombinedLaboratoryReport, LaboratoryReport } from './laboratory-report/laboratory-report'
-import type { LaboratoryReportData } from './laboratory-report/types'
+import type { LaboratoryReportCompanyInfo, LaboratoryReportData } from './laboratory-report/types'
 import { createLaboratoryReportPdf, downloadPdf, laboratoryReportFilename } from './laboratory-report/pdf'
 import styles from './laboratory-report/laboratory-report.module.css'
 
@@ -127,10 +129,25 @@ export function buildReferenceRange(result: ReportReferenceItem, patient: Report
     return ''
 }
 
+interface FacilityRecord {
+    ID?: number
+    FacilityName?: string
+    Address?: string
+    Street?: string
+    Phone?: string
+    Email?: string
+    Website?: string
+    AdditionalInfo?: string
+    Image?: string
+}
+
 export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [], serviceIds = [] }: FormalLabReportProps) {
     const router = useRouter()
+    const { user, company } = useApp()
+    const { settings: appearance } = useLayoutPreference(user?.employeeid)
     const [reports, setReports] = useState<ReportResponse[]>([])
     const [loading, setLoading] = useState(true)
+    const [facilityFallback, setFacilityFallback] = useState<Partial<LaboratoryReportCompanyInfo> | null>(null)
     const [isExporting, setIsExporting] = useState(false)
     const [showPdfPreview, setShowPdfPreview] = useState(false)
     const [pdfPreview, setPdfPreview] = useState<{ url: string; filename: string } | null>(null)
@@ -307,9 +324,50 @@ export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [],
         return <div className={styles.emptyState}>No report data available.</div>
     }
 
+    useEffect(() => {
+        let mounted = true
+        customFetch<{ data?: FacilityRecord[] }>({ path: '/facilities' })
+            .then(response => {
+                if (!mounted) return
+                const first = response?.data?.[0]
+                if (first) {
+                    setFacilityFallback({
+                        name: first.FacilityName || company || '',
+                        address: first.Address || '',
+                        street: first.Street || '',
+                        phonenumber: first.Phone || '',
+                        email: first.Email || '',
+                        prNum: first.Email || '',
+                        website: first.Website || '',
+                        additionalInfo: first.AdditionalInfo || '',
+                    })
+                } else if (company) {
+                    setFacilityFallback({ name: company })
+                }
+            })
+            .catch(() => {
+                if (mounted && company) {
+                    setFacilityFallback({ name: company })
+                }
+            })
+        return () => { mounted = false }
+    }, [company])
+
     const allSelected = reports.length > 0 && internallySelectedServiceIds.length === reports.length
     const isMulti = reports.length > 1
-    const primarySettings = reports[0]?.report?.resultsettings ?? reports[0]?.reportSettings
+    const baseSettings = reports[0]?.report?.resultsettings ?? reports[0]?.reportSettings
+    const appearanceReportFont = resolveFontFamily(appearance.reportFontFamily, true)
+    const primarySettings: Partial<ReportSettings> | null | undefined = baseSettings
+        ? {
+            ...mergeReportSettings(baseSettings),
+            fontfamily:
+                !baseSettings.fontfamily || baseSettings.fontfamily === 'Lexend Deca, Helvetica, Arial, sans-serif'
+                    ? appearanceReportFont
+                    : baseSettings.fontfamily,
+        }
+        : baseSettings
+    const fallbackCompanyInfo: Partial<LaboratoryReportCompanyInfo> | null =
+        facilityFallback || (company ? { name: company } : null)
 
     return (
         <div>
@@ -395,6 +453,7 @@ export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [],
                             <CombinedLaboratoryReport
                                 reports={validReports.map(r => r.report as LaboratoryReportData)}
                                 settings={primarySettings}
+                                fallbackCompanyInfo={fallbackCompanyInfo}
                             />
                         )}
                     </div>
@@ -406,7 +465,8 @@ export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [],
                     ) : (
                         <LaboratoryReport
                             data={validReports[0].report as LaboratoryReportData}
-                            settings={validReports[0].report?.resultsettings ?? validReports[0].reportSettings}
+                            settings={primarySettings ?? validReports[0].report?.resultsettings ?? validReports[0].reportSettings}
+                            fallbackCompanyInfo={fallbackCompanyInfo}
                         />
                     )}
                 </div>
