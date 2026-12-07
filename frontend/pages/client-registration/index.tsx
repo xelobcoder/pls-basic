@@ -159,22 +159,20 @@ export default function PersonalInformationRegistration() {
       </div>
 
       <div className="row g-4 align-items-start">
-        {/* Left: Registration Form Card */}
         <div className="col-lg-7 col-xl-8">
-          <div className="pls-card p-4">
+          <div className="pls-form-surface">
             <div className="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
-              <UserPlus size={18} className="text-success" />
+              <UserPlus size={18} style={{ color: '#004f71' }} />
               <h2 className="h6 fw-bold mb-0 text-dark">Personal Information</h2>
             </div>
             <ClientRegistrationForm form={form} onSubmit={onSubmit} />
           </div>
         </div>
 
-        {/* Right: Returning Patient Lookup Card */}
         <div className="col-lg-5 col-xl-4">
-          <div className="pls-card p-4">
+          <div className="pls-form-surface">
             <div className="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
-              <Search size={18} className="text-primary" />
+              <Search size={18} style={{ color: '#004f71' }} />
               <h2 className="h6 fw-bold mb-0 text-dark">Returning Patient Lookup</h2>
             </div>
             <p className="small text-muted mb-3">
@@ -209,7 +207,7 @@ export default function PersonalInformationRegistration() {
                 {matches.map((patient) => (
                   <div
                     key={patient.id}
-                    className="p-3 rounded border bg-light d-flex justify-content-between align-items-center gap-2 transition-all hover-shadow"
+                    className="p-3 rounded border bg-white d-flex justify-content-between align-items-center gap-2"
                   >
                     <div className="small">
                       <div className="fw-bold text-dark">

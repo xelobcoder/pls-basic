@@ -111,7 +111,7 @@ function AuthenticatedShell({ Component, pageProps }: AuthenticatedShellProps) {
 
 export default function App({ Component, pageProps }: AppProps) {
     return (
-        <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
+        <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
             <AppProvider>
                 <AuthenticatedShell Component={Component} pageProps={pageProps} />
             </AppProvider>

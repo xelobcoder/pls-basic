@@ -134,12 +134,15 @@ export default function EditPatientInformation() {
 	}
 
 	return (
-		<div className="container-fluid py-4">
-			<div className="row">
-				<div className="col-12">
-					<h1 className="h4 fw-bold mb-4 text-dark">Edit Patient Information</h1>
-					<ClientRegistrationForm form={form} onSubmit={onSubmit} />
+		<div className="pls-page-container">
+			<div className="pls-form-surface">
+				<div className="mb-4 pb-3 border-bottom d-flex justify-content-between align-items-center">
+					<div>
+						<h1 className="h5 fw-bold mb-1" style={{ color: '#111827' }}>Edit Patient Information</h1>
+						<p className="text-muted small mb-0">Update demographic and contact records for this client.</p>
+					</div>
 				</div>
+				<ClientRegistrationForm form={form} onSubmit={onSubmit} />
 			</div>
 		</div>
 	);

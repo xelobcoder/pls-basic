@@ -161,7 +161,7 @@
 
 .sidebarToggleHeader {
     border-color: var(--theme-header-border, #e5e7eb);
-    background: #f8fafc;
+    background: var(--bs-tertiary-bg, #f8fafc);
 }
 
 .themeToggle:hover,
@@ -334,8 +334,6 @@
     --theme-sidebar-hover: rgba(255, 255, 255, .08);
     --theme-sidebar-active: #ffcb05;
     --theme-sidebar-border: rgba(255, 255, 255, .08);
-    --theme-header-text: #111827;
-    --theme-body-bg: #f8f9fa;
     --theme-accent: #004f71;
     font-size: 14px;
 }
@@ -348,8 +346,6 @@
     --theme-sidebar-hover: rgba(255, 255, 255, .09);
     --theme-sidebar-active: #ffcb05;
     --theme-sidebar-border: #334155;
-    --theme-header-text: #111827;
-    --theme-body-bg: #f8f9fa;
     --theme-accent: #004f71;
     grid-template-areas: "header header" "sidebar content";
     font-size: 13px;
@@ -369,7 +365,17 @@
     --theme-sidebar-active: rgba(255, 203, 5, 0.2);
     --theme-sidebar-border: #003b56;
     --theme-accent: #ffcb05;
-    --theme-body-bg: #f8f9fa;
+}
+
+:global(html.dark) .classical {
+    --theme-sidebar-bg: #0c2334;
+    --theme-sidebar-border: #1e293b;
+}
+
+:global(html.dark) .portal,
+:global(html.dark) .workspace {
+    --theme-sidebar-bg: #090d16;
+    --theme-sidebar-border: #1e293b;
 }
 
 .portal .contentWrapper {

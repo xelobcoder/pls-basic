@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Button, Card, Form, Spinner } from 'react-bootstrap'
+import { Button, Form, Spinner } from 'react-bootstrap'
 import { MessageSquarePlus, Trash2 } from 'lucide-react'
 import { customDelete, customFetch, customPost } from '@/lib/api'
 import { toast } from 'sonner'
@@ -97,65 +97,70 @@ export function ResultComments({ serviceId, disabled = false, canDelete = false 
 	}
 
 	return (
-		<Card className="mt-4">
-			<Card.Header className="d-flex align-items-center gap-2 fw-semibold">
+		<div
+			className="mt-3 p-3 rounded border"
+			style={{
+				backgroundColor: 'var(--theme-card-bg, #ffffff)',
+				borderColor: 'var(--bs-border-color, #d5d9de)',
+			}}
+		>
+			<div className="d-flex align-items-center gap-2 fw-semibold mb-2 pb-2 border-bottom">
 				<MessageSquarePlus size={16} />
-				Comments
-			</Card.Header>
-			<Card.Body>
-				{isLoading ? (
-					<div className="d-flex align-items-center gap-2 text-muted small">
-						<Spinner animation="border" size="sm" /> Loading comments...
-					</div>
-				) : comments.length === 0 ? (
-					<p className="text-muted small mb-3">No comments recorded for this result.</p>
-				) : (
-					<ul className="list-unstyled mb-3">
-						{comments.map((comment) => (
-							<li key={comment.id} className="border-bottom pb-2 mb-2">
-								<div className="d-flex justify-content-between align-items-start gap-2">
-									<div>
-										<div className="small text-muted">
-											{comment.commentedByName || 'Unknown user'}
-											{formatCommentDate(comment) ? ` · ${formatCommentDate(comment)}` : ''}
-										</div>
-										<div style={{ whiteSpace: 'pre-wrap' }}>{comment.comment}</div>
-									</div>
-									{canDelete && (
-										<Button
-											variant="outline-danger"
-											size="sm"
-											title="Delete comment"
-											disabled={deletingId === comment.id}
-											onClick={() => handleDelete(comment.id)}
-										>
-											<Trash2 size={14} />
-										</Button>
-									)}
-								</div>
-							</li>
-						))}
-					</ul>
-				)}
+				<span>Comments</span>
+			</div>
 
-				<Form onSubmit={handleAdd}>
-					<Form.Control
-						as="textarea"
-						rows={2}
-						maxLength={2000}
-						placeholder={disabled ? 'Save the result before adding comments' : 'Add a comment for the report...'}
-						value={draft}
-						disabled={disabled}
-						onChange={(event) => setDraft(event.target.value)}
-					/>
-					<div className="d-flex justify-content-between align-items-center mt-2">
-						<small className="text-muted">{draft.length}/2000</small>
-						<Button type="submit" size="sm" variant="outline-primary" disabled={disabled || isPosting || !draft.trim()}>
-							{isPosting ? <Spinner animation="border" size="sm" /> : 'Add comment'}
-						</Button>
-					</div>
-				</Form>
-			</Card.Body>
-		</Card>
+			{isLoading ? (
+				<div className="d-flex align-items-center gap-2 text-muted small">
+					<Spinner animation="border" size="sm" /> Loading comments...
+				</div>
+			) : comments.length === 0 ? (
+				<p className="text-muted small mb-2">No comments recorded for this result.</p>
+			) : (
+				<ul className="list-unstyled mb-3">
+					{comments.map((comment) => (
+						<li key={comment.id} className="border-bottom pb-2 mb-2">
+							<div className="d-flex justify-content-between align-items-start gap-2">
+								<div>
+									<div className="small text-muted">
+										{comment.commentedByName || 'Unknown user'}
+										{formatCommentDate(comment) ? ` · ${formatCommentDate(comment)}` : ''}
+									</div>
+									<div style={{ whiteSpace: 'pre-wrap' }}>{comment.comment}</div>
+								</div>
+								{canDelete && (
+									<Button
+										variant="outline-danger"
+										size="sm"
+										title="Delete comment"
+										disabled={deletingId === comment.id}
+										onClick={() => handleDelete(comment.id)}
+									>
+										<Trash2 size={14} />
+									</Button>
+								)}
+							</div>
+						</li>
+					))}
+				</ul>
+			)}
+
+			<Form onSubmit={handleAdd}>
+				<Form.Control
+					as="textarea"
+					rows={2}
+					maxLength={2000}
+					placeholder={disabled ? 'Save the result before adding comments' : 'Add a comment for the report...'}
+					value={draft}
+					disabled={disabled}
+					onChange={(event) => setDraft(event.target.value)}
+				/>
+				<div className="d-flex justify-content-between align-items-center mt-2">
+					<small className="text-muted">{draft.length}/2000</small>
+					<Button type="submit" size="sm" variant="outline-primary" disabled={disabled || isPosting || !draft.trim()}>
+						{isPosting ? <Spinner animation="border" size="sm" /> : 'Add comment'}
+					</Button>
+				</div>
+			</Form>
+		</div>
 	)
 }

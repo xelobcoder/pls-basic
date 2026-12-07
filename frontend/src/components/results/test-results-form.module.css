@@ -3,68 +3,71 @@
 	min-width: 500px;
 	table-layout: fixed;
 	border-collapse: collapse;
-	border: 1px solid var(--bs-border-color, #dee2e6);
-	background: #fff;
-	color: var(--bs-body-color, #212529);
-	font-size: 12.65px;
+	border: 1px solid var(--bs-border-color, #d5d9de);
+	background: var(--theme-card-bg, #ffffff);
+	color: var(--bs-body-color, #111827);
+	font-size: 13px;
 	margin-bottom: 0;
 }
 
 .entryTable th,
 .entryTable td {
 	padding: 6px 8px;
-	border: 1px solid var(--bs-border-color, #dee2e6);
+	border: 1px solid var(--bs-border-color, #d5d9de);
 	vertical-align: middle;
 	overflow-wrap: anywhere;
 }
 
 .entryTable thead th {
-	background: #f8f9fa;
-	color: var(--bs-body-color, #212529);
-	font-size: 13.8px;
-	font-weight: 600;
-	letter-spacing: normal;
+	background: var(--pt-header-bg, #f4f6f8);
+	color: var(--pt-text-strong, #3e4c59);
+	font-size: 13px;
+	font-weight: 700;
+	letter-spacing: 0.01em;
 	text-align: left;
-	text-transform: none;
+	text-transform: capitalize;
 	white-space: normal;
 }
 
 .entryTable tbody td {
-	font-size: 12.65px;
-}
-
-.entryTable tbody tr:nth-child(even):not(.rowDanger):not(.rowNormal) td {
-	background-color: #f8f9fa;
+	font-size: 13px;
+	background: var(--theme-card-bg, #ffffff);
+	color: var(--bs-body-color, #111827);
 }
 
 .entryTable tbody tr:hover:not(.rowDanger):not(.rowNormal) td {
-	background-color: rgba(0, 79, 113, 0.04);
+	background-color: var(--pt-row-hover, rgba(0, 79, 113, 0.04));
 }
 
 .entryTable label {
 	margin-bottom: 0;
 	font-size: inherit;
+	font-weight: 500;
 }
 
 .entryTable :is(input, select, textarea) {
 	width: 100%;
 	min-width: 0;
 	max-width: 100%;
-	font-size: 12.65px;
+	font-size: 13px;
+	min-height: 32px;
+	padding: 4px 8px;
 }
 
 .entryTable tbody tr.rowDanger td {
-	background-color: var(--bs-danger-bg-subtle, #fdecec) !important;
+	background-color: rgba(220, 38, 38, 0.12) !important;
+	color: var(--bs-body-color, #111827);
 }
 
 .entryTable tbody tr.rowNormal td {
-	background-color: var(--bs-success-bg-subtle, #eaf7ee) !important;
+	background-color: rgba(21, 128, 61, 0.11) !important;
+	color: var(--bs-body-color, #111827);
 }
 
 .entryTable tbody tr.rowDanger:hover td {
-	background-color: var(--bs-danger-border-subtle, #f7d7d7) !important;
+	background-color: rgba(220, 38, 38, 0.18) !important;
 }
 
 .entryTable tbody tr.rowNormal:hover td {
-	background-color: var(--bs-success-border-subtle, #d5edda) !important;
+	background-color: rgba(21, 128, 61, 0.16) !important;
 }

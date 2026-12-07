@@ -386,11 +386,11 @@ export function TestResultsForm({
 		}
 
 		if (plan === 'greaterless' || plan === 'greaterlessequalto') {
-			return <Form.Control id={id} type="number" step="0.1" min={0} size="sm" {...methods.register(valuePath)} />
+			return <Form.Control id={id} type="text" inputMode="decimal" size="sm" {...methods.register(valuePath)} />
 		}
 
 		if (plan === 'limits') {
-			return <Form.Control id={id} type="number" step="any" size="sm" {...methods.register(valuePath)} />
+			return <Form.Control id={id} type="text" inputMode="decimal" size="sm" {...methods.register(valuePath)} />
 		}
 
 		if (plan === 'plain') {
@@ -434,11 +434,20 @@ export function TestResultsForm({
 									</td>
 								</tr>
 							) : sortedRules.map((rule, index) => {
-								const tone = getRowTone(rule, methods.watch(`results.${index}.value`), ageGroup)
+								const currentVal = methods.watch(`results.${index}.value`)
+								const tone = getRowTone(rule, currentVal, ageGroup)
 								const rowClass = tone === 'danger'
 									? `table-danger ${entryStyles.rowDanger}`
 									: tone === 'normal'
 										? `table-success ${entryStyles.rowNormal}`
+										: ''
+								const liveFlag = (rule.plan || '').toLowerCase() === 'limits'
+									? (() => {
+										const { lower, upper } = getRuleRange(rule, ageGroup)
+										return determineLimitsFlag(currentVal, lower, upper)
+									})()
+									: ((rule.plan || '').toLowerCase() === 'greaterless' || (rule.plan || '').toLowerCase() === 'greaterlessequalto')
+										? determineGreaterLessFlag(currentVal, rule.textReference)
 										: ''
 								return (
 								<tr key={rule.id || index} className={rowClass}>
@@ -458,7 +467,14 @@ export function TestResultsForm({
 									</td>
 									<td>{renderInput(rule, index)}</td>
 									<td className="text-muted">{rule.hasUnits ? rule.units : ''}</td>
-									<td className="text-muted">{renderReference(rule)}</td>
+									<td className="text-muted">
+										<div className="d-flex align-items-center justify-content-between gap-2">
+											<span>{renderReference(rule)}</span>
+											{(liveFlag === 'H' || liveFlag === 'L') && (
+												<span className="badge bg-danger">{liveFlag}</span>
+											)}
+										</div>
+									</td>
 								</tr>
 								)
 							})}

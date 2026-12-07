@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { customFetch, customPost } from "@/lib/api"
 import { toast } from "sonner"
-import { Button, Card, Form, Spinner } from "react-bootstrap"
+import { Button, Form, Spinner } from "react-bootstrap"
 import { useEffect } from "react"
 
 const occupations = [
@@ -93,13 +93,18 @@ export default function NewPractitionerPage() {
   }
 
   return (
-    <div className="container py-4">
-      <Card>
-        <Card.Header>
-          <Card.Title>Create New Practitioner</Card.Title>
-        </Card.Header>
-        <Card.Body>
-          <Form onSubmit={form.handleSubmit(onSubmit)}>
+    <div className="pls-page-container">
+      <div className="pls-form-surface">
+        <div className="mb-4 pb-3 border-bottom d-flex justify-content-between align-items-center">
+          <div>
+            <h1 className="h5 fw-bold mb-1" style={{ color: '#111827' }}>Create New Practitioner</h1>
+            <p className="text-muted small mb-0">Register a referring clinician or medical practitioner.</p>
+          </div>
+          <Button variant="outline-secondary" size="sm" onClick={() => router.push("/practitioners")}>
+            Back to Practitioners
+          </Button>
+        </div>
+        <Form onSubmit={form.handleSubmit(onSubmit)}>
             <div className="row g-3">
               <div className="col-md-6">
                 <Form.Group>
@@ -240,15 +245,17 @@ export default function NewPractitionerPage() {
               </div>
             </div>
 
-            <div className="mt-4">
-              <Button type="submit" variant="outline-primary" size="sm" className="w-100" disabled={loading}>
+            <div className="mt-4 d-flex justify-content-end gap-2">
+              <Button variant="outline-secondary" onClick={() => router.push("/practitioners")}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="primary" disabled={loading}>
                 {loading && <Spinner animation="border" size="sm" className="me-2" />}
                 {loading ? "Creating..." : "Create Practitioner"}
               </Button>
             </div>
           </Form>
-        </Card.Body>
-      </Card>
+      </div>
     </div>
   )
 }

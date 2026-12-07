@@ -45,7 +45,7 @@ export function DashboardLayout({
     const { user, company } = useApp();
     const { isOpen, toggleSidebar } = useSidebar();
     const { layout, fontFamily } = useLayoutPreference(user?.employeeid);
-    const { theme, setTheme } = useTheme();
+    const { theme, resolvedTheme, setTheme } = useTheme();
 
     const [mounted, setMounted] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
@@ -53,6 +53,12 @@ export function DashboardLayout({
     useEffect(() => {
         setMounted(true);
     }, []);
+
+    useEffect(() => {
+        if (typeof document === 'undefined') return;
+        const activeTheme = (resolvedTheme || theme) === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-bs-theme', activeTheme);
+    }, [resolvedTheme, theme]);
 
     useEffect(() => {
         if (typeof window === 'undefined') {

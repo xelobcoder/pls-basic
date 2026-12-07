@@ -169,7 +169,7 @@ export function Sidebar({
         <Image className={styles.brandMark} src="/pls-logo.png" alt="PLS" width={32} height={32} />
         <div className={styles.sidebarBrandCopy}>
           <h3 className={styles.sidebarTitle}>
-            {layout === 'classical' ? 'Quick Links' : layout === 'portal' ? 'Prime Lab Basic' : company || 'Laboratory'}
+            {company || (layout === 'classical' ? 'Quick Links' : 'Prime Lab Basic')}
           </h3>
           <span className={styles.sidebarSubtitle}>LIMS Workspace</span>
         </div>

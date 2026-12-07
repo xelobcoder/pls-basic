@@ -3,7 +3,6 @@ import { useEffect, useState } from "react"
 import { customFetch } from "@/lib/api"
 import { Organization } from "@/lib/organzationalTypes"
 import { OrganizationForm } from "./form"
-import { Card } from "react-bootstrap"
 import { toast } from "sonner"
 
 interface OrganizationContainerProps {
@@ -39,15 +38,18 @@ export function OrganizationContainer({ id }: OrganizationContainerProps) {
   }
 
   return (
-    <Card>
-      <Card.Header>
-        <Card.Title>
-          {id ? "Edit Organization" : "Create Organization"}
-        </Card.Title>
-      </Card.Header>
-      <Card.Body>
+    <div className="pls-page-container">
+      <div className="pls-form-surface">
+        <div className="mb-4 pb-3 border-bottom">
+          <h1 className="h5 fw-bold mb-1" style={{ color: '#111827' }}>
+            {id ? "Edit Organization" : "Create Organization"}
+          </h1>
+          <p className="text-muted small mb-0">
+            Configure partner hospital, clinic, insurer, or corporate client details.
+          </p>
+        </div>
         <OrganizationForm organization={organization} />
-      </Card.Body>
-    </Card>
+      </div>
+    </div>
   )
 }

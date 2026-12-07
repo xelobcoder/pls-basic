@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { customFetch, customPut } from "@/lib/api"
 import { toast } from "sonner"
-import { Button, Card, Form, Spinner } from "react-bootstrap"
+import { Button, Form, Spinner } from "react-bootstrap"
 
 const occupations = [
 	"doctor",
@@ -120,13 +120,18 @@ export default function EditPractitionerPage() {
 	}
 
 	return (
-		<div className="container py-4">
-			<Card>
-				<Card.Header>
-					<Card.Title>Edit Practitioner</Card.Title>
-				</Card.Header>
-				<Card.Body>
-					<Form onSubmit={form.handleSubmit(onSubmit)}>
+		<div className="pls-page-container">
+			<div className="pls-form-surface">
+				<div className="mb-4 pb-3 border-bottom d-flex justify-content-between align-items-center">
+					<div>
+						<h1 className="h5 fw-bold mb-1" style={{ color: '#111827' }}>Edit Practitioner</h1>
+						<p className="text-muted small mb-0">Update practitioner details and referral commission settings.</p>
+					</div>
+					<Button variant="outline-secondary" size="sm" onClick={() => router.push("/practitioners")}>
+						Back to Practitioners
+					</Button>
+				</div>
+				<Form onSubmit={form.handleSubmit(onSubmit)}>
 						<div className="row g-3">
 							<div className="col-md-6">
 								<Form.Group>
@@ -294,8 +299,7 @@ export default function EditPractitionerPage() {
 							</Button>
 						</div>
 					</Form>
-				</Card.Body>
-			</Card>
+			</div>
 		</div>
 	)
 }

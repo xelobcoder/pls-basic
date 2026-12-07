@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Button, Card, Form } from 'react-bootstrap'
+import { Button, Form } from 'react-bootstrap'
 import { Printer } from 'lucide-react'
 import { toast } from 'sonner'
 import { getReceiptPreferences, setReceiptPreferences, type ReceiptPrintMode } from '@/lib/receipt-preferences'
@@ -40,36 +40,34 @@ export default function PrintingSettingsPage() {
       subtitle="Choose the default receipt paper format opened automatically after billing payments."
       icon={Printer}
     >
-      <div className="pls-card p-4">
-        <Card className="border-0 shadow-none">
-          <Card.Body className="p-0">
-            <Card.Title className="h6 fw-bold mb-2">Receipt Printing</Card.Title>
-            <p className="text-muted small mb-3">
-              Choose the default receipt style that will be opened automatically after successful billing.
-            </p>
-            <Form>
-              <Form.Label className="fw-semibold">Default Receipt Type</Form.Label>
-              <div className="d-flex flex-column gap-2">
-                <Form.Check
-                  type="radio"
-                  id="receipt-thermal"
-                  name="receiptType"
-                  checked={receiptMode === 'thermal'}
-                  onChange={() => setReceiptMode('thermal')}
-                  label="Thermal 80mm"
-                />
-                <Form.Check
-                  type="radio"
-                  id="receipt-a4"
-                  name="receiptType"
-                  checked={receiptMode === 'a4'}
-                  onChange={() => setReceiptMode('a4')}
-                  label="Standard A4"
-                />
-              </div>
-            </Form>
-          </Card.Body>
-        </Card>
+      <div className="pls-form-surface">
+        <div className="pb-3 mb-3 border-bottom">
+          <h2 className="h5 fw-bold mb-1" style={{ color: '#111827' }}>Receipt Printing</h2>
+          <p className="text-muted small mb-0">
+            Choose the default receipt style that will be opened automatically after successful billing.
+          </p>
+        </div>
+        <Form>
+          <Form.Label className="fw-semibold">Default Receipt Type</Form.Label>
+          <div className="d-flex flex-column gap-2 mt-1">
+            <Form.Check
+              type="radio"
+              id="receipt-thermal"
+              name="receiptType"
+              checked={receiptMode === 'thermal'}
+              onChange={() => setReceiptMode('thermal')}
+              label="Thermal 80mm"
+            />
+            <Form.Check
+              type="radio"
+              id="receipt-a4"
+              name="receiptType"
+              checked={receiptMode === 'a4'}
+              onChange={() => setReceiptMode('a4')}
+              label="Standard A4"
+            />
+          </div>
+        </Form>
         <div className="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
           <Button variant="outline-secondary" size="sm" onClick={handleReset}>
             Cancel

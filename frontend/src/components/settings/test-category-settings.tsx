@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
+import type { FormEvent } from "react"
 import { Button, Form, InputGroup, Modal } from "react-bootstrap"
 import { customDelete, customFetch, customPost, customPut } from "@/lib/api"
 import { PrimeTable } from "@/components/prime-table/PrimeTable"
@@ -123,7 +124,7 @@ export default function TestCategorySettings() {
     setIsDialogOpen(true)
   }
 
-  async function handleSaveCategory(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSaveCategory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const categoryName = newCategory.category.trim()
     const description = newCategory.description.trim()
@@ -188,7 +189,7 @@ export default function TestCategorySettings() {
             Organize investigations by laboratory department.
           </p>
         </div>
-        <Button className={styles.addButton} onClick={openAddDialog}>
+        <Button type="button" className={styles.addButton} onClick={openAddDialog}>
           <Plus size={17} aria-hidden="true" />
           Add category
         </Button>
@@ -208,6 +209,7 @@ export default function TestCategorySettings() {
           />
           {searchInput && (
             <Button
+              type="button"
               variant="outline-secondary"
               aria-label="Clear category search"
               onClick={() => setSearchInput("")}
@@ -238,58 +240,67 @@ export default function TestCategorySettings() {
 
       <Modal
         show={isDialogOpen}
-        onHide={resetDialog}
+        onHide={() => {
+          if (!isSaving) resetDialog()
+        }}
         centered
         dialogClassName={styles.modalDialog}
+        aria-labelledby="test-category-modal-title"
       >
         <Form onSubmit={handleSaveCategory}>
           <Modal.Header closeButton>
             <div>
-              <Modal.Title>{editingCategory ? 'Edit category' : 'Add a category'}</Modal.Title>
+              <Modal.Title id="test-category-modal-title">
+                {editingCategory ? 'Edit category' : 'Add a category'}
+              </Modal.Title>
               <p className={styles.modalDescription}>
                 {editingCategory
                   ? 'Update the name or description for this category.'
                   : 'Add a category to organize laboratory investigations.'}
               </p>
             </div>
-        </Modal.Header>
-        <Modal.Body>
-          <Form.Group className="mb-3">
-            <Form.Label htmlFor="test-category-name">Category name</Form.Label>
-            <Form.Control
-              id="test-category-name"
-              value={newCategory.category}
-              onChange={event => setNewCategory(prev => ({ ...prev, category: event.target.value }))}
-              placeholder="e.g. Hematology"
-              maxLength={100}
-              required
-              autoFocus
-            />
-          </Form.Group>
-          <Form.Group>
-            <Form.Label htmlFor="test-category-description">Description <span className="text-muted">(optional)</span></Form.Label>
-            <Form.Control
-              id="test-category-description"
-              as="textarea"
-              rows={3}
-              value={newCategory.description}
-              onChange={event => setNewCategory(prev => ({ ...prev, description: event.target.value }))}
-              placeholder="Briefly describe the investigations in this category"
-              maxLength={500}
-            />
-          </Form.Group>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="outline-secondary" onClick={resetDialog} disabled={isSaving}>
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            disabled={isSaving}
-          >
-            {isSaving ? 'Saving...' : editingCategory ? 'Save changes' : 'Add category'}
-          </Button>
-        </Modal.Footer>
+          </Modal.Header>
+          <Modal.Body>
+            <Form.Group className="mb-3">
+              <Form.Label htmlFor="test-category-name">Category name</Form.Label>
+              <Form.Control
+                id="test-category-name"
+                value={newCategory.category}
+                onChange={event => setNewCategory(prev => ({ ...prev, category: event.target.value }))}
+                placeholder="e.g. Hematology"
+                maxLength={100}
+                required
+                autoFocus
+              />
+            </Form.Group>
+            <Form.Group>
+              <Form.Label htmlFor="test-category-description">
+                Description <span className="text-muted">(optional)</span>
+              </Form.Label>
+              <Form.Control
+                id="test-category-description"
+                as="textarea"
+                rows={3}
+                value={newCategory.description}
+                onChange={event => setNewCategory(prev => ({ ...prev, description: event.target.value }))}
+                placeholder="Briefly describe the investigations in this category"
+                maxLength={500}
+              />
+            </Form.Group>
+          </Modal.Body>
+          <Modal.Footer>
+            <Button
+              type="button"
+              variant="outline-secondary"
+              onClick={resetDialog}
+              disabled={isSaving}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={isSaving}>
+              {isSaving ? 'Saving...' : editingCategory ? 'Save changes' : 'Add category'}
+            </Button>
+          </Modal.Footer>
         </Form>
       </Modal>
     </section>

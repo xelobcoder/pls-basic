@@ -11,7 +11,7 @@ export default function FacilityProfileSettingsPage() {
       subtitle="Configure laboratory name, address, phone numbers, email, and letterhead logo."
       icon={Building2}
     >
-      <div className="pls-card p-4">
+      <div className="pls-form-surface">
         <FacillityProfile />
       </div>
     </SettingsPageShell>

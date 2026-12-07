@@ -11,7 +11,7 @@ export default function BulkPricingSettingsPage() {
       subtitle="Update standard, corporate, NHIS, insurance, and partner pricing across all test panels."
       icon={DollarSign}
     >
-      <div className="pls-card p-4">
+      <div className="pls-form-surface">
         <TestPanelBulkPricing />
       </div>
     </SettingsPageShell>

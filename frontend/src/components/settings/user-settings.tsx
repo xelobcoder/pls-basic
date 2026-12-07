@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react"
-import { Card, Button } from "react-bootstrap"
+import { Button } from "react-bootstrap"
 import { customFetch, customPost, customPut, customDelete } from "@/lib/api"
 import { PrimeTable } from "@/components/prime-table/PrimeTable"
 import { ColumnDef } from "@tanstack/react-table"
@@ -226,40 +226,36 @@ export default function UserSettings() {
   }
 
   return (
-    <Card className={styles.section}>
-      <Card.Header>
-        <div className="d-flex justify-content-between align-items-center flex-wrap gap-3">
-          <div>
-            <Card.Title className="mb-1">User Management</Card.Title>
-            <div className={styles.description}>Manage staff accounts, roles, and access status.</div>
-          </div>
-          <div className="d-flex gap-2">
-            <Button
-              variant="outline-secondary"
-              size="sm"
-              onClick={() => setShowAll(!showAll)}
-              aria-pressed={showAll}
-            >
-              {showAll ? "Show Active Only" : "Show All Users"}
-            </Button>
-            <Button variant="primary" size="sm" onClick={() => setIsDialogOpen(true)}>
-              <Plus className="me-2" size={16} />
-              Add User
-            </Button>
-          </div>
+    <div className="pls-form-surface">
+      <div className="d-flex justify-content-between align-items-center flex-wrap gap-3 pb-3 mb-3 border-bottom">
+        <div>
+          <h2 className="h5 fw-bold mb-1" style={{ color: '#111827' }}>User Management</h2>
+          <div className={styles.description}>Manage staff accounts, roles, and access status.</div>
         </div>
-      </Card.Header>
-      <Card.Body>
-        <PrimeTable
-          columns={columns}
-          data={roles}
-          wrapperClassName={styles.tableWrapper}
-          pageCount={1}
-          pagination={{ pageIndex: 0, pageSize: roles.length }}
-          onPaginationChange={() => { }}
-          isLoading={isLoading}
-        />
-      </Card.Body>
+        <div className="d-flex gap-2">
+          <Button
+            variant="outline-secondary"
+            size="sm"
+            onClick={() => setShowAll(!showAll)}
+            aria-pressed={showAll}
+          >
+            {showAll ? "Show Active Only" : "Show All Users"}
+          </Button>
+          <Button variant="primary" size="sm" onClick={() => setIsDialogOpen(true)}>
+            <Plus className="me-2" size={16} />
+            Add User
+          </Button>
+        </div>
+      </div>
+      <PrimeTable
+        columns={columns}
+        data={roles}
+        wrapperClassName={styles.tableWrapper}
+        pageCount={1}
+        pagination={{ pageIndex: 0, pageSize: roles.length }}
+        onPaginationChange={() => { }}
+        isLoading={isLoading}
+      />
       <UserFormDialog
         isOpen={isDialogOpen}
         onOpenChange={setIsDialogOpen}
@@ -268,6 +264,6 @@ export default function UserSettings() {
         isLoading={isLoading}
         selectedRole={selectedRole}
       />
-    </Card>
+    </div>
   )
 }

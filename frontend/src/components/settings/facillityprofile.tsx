@@ -1,8 +1,9 @@
 'use client'
+import { useApp } from "@/context/AppContext"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
-import { Button, Form, Spinner, Card } from "react-bootstrap"
+import { Button, Form, Spinner } from "react-bootstrap"
 import { useRef, useState, useEffect } from "react"
 import { toast } from "sonner"
 import { customFetch, customPostMultipart } from "@/lib/api"
@@ -19,6 +20,7 @@ const formSchema = z.object({
 })
 
 export default function FacillityProfile() {
+  const { setCompany } = useApp()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [preview, setPreview] = useState<string | null>(null)
   const form = useForm<z.infer<typeof formSchema>>({
@@ -73,6 +75,9 @@ export default function FacillityProfile() {
 
         if (response.data && response.data.length > 0) {
           const facility = response.data[0]
+          if (facility.FacilityName) {
+            setCompany(facility.FacilityName)
+          }
           form.reset({
             facilityName: facility.FacilityName,
             address: facility.Address,
@@ -120,6 +125,9 @@ export default function FacillityProfile() {
         toast.success('Facility profile updated successfully');
         if (response.data && response.data.length > 0) {
           const facility = response.data[0];
+          if (facility.FacilityName) {
+            setCompany(facility.FacilityName);
+          }
           form.reset({
             facilityName: facility.FacilityName,
             address: facility.Address,
@@ -144,13 +152,12 @@ export default function FacillityProfile() {
   }
 
   return (
-    <Card className="">
-      <Card.Header>
-        <Card.Title>Facility Profile</Card.Title>
-        <div className="text-muted small">Update your facility information</div>
-      </Card.Header>
-      <Card.Body className="p-4">
-        <Form onSubmit={form.handleSubmit(onSubmit)}>
+    <div className="bg-white">
+      <div className="mb-4 pb-3 border-bottom">
+        <h2 className="h5 fw-bold mb-1" style={{ color: '#111827' }}>Facility Profile</h2>
+        <div className="text-muted small">Update your laboratory name, address, contact details, and letterhead logo.</div>
+      </div>
+      <Form onSubmit={form.handleSubmit(onSubmit)}>
           <div className="row g-3">
             <div className="col-12">
               <Form.Group>
@@ -289,7 +296,6 @@ export default function FacillityProfile() {
             </Button>
           </div>
         </Form>
-      </Card.Body>
-    </Card>
+    </div>
   )
 }
