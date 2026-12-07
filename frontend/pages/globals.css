@@ -211,10 +211,12 @@ textarea {
   --pt-primary-border: var(--bs-border-color, #dee2e6);
   --pt-text-strong: var(--bs-body-color, #212529);
   --pt-text-soft: var(--bs-secondary-color, #6c757d);
-  --pt-header-bg: var(--bs-secondary-bg, #e9ecef);
+  --pt-header-bg: var(--bs-tertiary-bg, #f8f9fa);
   --pt-toolbar-bg: var(--bs-tertiary-bg, #f8f9fa);
   --pt-cell-bg: var(--bs-body-bg, #ffffff);
+  --pt-row-hover: color-mix(in srgb, var(--pt-primary) 7%, var(--pt-cell-bg));
   --pt-row-border: color-mix(in srgb, var(--pt-primary-border) 65%, var(--pt-cell-bg));
+  --pt-stripe-bg: color-mix(in srgb, var(--pt-toolbar-bg) 55%, var(--pt-cell-bg));
   min-width: 0;
 }
 
@@ -259,18 +261,25 @@ textarea {
 }
 
 @media screen {
+  [data-pls-tables] .tablewrapper {
+    border: 1px solid var(--pt-primary-border);
+    border-radius: 10px;
+    background: var(--pt-cell-bg);
+    box-shadow: none;
+  }
+
   [data-pls-tables] table:not([data-laboratory-report] table) {
     width: 100%;
     border-collapse: separate;
     border-spacing: 0;
     font-family: inherit;
-    font-size: 0.9rem;
+    font-size: 0.8125rem;
     color: var(--pt-text-strong);
     margin-bottom: 0;
   }
 
   [data-pls-tables] table:not([data-laboratory-report] table) th {
-    padding: 10px 12px !important;
+    padding: 13px 16px !important;
     font-size: 0.8125rem;
     font-weight: 600;
     letter-spacing: 0;
@@ -283,22 +292,22 @@ textarea {
   }
 
   [data-pls-tables] table:not([data-laboratory-report] table) td {
-    padding: 11px 12px !important;
-    font-size: 0.875rem;
-    line-height: 1.45;
+    padding: 15px 16px !important;
+    font-size: 0.8125rem;
+    line-height: 1.4;
     vertical-align: middle;
     background: inherit;
     color: inherit;
     border-bottom: 1px solid var(--pt-row-border);
-    overflow-wrap: anywhere;
+    white-space: nowrap;
   }
 
   [data-pls-tables] table:not([data-laboratory-report] table) tbody tr:nth-child(even):not([style]) {
-    background: color-mix(in srgb, var(--pt-toolbar-bg) 55%, var(--pt-cell-bg));
+    background: var(--pt-stripe-bg);
   }
 
   [data-pls-tables] table:not([data-laboratory-report] table) tbody tr:hover {
-    box-shadow: inset 0 0 0 9999px color-mix(in srgb, var(--pt-primary) 7%, transparent);
+    background: var(--pt-row-hover);
   }
 
   [data-pls-tables] table:not([data-laboratory-report] table) th[aria-sort] {
@@ -333,6 +342,45 @@ textarea {
     min-height: 34px;
     border-radius: 4px;
   }
+}
+
+[data-pls-tables] form:not(.pls-table-controls) {
+  padding: 1.25rem;
+  border: 1px solid var(--bs-border-color, #dee2e6);
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+[data-pls-tables] .card:has(form:not(.pls-table-controls)) {
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+[data-pls-tables] .card:has(form:not(.pls-table-controls)) > .card-header {
+  padding: 0 0 0.75rem;
+  border: 0;
+  background: transparent;
+}
+
+[data-pls-tables] .card:has(form:not(.pls-table-controls)) > .card-body {
+  padding: 0;
+  background: transparent;
+}
+
+[data-pls-tables] form:not(.pls-table-controls) :is(.form-control, .form-select) {
+  min-height: 40px;
+  border-color: var(--bs-border-color, #d1d5db);
+  border-radius: 6px;
+  background-color: #ffffff;
+  color: #111827;
+}
+
+[data-pls-tables] form:not(.pls-table-controls) :is(.form-control, .form-select):focus {
+  border-color: var(--theme-accent, #004f71);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--theme-accent, #004f71) 15%, transparent);
 }
 
 @media (max-width: 768px) {

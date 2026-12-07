@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState, ReactNode, useEffect } from 'react';
 import { validateSession, logoutUser } from '@/lib/auth-cookies';
+import { customFetch } from '@/lib/api';
 import { appMetadata } from './store';
 
 export interface UserInformation {
@@ -83,6 +84,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     hydrate();
   }, []);
+
+  useEffect(() => {
+    if (!isHydrated || !user) return;
+
+    let active = true;
+    customFetch<{ data?: Array<{ FacilityName?: string }> }>({ path: '/facilities' })
+      .then(response => {
+        const facilityName = response.data?.[0]?.FacilityName?.trim();
+        if (active && facilityName) setCompanyState(facilityName);
+      })
+      .catch(error => {
+        console.warn('Failed to load facility name for the application header:', error);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [isHydrated, user]);
 
   // Persist app metadata
   useEffect(() => {

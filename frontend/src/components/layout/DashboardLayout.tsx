@@ -28,6 +28,7 @@ import styles from './DashboardLayout.module.css';
 
 interface DashboardLayoutProps {
     children: ReactNode;
+    showSidebar?: boolean;
     title?: string;
     showActionButtons?: boolean;
     customActions?: ReactNode;
@@ -37,6 +38,7 @@ interface DashboardLayoutProps {
 
 export function DashboardLayout({
     children,
+    showSidebar = true,
     customActions,
     showActionButtons = true,
 }: DashboardLayoutProps) {
@@ -76,11 +78,11 @@ export function DashboardLayout({
 
     return (
         <div
-            className={`${styles.container} ${layout === 'slack' ? styles.workspace : layout === 'classical' ? styles.classical : styles.portal}`}
+            className={`${styles.container} ${layout === 'slack' ? styles.workspace : layout === 'classical' ? styles.classical : styles.portal} ${!showSidebar ? styles.noSidebar : ''}`}
             data-layout={layout}
             onKeyDown={event => { if (event.key === 'Escape') setMobileOpen(false); }}
         >
-            {mobileOpen && (
+            {showSidebar && mobileOpen && (
                 <button
                     type="button"
                     aria-label="Close navigation"
@@ -88,36 +90,42 @@ export function DashboardLayout({
                     onClick={() => setMobileOpen(false)}
                 />
             )}
-            <div
-                id="staff-section-navigation"
-                className={`${styles.leftColumn} ${mobileOpen ? styles.mobileOpen : ''} d-print-none`}
-            >
-                <Sidebar layout={layout} onNavigate={() => setMobileOpen(false)} />
-            </div>
+            {showSidebar && (
+                <div
+                    id="staff-section-navigation"
+                    className={`${styles.leftColumn} ${mobileOpen ? styles.mobileOpen : ''} d-print-none`}
+                >
+                    <Sidebar layout={layout} onNavigate={() => setMobileOpen(false)} />
+                </div>
+            )}
 
             <header className={`${styles.darkHeader} d-print-none`}>
                 <div className={styles.headerContent}>
                     <div className={styles.headerCompany}>
-                        <button
-                            type="button"
-                            className={`${styles.sidebarToggleHeader} d-none d-md-inline-flex`}
-                            onClick={toggleSidebar}
-                            title={isOpen ? 'Collapse navigation' : 'Expand navigation'}
-                            aria-label={isOpen ? 'Collapse navigation' : 'Expand navigation'}
-                            aria-expanded={isOpen}
-                        >
-                            {isOpen ? <ArrowLeft size={16} /> : <ArrowRight size={16} />}
-                        </button>
-                        <button
-                            type="button"
-                            className={styles.mobileMenuButton}
-                            onClick={() => setMobileOpen(open => !open)}
-                            aria-label="Toggle navigation menu"
-                            aria-expanded={mobileOpen}
-                            aria-controls="staff-section-navigation"
-                        >
-                            <Menu size={18} />
-                        </button>
+                        {showSidebar && (
+                            <>
+                                <button
+                                    type="button"
+                                    className={`${styles.sidebarToggleHeader} d-none d-md-inline-flex`}
+                                    onClick={toggleSidebar}
+                                    title={isOpen ? 'Collapse navigation' : 'Expand navigation'}
+                                    aria-label={isOpen ? 'Collapse navigation' : 'Expand navigation'}
+                                    aria-expanded={isOpen}
+                                >
+                                    {isOpen ? <ArrowLeft size={16} /> : <ArrowRight size={16} />}
+                                </button>
+                                <button
+                                    type="button"
+                                    className={styles.mobileMenuButton}
+                                    onClick={() => setMobileOpen(open => !open)}
+                                    aria-label="Toggle navigation menu"
+                                    aria-expanded={mobileOpen}
+                                    aria-controls="staff-section-navigation"
+                                >
+                                    <Menu size={18} />
+                                </button>
+                            </>
+                        )}
                         {layout === 'slack' && <Image src="/pls-logo.png" alt="Prime Laboratory System" width={32} height={32} />}
                         <h2 className={styles.companyName} title={labName}>{labName}</h2>
                     </div>

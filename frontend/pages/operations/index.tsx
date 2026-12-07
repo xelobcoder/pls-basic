@@ -139,11 +139,10 @@ export default function Page() {
 
   function openVisit(billingIds: string[]) {
     if (billingIds.length === 0) return
-    if (billingIds.length === 1) {
-      router.push(`/operations/visit?billingId=${encodeURIComponent(billingIds[0])}`)
-      return
-    }
-    router.push(`/operations/visit?billingIds=${billingIds.map(id => encodeURIComponent(id)).join(',')}`)
+    const visitUrl = billingIds.length === 1
+      ? `/operations/visit?billingId=${encodeURIComponent(billingIds[0])}`
+      : `/operations/visit?billingIds=${billingIds.map(id => encodeURIComponent(id)).join(',')}`
+    window.open(visitUrl, '_blank', 'noopener,noreferrer')
   }
 
   const stats = useMemo(() => {

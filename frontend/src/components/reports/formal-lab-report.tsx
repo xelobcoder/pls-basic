@@ -316,15 +316,9 @@ export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [],
         return () => window.removeEventListener('keydown', handleKeyDown)
     })
 
-    if (loading) {
-        return <div className={styles.emptyState}>Loading report...</div>
-    }
-
-    if (reports.length === 0) {
-        return <div className={styles.emptyState}>No report data available.</div>
-    }
-
     useEffect(() => {
+        if (reports.length === 0) return
+
         let mounted = true
         customFetch<{ data?: FacilityRecord[] }>({ path: '/facilities' })
             .then(response => {
@@ -351,7 +345,15 @@ export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [],
                 }
             })
         return () => { mounted = false }
-    }, [company])
+    }, [company, reports.length])
+
+    if (loading) {
+        return <div className={styles.emptyState}>Loading report...</div>
+    }
+
+    if (reports.length === 0) {
+        return <div className={styles.emptyState}>No report data available.</div>
+    }
 
     const allSelected = reports.length > 0 && internallySelectedServiceIds.length === reports.length
     const isMulti = reports.length > 1

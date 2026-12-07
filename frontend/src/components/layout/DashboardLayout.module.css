@@ -424,6 +424,16 @@
     margin: 24px auto;
 }
 
+.noSidebar {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "header" "content";
+}
+
+.noSidebar .contentWrapper {
+    max-width: none;
+    padding: 18px 24px;
+}
+
 @media (max-width: 768px) {
     .container {
         grid-template-columns: minmax(0, 1fr);
@@ -458,7 +468,8 @@
     }
 
     .portal .contentWrapper,
-    .workspace .contentWrapper {
+    .workspace .contentWrapper,
+    .noSidebar .contentWrapper {
         padding: 12px;
     }
 

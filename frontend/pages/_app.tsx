@@ -102,7 +102,7 @@ function AuthenticatedShell({ Component, pageProps }: AuthenticatedShellProps) {
 
     return (
         <SidebarProvider>
-            <DashboardLayout>
+            <DashboardLayout showSidebar={router.pathname !== '/operations/visit'}>
                 <Component {...pageProps} />
             </DashboardLayout>
         </SidebarProvider>
