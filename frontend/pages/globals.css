@@ -733,6 +733,11 @@ textarea {
   background: #fff;
 }
 
+.testCategoriesPage {
+  min-height: calc(100dvh - var(--header-height, 58px));
+  background: #fff;
+}
+
 .drugsSettingsPage {
   min-height: calc(100dvh - var(--header-height, 58px));
   background: #fff;

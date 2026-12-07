@@ -6,14 +6,14 @@ import { SettingsPageShell } from '@/components/settings/SettingsPageShell'
 
 export default function TestCategoriesSettingsPage() {
   return (
-    <SettingsPageShell
-      title="Test Categories"
-      subtitle="Organize laboratory departments and investigation categories."
-      icon={Tags}
-    >
-      <div className="pls-card p-4">
+    <div className="testCategoriesPage">
+      <SettingsPageShell
+        title="Test Categories"
+        subtitle="Organize laboratory departments and investigation categories."
+        icon={Tags}
+      >
         <TestCategorySettings />
-      </div>
-    </SettingsPageShell>
+      </SettingsPageShell>
+    </div>
   )
 }
