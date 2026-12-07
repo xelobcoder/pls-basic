@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Alert, Button, Card, Form, Spinner } from 'react-bootstrap'
 import { toast } from 'sonner'
+import styles from './report-settings.module.css'
 import {
      DEFAULT_REPORT_SETTINGS,
      DEFAULT_RESULT_ENTRY_SETTINGS,
@@ -95,7 +96,7 @@ export default function ReportSettingsPanel() {
           <div className="d-flex flex-column gap-3">
                {error && <Alert variant="danger" className="mb-0">{error}</Alert>}
 
-               <Card className="border-0 shadow-sm">
+               <Card className={styles.section}>
                     <Card.Header>
                          <Card.Title className="mb-1">Report Header & Typography</Card.Title>
                          <div className="text-muted small">Branding used on every laboratory report and printed result.</div>
@@ -172,7 +173,7 @@ export default function ReportSettingsPanel() {
                     </Card.Footer>
                </Card>
 
-               <Card className="border-0 shadow-sm">
+               <Card className={styles.section}>
                     <Card.Header>
                          <Card.Title className="mb-1">Result Table</Card.Title>
                          <div className="text-muted small">Column names, value styling and abnormal flag highlighting.</div>
@@ -230,7 +231,7 @@ export default function ReportSettingsPanel() {
                     </Card.Footer>
                </Card>
 
-               <Card className="border-0 shadow-sm">
+               <Card className={styles.section}>
                     <Card.Header>
                          <Card.Title className="mb-1">Comments</Card.Title>
                          <div className="text-muted small">Formatting for clinical comments attached to a result.</div>
@@ -287,7 +288,7 @@ export default function ReportSettingsPanel() {
                     </Card.Footer>
                </Card>
 
-               <Card className="border-0 shadow-sm">
+               <Card className={styles.section}>
                     <Card.Header>
                          <Card.Title className="mb-1">Report Sections</Card.Title>
                          <div className="text-muted small">Control which supporting sections appear on the printed laboratory report.</div>
@@ -315,7 +316,7 @@ export default function ReportSettingsPanel() {
                     </Card.Footer>
                </Card>
 
-               <Card className="border-0 shadow-sm">
+               <Card className={styles.section}>
                     <Card.Header>
                          <Card.Title className="mb-1">Result Entry Rules</Card.Title>
                          <div className="text-muted small">Locking and validation controls applied while entering results.</div>

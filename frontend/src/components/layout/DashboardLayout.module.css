@@ -335,7 +335,7 @@
     --theme-sidebar-active: #ffcb05;
     --theme-sidebar-border: rgba(255, 255, 255, .08);
     --theme-header-text: #111827;
-    --theme-body-bg: #f5f7fa;
+    --theme-body-bg: #f8f9fa;
     --theme-accent: #004f71;
     font-size: 14px;
 }
@@ -349,7 +349,7 @@
     --theme-sidebar-active: #ffcb05;
     --theme-sidebar-border: #334155;
     --theme-header-text: #111827;
-    --theme-body-bg: #f5f7fa;
+    --theme-body-bg: #f8f9fa;
     --theme-accent: #004f71;
     grid-template-areas: "header header" "sidebar content";
     font-size: 13px;
@@ -369,7 +369,7 @@
     --theme-sidebar-active: rgba(255, 203, 5, 0.2);
     --theme-sidebar-border: #003b56;
     --theme-accent: #ffcb05;
-    --theme-body-bg: #f5f7fa;
+    --theme-body-bg: #f8f9fa;
 }
 
 .portal .contentWrapper {
@@ -431,7 +431,7 @@
 
 .noSidebar .contentWrapper {
     max-width: none;
-    padding: 18px 24px;
+    padding: 0;
 }
 
 @media (max-width: 768px) {
@@ -468,8 +468,7 @@
     }
 
     .portal .contentWrapper,
-    .workspace .contentWrapper,
-    .noSidebar .contentWrapper {
+    .workspace .contentWrapper {
         padding: 12px;
     }
 

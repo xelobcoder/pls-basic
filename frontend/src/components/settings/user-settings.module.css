@@ -1,0 +1,76 @@
+.section {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #000;
+  border-radius: 0.75rem;
+  background: #fff;
+  box-shadow: none;
+}
+
+.section :global(.card-header),
+.section :global(.card-body) {
+  background: #fff;
+}
+
+.section :global(.card-header) {
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.section :global(.card-body) {
+  padding: 1.25rem;
+}
+
+.description {
+  color: #64748b;
+  font-size: 0.875rem;
+}
+
+.roleBadge,
+.statusBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.roleBadge {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.statusBadge.active {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.statusBadge.inactive {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.statusDot {
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+:global([data-pls-tables]) .tableWrapper {
+  margin-top: 0;
+  border: 0;
+  border-radius: 0;
+  background: #fff;
+  box-shadow: none;
+}
+
+@media (max-width: 576px) {
+  .section :global(.card-header),
+  .section :global(.card-body) {
+    padding: 0.875rem;
+  }
+}

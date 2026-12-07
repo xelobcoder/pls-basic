@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { Card, Button } from "react-bootstrap"
 import { customFetch, customPost, customPut, customDelete } from "@/lib/api"
 import { PrimeTable } from "@/components/prime-table/PrimeTable"
@@ -9,6 +9,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { UserFormDialog } from "./user-form-dialog"
 import { toast } from "sonner"
+import styles from "./user-settings.module.css"
 
 export enum RoleType {
   Scientist = "scientist",
@@ -37,7 +38,7 @@ export const roleFormSchema = z.object({
 
 export default function UserSettings() {
   const [roles, setRoles] = useState<Role[]>([])
-  const [isLoading, setIsLoading] = useState(false)
+  const [isLoading, setIsLoading] = useState(true)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [selectedRole, setSelectedRole] = useState<Role | null>(null)
   const [showAll, setShowAll] = useState(false)
@@ -53,11 +54,7 @@ export default function UserSettings() {
     },
   })
 
-  useEffect(() => {
-    fetchRoles()
-  }, [showAll])
-
-  async function fetchRoles() {
+  const fetchRoles = useCallback(async () => {
     try {
       setIsLoading(true)
       const path = showAll ? '/roles/all' : '/roles'
@@ -68,7 +65,11 @@ export default function UserSettings() {
     } finally {
       setIsLoading(false)
     }
-  }
+  }, [showAll])
+
+  useEffect(() => {
+    void fetchRoles()
+  }, [fetchRoles])
 
   function handleEdit(role: Role) {
     setSelectedRole(role)
@@ -115,15 +116,31 @@ export default function UserSettings() {
     }
   }
 
+  const roleLabels: Record<RoleType, string> = {
+    [RoleType.Scientist]: "Scientist",
+    [RoleType.Admin]: "Admin",
+    [RoleType.Manager]: "Manager",
+    [RoleType.FrontDesk]: "Front Desk",
+  }
+
   const columns: ColumnDef<Role>[] = [
     { accessorKey: "username", header: "Username" },
-    { accessorKey: "role", header: "Role" },
-    { accessorKey: "mobile", header: "Mobile" },
+    {
+      accessorKey: "role",
+      header: "Role",
+      cell: ({ row }) => <span className={styles.roleBadge}>{roleLabels[row.original.role]}</span>,
+    },
+    {
+      accessorKey: "mobile",
+      header: "Mobile",
+      cell: ({ row }) => row.original.mobile || <span className="text-muted">Not provided</span>,
+    },
     {
       accessorKey: "active",
       header: "Status",
       cell: ({ row }) => (
-        <span className={row.original.status === 1 ? "text-success" : "text-danger"}>
+        <span className={`${styles.statusBadge} ${row.original.status === 1 ? styles.active : styles.inactive}`}>
+          <span className={styles.statusDot} aria-hidden="true" />
           {row.original.status === 1 ? "Active" : "Inactive"}
         </span>
       )
@@ -134,18 +151,31 @@ export default function UserSettings() {
         const role = row.original
         return (
           <div className="d-flex align-items-center gap-2">
-            <Button variant="outline-secondary" size="sm" onClick={() => handleEdit(role)}>
-              <Pencil size={16} />
+            <Button
+              variant="outline-secondary"
+              size="sm"
+              onClick={() => handleEdit(role)}
+              aria-label={`Edit ${role.username}`}
+              title={`Edit ${role.username}`}
+            >
+              <Pencil size={16} aria-hidden="true" />
             </Button>
             <Button
               variant={role.status === 1 ? "outline-danger" : "outline-primary"}
               size="sm"
               onClick={() => handleToggleActive(role)}
+              aria-label={`${role.status === 1 ? "Deactivate" : "Activate"} ${role.username}`}
             >
               {role.status === 1 ? "Deactivate" : "Activate"}
             </Button>
-            <Button variant="outline-danger" size="sm" onClick={() => handleDelete(role)}>
-              <Trash size={16} />
+            <Button
+              variant="outline-danger"
+              size="sm"
+              onClick={() => handleDelete(role)}
+              aria-label={`Delete ${role.username}`}
+              title={`Delete ${role.username}`}
+            >
+              <Trash size={16} aria-hidden="true" />
             </Button>
           </div>
         )
@@ -196,22 +226,23 @@ export default function UserSettings() {
   }
 
   return (
-    <Card>
+    <Card className={styles.section}>
       <Card.Header>
-        <div className="d-flex justify-content-between align-items-center">
+        <div className="d-flex justify-content-between align-items-center flex-wrap gap-3">
           <div>
-            <Card.Title>User Management</Card.Title>
-            <div className="text-muted small">Manage system users and their access</div>
+            <Card.Title className="mb-1">User Management</Card.Title>
+            <div className={styles.description}>Manage staff accounts, roles, and access status.</div>
           </div>
           <div className="d-flex gap-2">
             <Button
               variant="outline-secondary"
               size="sm"
               onClick={() => setShowAll(!showAll)}
+              aria-pressed={showAll}
             >
               {showAll ? "Show Active Only" : "Show All Users"}
             </Button>
-            <Button variant="outline-primary" size="sm" onClick={() => setIsDialogOpen(true)}>
+            <Button variant="primary" size="sm" onClick={() => setIsDialogOpen(true)}>
               <Plus className="me-2" size={16} />
               Add User
             </Button>
@@ -222,6 +253,7 @@ export default function UserSettings() {
         <PrimeTable
           columns={columns}
           data={roles}
+          wrapperClassName={styles.tableWrapper}
           pageCount={1}
           pagination={{ pageIndex: 0, pageSize: roles.length }}
           onPaginationChange={() => { }}

@@ -1,0 +1,13 @@
+.section {
+  overflow: hidden;
+  border: 1px solid #000;
+  border-radius: 0.75rem;
+  background: #fff;
+  box-shadow: none;
+}
+
+.section :global(.card-header),
+.section :global(.card-body),
+.section :global(.card-footer) {
+  background: #fff;
+}

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react"
-import { Card, Button, Dropdown, Form, InputGroup } from "react-bootstrap"
+import { Button, Dropdown, Form, InputGroup } from "react-bootstrap"
 import { customFetch, customPost, customPut, customDelete } from "@/lib/api"
 import { PrimeTable } from "@/components/prime-table/PrimeTable"
 import { ColumnDef } from "@tanstack/react-table"
@@ -276,54 +276,53 @@ export default function TestPanelSettings() {
   }
 
   return (
-    <Card>
-      <Card.Header>
-        <div className="d-flex justify-content-between align-items-center">
-          <div>
-            <Card.Title>Test Panel Settings</Card.Title>
-            <div className="text-muted small">Manage laboratory test panels and configurations</div>
-          </div>
-          <Button variant="outline-primary" size="sm" onClick={() => setIsDialogOpen(true)}>
-            <Plus size={16} className="me-2" />
-            Add Test Panel
-          </Button>
+    <section className="testPanelSettingsContent">
+      <div className="d-flex justify-content-between align-items-center gap-3 pb-3 mb-3 border-bottom">
+        <div>
+          <h2 className="h5 mb-1">Test Panel Settings</h2>
+          <div className="text-muted small">Manage laboratory test panels and configurations</div>
         </div>
-      </Card.Header>
-      <Card.Body>
-        <div className="mb-3">
-          <InputGroup>
-            <InputGroup.Text>
-              <Search size={18} />
-            </InputGroup.Text>
-            <Form.Control
-              placeholder="Search by Test ID, Name, or Category..."
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-            />
-            {searchInput && (
-              <Button
-                variant="outline-secondary"
-                onClick={() => setSearchInput("")}
-              >
-                <X size={18} />
-              </Button>
-            )}
-          </InputGroup>
-          {filteredPanels.length > 0 && (
-            <div className="text-muted small mt-2">
-              Showing {filteredPanels.length} of {testPanels.length} test panels
-            </div>
+        <Button variant="outline-primary" size="sm" onClick={() => setIsDialogOpen(true)}>
+          <Plus size={16} className="me-2" />
+          Add Test Panel
+        </Button>
+      </div>
+      <div className="mb-3">
+        <InputGroup>
+          <InputGroup.Text>
+            <Search size={18} />
+          </InputGroup.Text>
+          <Form.Control
+            placeholder="Search by Test ID, Name, or Category..."
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+          />
+          {searchInput && (
+            <Button
+              variant="outline-secondary"
+              onClick={() => setSearchInput("")}
+            >
+              <X size={18} />
+            </Button>
           )}
-        </div>
-        <PrimeTable
-          columns={columns}
-          data={filteredPanels}
-          pageCount={1}
-          pagination={{ pageIndex: 0, pageSize: filteredPanels.length }}
-          onPaginationChange={() => { }}
-          isLoading={isLoading}
-        />
-      </Card.Body>
+        </InputGroup>
+        {filteredPanels.length > 0 && (
+          <div className="text-muted small mt-2">
+            Showing {filteredPanels.length} of {testPanels.length} test panels
+          </div>
+        )}
+      </div>
+
+      <PrimeTable
+        columns={columns}
+        data={filteredPanels}
+        wrapperClassName="testPanelTableWrapper"
+        pageCount={1}
+        pagination={{ pageIndex: 0, pageSize: filteredPanels.length }}
+        onPaginationChange={() => { }}
+        isLoading={isLoading}
+      />
+
       <TestPanelDialog
         open={isDialogOpen}
         onOpenChange={setIsDialogOpen}
@@ -332,6 +331,6 @@ export default function TestPanelSettings() {
         onSubmit={handleSubmit}
         isLoading={isLoading}
       />
-    </Card>
+    </section>
   )
 }

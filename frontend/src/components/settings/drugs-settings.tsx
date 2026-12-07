@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { Button, Card, Col, Form, Row, Spinner, Table } from "react-bootstrap"
+import { Plus, Save } from "lucide-react"
 import { toast } from "sonner"
 import { customDelete, customFetch, customPost, customPut } from "@/lib/api"
+import styles from "./drugs-settings.module.css"
 
 type DrugCategory = {
     id: number
@@ -29,7 +31,7 @@ type LinkedDrugsResponse = {
 }
 
 export default function DrugsSettings() {
-    const [isLoading, setIsLoading] = useState(false)
+    const [isLoading, setIsLoading] = useState(true)
     const [isSavingLinks, setIsSavingLinks] = useState(false)
 
     const [categories, setCategories] = useState<DrugCategory[]>([])
@@ -51,7 +53,7 @@ export default function DrugsSettings() {
         [testPanels, selectedTestId]
     )
 
-    async function loadAll() {
+    const loadAll = useCallback(async () => {
         try {
             setIsLoading(true)
             const [categoriesRes, drugsRes, panelsRes] = await Promise.all([
@@ -64,19 +66,17 @@ export default function DrugsSettings() {
             setDrugs(drugsRes)
             setTestPanels(panelsRes)
 
-            if (!selectedTestId && panelsRes.length > 0) {
-                setSelectedTestId(panelsRes[0].testId)
-            }
+            setSelectedTestId(current => current || panelsRes[0]?.testId || "")
         } catch {
             toast.error("Failed to load drugs settings")
         } finally {
             setIsLoading(false)
         }
-    }
+    }, [])
 
     useEffect(() => {
-        loadAll()
-    }, [])
+        void loadAll()
+    }, [loadAll])
 
     async function loadLinkedDrugs(testId: string) {
         if (!testId) {
@@ -244,40 +244,69 @@ export default function DrugsSettings() {
     }
 
     return (
-        <div className="d-flex flex-column gap-3">
-            <Card>
+        <div className={styles.layout}>
+            <Card className={`drugsSettingsSection ${styles.section}`}>
                 <Card.Header>
                     <Card.Title className="mb-0">Drug Categories</Card.Title>
+                    <p className={styles.sectionDescription}>Create groups to organize antimicrobial agents.</p>
                 </Card.Header>
                 <Card.Body>
-                    <Form onSubmit={handleCreateCategory}>
-                        <Row className="g-2 align-items-end">
+                    <Form className="drugsSettingsForm" onSubmit={handleCreateCategory}>
+                        <Row className="g-3 align-items-end">
+                            <Col md={5}>
+                                <Form.Group controlId="drug-category-name">
+                                    <Form.Label className={styles.formLabel}>Category Name</Form.Label>
+                                    <Form.Control
+                                        value={categoryName}
+                                        onChange={e => setCategoryName(e.target.value)}
+                                        placeholder="e.g. Antibiotics"
+                                        required
+                                    />
+                                </Form.Group>
+                            </Col>
                             <Col md={4}>
-                                <Form.Label>Category Name</Form.Label>
-                                <Form.Control value={categoryName} onChange={e => setCategoryName(e.target.value)} />
+                                <Form.Group controlId="drug-category-description">
+                                    <Form.Label className={styles.formLabel}>Description</Form.Label>
+                                    <Form.Control
+                                        value={categoryDescription}
+                                        onChange={e => setCategoryDescription(e.target.value)}
+                                        placeholder="Optional details"
+                                    />
+                                </Form.Group>
                             </Col>
-                            <Col md={6}>
-                                <Form.Label>Description</Form.Label>
-                                <Form.Control value={categoryDescription} onChange={e => setCategoryDescription(e.target.value)} />
-                            </Col>
-                            <Col md={2}>
-                                <Button type="submit" variant="outline-primary" className="w-100">Add Category</Button>
+                            <Col md={3}>
+                                <Button
+                                    type="submit"
+                                    variant="primary"
+                                    className={`w-100 ${styles.actionButton}`}
+                                    disabled={isLoading || !categoryName.trim()}
+                                >
+                                    <Plus size={16} aria-hidden="true" />
+                                    Add Category
+                                </Button>
                             </Col>
                         </Row>
                     </Form>
 
-                    <div className="table-responsive mt-3">
-                        <Table size="sm" striped>
+                    <div className={`table-responsive mt-3 ${styles.tableWrap}`}>
+                        <Table size="sm" className={styles.dataTable} aria-label="Drug categories">
                             <thead>
                                 <tr>
-                                    <th>ID</th>
+                                    <th>Category ID</th>
                                     <th>Name</th>
                                     <th>Description</th>
                                     <th>Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {categories.map(category => (
+                                {isLoading ? (
+                                    <tr>
+                                        <td colSpan={4} className={styles.tableMessage}>
+                                            <Spinner animation="border" size="sm" className="me-2" />
+                                            Loading categories...
+                                        </td>
+                                    </tr>
+                                ) : categories.map(category => (
                                     <tr key={category.id}>
                                         <td>{category.categoryId}</td>
                                         <td>{category.name}</td>
@@ -289,8 +318,10 @@ export default function DrugsSettings() {
                                         </td>
                                     </tr>
                                 ))}
-                                {categories.length === 0 && (
-                                    <tr><td colSpan={4} className="text-center text-muted">No categories found.</td></tr>
+                                {!isLoading && categories.length === 0 && (
+                                    <tr>
+                                        <td colSpan={4} className={styles.tableMessage}>No categories yet. Add one above to get started.</td>
+                                    </tr>
                                 )}
                             </tbody>
                         </Table>
@@ -298,34 +329,60 @@ export default function DrugsSettings() {
                 </Card.Body>
             </Card>
 
-            <Card>
+            <Card className={`drugsSettingsSection ${styles.section}`}>
                 <Card.Header>
                     <Card.Title className="mb-0">Drugs</Card.Title>
+                    <p className={styles.sectionDescription}>Add antimicrobial agents and assign each one a category.</p>
                 </Card.Header>
                 <Card.Body>
-                    <Form onSubmit={handleCreateDrug}>
-                        <Row className="g-2 align-items-end">
+                    <Form className="drugsSettingsForm" onSubmit={handleCreateDrug}>
+                        <Row className="g-3 align-items-end">
                             <Col md={5}>
-                                <Form.Label>Drug Name</Form.Label>
-                                <Form.Control value={drugName} onChange={e => setDrugName(e.target.value)} />
+                                <Form.Group controlId="drug-name">
+                                    <Form.Label className={styles.formLabel}>Drug Name</Form.Label>
+                                    <Form.Control
+                                        value={drugName}
+                                        onChange={e => setDrugName(e.target.value)}
+                                        placeholder="Enter a drug name"
+                                        required
+                                    />
+                                </Form.Group>
                             </Col>
-                            <Col md={5}>
-                                <Form.Label>Category</Form.Label>
-                                <Form.Select value={drugCategoryId} onChange={e => setDrugCategoryId(e.target.value ? Number(e.target.value) : "")}>
-                                    <option value="">Select category</option>
-                                    {categories.map(category => (
-                                        <option key={category.id} value={category.id}>{category.name}</option>
-                                    ))}
-                                </Form.Select>
+                            <Col md={4}>
+                                <Form.Group controlId="drug-category">
+                                    <Form.Label className={styles.formLabel}>Category</Form.Label>
+                                    <Form.Select
+                                        value={drugCategoryId}
+                                        onChange={e => setDrugCategoryId(e.target.value ? Number(e.target.value) : "")}
+                                        disabled={isLoading || categories.length === 0}
+                                        required
+                                    >
+                                        <option value="">Select category</option>
+                                        {categories.map(category => (
+                                            <option key={category.id} value={category.id}>{category.name}</option>
+                                        ))}
+                                    </Form.Select>
+                                    {categories.length === 0 && !isLoading && (
+                                        <Form.Text className={styles.fieldHint}>Add a category before adding drugs.</Form.Text>
+                                    )}
+                                </Form.Group>
                             </Col>
-                            <Col md={2}>
-                                <Button type="submit" variant="outline-primary" className="w-100">Add Drug</Button>
+                            <Col md={3}>
+                                <Button
+                                    type="submit"
+                                    variant="primary"
+                                    className={`w-100 ${styles.actionButton}`}
+                                    disabled={isLoading || !drugName.trim() || !drugCategoryId}
+                                >
+                                    <Plus size={16} aria-hidden="true" />
+                                    Add Drug
+                                </Button>
                             </Col>
                         </Row>
                     </Form>
 
-                    <div className="table-responsive mt-3">
-                        <Table size="sm" striped>
+                    <div className={`table-responsive mt-3 ${styles.tableWrap}`}>
+                        <Table size="sm" className={styles.dataTable} aria-label="Drugs">
                             <thead>
                                 <tr>
                                     <th>Drug ID</th>
@@ -335,7 +392,14 @@ export default function DrugsSettings() {
                                 </tr>
                             </thead>
                             <tbody>
-                                {drugs.map(drug => (
+                                {isLoading ? (
+                                    <tr>
+                                        <td colSpan={4} className={styles.tableMessage}>
+                                            <Spinner animation="border" size="sm" className="me-2" />
+                                            Loading drugs...
+                                        </td>
+                                    </tr>
+                                ) : drugs.map(drug => (
                                     <tr key={drug.primKey}>
                                         <td>{drug.drugId}</td>
                                         <td>{drug.name}</td>
@@ -347,8 +411,10 @@ export default function DrugsSettings() {
                                         </td>
                                     </tr>
                                 ))}
-                                {drugs.length === 0 && (
-                                    <tr><td colSpan={4} className="text-center text-muted">No drugs found.</td></tr>
+                                {!isLoading && drugs.length === 0 && (
+                                    <tr>
+                                        <td colSpan={4} className={styles.tableMessage}>No drugs yet. Add one above to get started.</td>
+                                    </tr>
                                 )}
                             </tbody>
                         </Table>
@@ -356,82 +422,113 @@ export default function DrugsSettings() {
                 </Card.Body>
             </Card>
 
-            <Card>
+            <Card className={`drugsSettingsSection ${styles.section} ${styles.linkSection}`}>
                 <Card.Header>
-                    <Card.Title className="mb-0">Link Drugs To Test Panels</Card.Title>
+                    <Card.Title className="mb-0">Link Drugs to Test Panels</Card.Title>
+                    <p className={styles.sectionDescription}>Choose the antimicrobial agents available for a panel’s sensitivity testing.</p>
                 </Card.Header>
                 <Card.Body>
-                    <Row className="g-2 mb-3">
+                    <Row className="g-3 mb-3">
                         <Col md={6}>
-                            <Form.Label>Test Panel</Form.Label>
-                            <Form.Select value={selectedTestId} onChange={e => setSelectedTestId(e.target.value)}>
-                                <option value="">Select test panel</option>
-                                {testPanels.map(panel => (
-                                    <option key={panel.testId} value={panel.testId}>
-                                        {panel.testId} - {panel.name}{panel.hasDrugs ? "" : " (No Drugs)"}
-                                    </option>
-                                ))}
-                            </Form.Select>
+                            <Form.Group controlId="drug-link-test-panel">
+                                <Form.Label className={styles.formLabel}>Test Panel</Form.Label>
+                                <Form.Select value={selectedTestId} onChange={e => setSelectedTestId(e.target.value)} disabled={isLoading}>
+                                    <option value="">Select test panel</option>
+                                    {testPanels.map(panel => (
+                                        <option key={panel.testId} value={panel.testId}>
+                                            {panel.testId} - {panel.name}{panel.hasDrugs ? "" : " (No Drugs)"}
+                                        </option>
+                                    ))}
+                                </Form.Select>
+                            </Form.Group>
                         </Col>
                         <Col md={6}>
-                            <Form.Label>Search Drugs</Form.Label>
-                            <Form.Control
-                                type="search"
-                                placeholder="Search by drug ID, name, category"
-                                value={drugSearch}
-                                onChange={e => setDrugSearch(e.target.value)}
-                            />
+                            <Form.Group controlId="drug-link-search">
+                                <Form.Label className={styles.formLabel}>Search Drugs</Form.Label>
+                                <Form.Control
+                                    type="search"
+                                    placeholder="Search by drug ID, name, or category"
+                                    value={drugSearch}
+                                    onChange={e => setDrugSearch(e.target.value)}
+                                    disabled={isLoading || !selectedPanel?.hasDrugs}
+                                />
+                            </Form.Group>
                         </Col>
                     </Row>
 
                     {isLoading ? (
-                        <div className="text-center py-4"><Spinner animation="border" /></div>
+                        <div className={styles.selectionNotice} role="status">
+                            <Spinner animation="border" size="sm" className="me-2" />
+                            Loading test panels and drugs...
+                        </div>
+                    ) : !selectedTestId ? (
+                        <div className={styles.selectionNotice}>Select a test panel to manage its linked drugs.</div>
                     ) : selectedPanel && !selectedPanel.hasDrugs ? (
-                        <div className="text-muted py-3">
-                            This test panel has <strong>Has Drugs = No</strong>. Enable it in Test Panel Settings to manage linked drugs.
+                        <div className={styles.selectionNotice}>
+                            This panel does not support drugs. Enable Has Drugs in Test Panel Settings to manage its links.
                         </div>
                     ) : (
-                        <div className="table-responsive" style={{ maxHeight: 360 }}>
-                            <Table size="sm" striped>
-                                <thead>
-                                    <tr>
-                                        <th style={{ width: 64 }}>Link</th>
-                                        <th>Drug ID</th>
-                                        <th>Name</th>
-                                        <th>Category</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {filteredDrugs.map(drug => (
-                                        <tr key={drug.primKey}>
-                                            <td>
-                                                <Form.Check
-                                                    type="checkbox"
-                                                    checked={selectedDrugIds.includes(drug.drugId)}
-                                                    onChange={() => toggleDrugSelection(drug.drugId)}
-                                                    disabled={!selectedTestId}
-                                                />
-                                            </td>
-                                            <td>{drug.drugId}</td>
-                                            <td>{drug.name}</td>
-                                            <td>{categoryById.get(drug.categoryId)?.name || "-"}</td>
+                        <>
+                            <div className={styles.tableMeta} aria-live="polite">
+                                <span>Showing {filteredDrugs.length} of {drugs.length} drugs</span>
+                                <span>{selectedDrugIds.length} selected</span>
+                            </div>
+                            <div className={`table-responsive ${styles.tableWrap} ${styles.linkTableWrap}`}>
+                                <Table size="sm" className={styles.dataTable} aria-label="Drugs available for selected test panel">
+                                    <thead>
+                                        <tr>
+                                            <th className={styles.checkboxColumn}>Link</th>
+                                            <th>Drug ID</th>
+                                            <th>Name</th>
+                                            <th>Category</th>
                                         </tr>
-                                    ))}
-                                    {filteredDrugs.length === 0 && (
-                                        <tr><td colSpan={4} className="text-center text-muted">No drugs found for this filter.</td></tr>
-                                    )}
-                                </tbody>
-                            </Table>
-                        </div>
+                                    </thead>
+                                    <tbody>
+                                        {filteredDrugs.map(drug => (
+                                            <tr key={drug.primKey}>
+                                                <td className={styles.checkboxColumn}>
+                                                    <Form.Check
+                                                        type="checkbox"
+                                                        checked={selectedDrugIds.includes(drug.drugId)}
+                                                        onChange={() => toggleDrugSelection(drug.drugId)}
+                                                        aria-label={`Link ${drug.name} to selected test panel`}
+                                                    />
+                                                </td>
+                                                <td>{drug.drugId}</td>
+                                                <td>{drug.name}</td>
+                                                <td>{categoryById.get(drug.categoryId)?.name || "-"}</td>
+                                            </tr>
+                                        ))}
+                                        {filteredDrugs.length === 0 && (
+                                            <tr>
+                                                <td colSpan={4} className={styles.tableMessage}>
+                                                    {drugSearch ? "No drugs match your search." : "No drugs available. Add a drug above to get started."}
+                                                </td>
+                                            </tr>
+                                        )}
+                                    </tbody>
+                                </Table>
+                            </div>
+                        </>
                     )}
 
                     <div className="d-flex justify-content-end mt-3">
                         <Button
-                            variant="outline-primary"
-                            disabled={!selectedTestId || isSavingLinks}
+                            variant="primary"
+                            disabled={!selectedPanel?.hasDrugs || isLoading || isSavingLinks}
                             onClick={handleSaveLinks}
                         >
-                            {isSavingLinks ? "Saving..." : `Save Links (${selectedDrugIds.length})`}
+                            {isSavingLinks ? (
+                                <>
+                                    <Spinner animation="border" size="sm" className="me-2" />
+                                    Saving...
+                                </>
+                            ) : (
+                                <>
+                                    <Save size={16} className="me-2" aria-hidden="true" />
+                                    Save Links ({selectedDrugIds.length})
+                                </>
+                            )}
                         </Button>
                     </div>
                 </Card.Body>

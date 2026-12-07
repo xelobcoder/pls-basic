@@ -6,14 +6,14 @@ import { SettingsPageShell } from '@/components/settings/SettingsPageShell'
 
 export default function DrugsSettingsPage() {
   return (
-    <SettingsPageShell
-      title="Drugs & Antibiotics"
-      subtitle="Manage antimicrobial agents and drug categories for microbiology sensitivity testing."
-      icon={Pill}
-    >
-      <div className="pls-card p-4">
+    <div className="drugsSettingsPage">
+      <SettingsPageShell
+        title="Drugs & Antibiotics"
+        subtitle="Manage antimicrobial agents and drug categories for microbiology sensitivity testing."
+        icon={Pill}
+      >
         <DrugsSettings />
-      </div>
-    </SettingsPageShell>
+      </SettingsPageShell>
+    </div>
   )
 }

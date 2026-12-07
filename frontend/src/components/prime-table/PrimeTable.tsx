@@ -20,6 +20,7 @@ interface PrimeTableProps<TData, TValue> {
     pagination: PaginationState;
     onPaginationChange: OnChangeFn<PaginationState>;
     isLoading?: boolean;
+    wrapperClassName?: string;
     rowStyling?: { type: 'custom'; getRowStyle?: (row: TData) => React.CSSProperties; getRowClassName?: (row: TData) => string };
 }
 
@@ -30,6 +31,7 @@ export function PrimeTable<TData, TValue>({
     pagination,
     onPaginationChange,
     isLoading = false,
+    wrapperClassName,
     rowStyling,
 }: PrimeTableProps<TData, TValue>) {
     const [sorting, setSorting] = React.useState<SortingState>([]);
@@ -54,7 +56,7 @@ export function PrimeTable<TData, TValue>({
     });
 
     return (
-        <div className={styles.tablewrapper}>
+        <div className={`${styles.tablewrapper}${wrapperClassName ? ` ${wrapperClassName}` : ''}`}>
             <div className="pls-table-controls border-0 rounded-0">
                 <div className="small text-muted">
                     Current Page: {table.getState().pagination.pageIndex + 1}

@@ -249,6 +249,17 @@ export function ServiceResultEntryPanel({
   }
 
   if (loading) {
+    const loadingContent = (
+      <div className="placeholder-glow">
+        <span className="placeholder col-3"></span>{' '}
+        <span className="placeholder col-5"></span>
+      </div>
+    )
+
+    if (compact) {
+      return <div className="py-2">{loadingContent}</div>
+    }
+
     return (
       <Card className="mb-3">
         <Card.Header>
@@ -256,19 +267,14 @@ export function ServiceResultEntryPanel({
             <span className="placeholder col-4"></span>
           </div>
         </Card.Header>
-        <Card.Body>
-          <div className="placeholder-glow">
-            <span className="placeholder col-3"></span>{' '}
-            <span className="placeholder col-5"></span>
-          </div>
-        </Card.Body>
+        <Card.Body>{loadingContent}</Card.Body>
       </Card>
     )
   }
 
   if (!service) {
     return (
-      <Alert variant="danger" className="mb-3">
+      <Alert variant="danger" className={compact ? 'mb-0' : 'mb-3'}>
         {loadError || 'Unable to load this test result.'}
       </Alert>
     )
@@ -277,7 +283,7 @@ export function ServiceResultEntryPanel({
   const status = service.result?.status || 'pending'
 
   return (
-    <div className={compact ? 'border rounded p-3 mb-4 bg-white shadow-sm' : ''}>
+    <div className={compact ? 'mb-0' : ''}>
       <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
         <div className="d-flex align-items-center gap-2">
           <span

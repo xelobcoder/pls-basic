@@ -288,7 +288,7 @@ export default function LaboratoryVisitPage() {
 
   if (loading) {
     return (
-      <div className="pls-page-container">
+      <div className="pls-page-container visitWorkspacePage">
         <div className="pls-card p-5 text-center text-muted">
           <span className="spinner-border spinner-border-sm me-2" />
           Loading laboratory visit workspace...
@@ -299,7 +299,7 @@ export default function LaboratoryVisitPage() {
 
   if (!activeVisit) {
     return (
-      <div className="pls-page-container">
+      <div className="pls-page-container visitWorkspacePage">
         <div className="alert alert-warning d-flex justify-content-between align-items-center">
           <span>No visit selected. Open a request from Daily Requests.</span>
           <Button size="sm" variant="outline-primary" onClick={() => router.push('/operations')}>
@@ -315,10 +315,10 @@ export default function LaboratoryVisitPage() {
   const primaryStatus = primaryService ? activeVisit.statusMap[primaryService.id] || 'pending' : 'pending'
 
   return (
-    <div className="pls-page-container">
-      {/* Top Patient & Action Header Card (matching Lobnos Visit page) */}
-      <div className="pls-card p-3">
-        <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-3 mb-3 border-bottom">
+    <div className="pls-page-container visitWorkspacePage">
+      <div className="visitWorkspaceShell">
+        <div className="visitPatientHeader">
+        <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-2 mb-2 border-bottom visitPatientDetailsRow">
           <div className="d-flex flex-wrap align-items-center gap-3">
             <Button variant="outline-secondary" size="sm" onClick={() => router.push('/operations')}>
               <ArrowLeft size={14} className="me-1" />
@@ -326,7 +326,7 @@ export default function LaboratoryVisitPage() {
             </Button>
             <div>
               <div className="d-flex align-items-center gap-2">
-                <h1 className="h5 fw-bold mb-0">{fullName(client, activeVisit.billing.patientId)}</h1>
+                <h1 className="h5 fw-bold mb-0 visitPatientName">{fullName(client, activeVisit.billing.patientId)}</h1>
                 <span
                   className={`badge text-capitalize ${
                     payStatus === 'paid'
@@ -339,7 +339,7 @@ export default function LaboratoryVisitPage() {
                   {payStatus}
                 </span>
               </div>
-              <div className="small text-muted">
+              <div className="small text-muted visitPatientMeta">
                 Patient ID: <code>{activeVisit.billing.patientId || '—'}</code>
                 {client?.age !== undefined ? ` · ${client.age} ${client.ageType || 'Yrs'}` : ''}
                 {client?.gender ? ` (${client.gender})` : ''}
@@ -359,7 +359,7 @@ export default function LaboratoryVisitPage() {
           </div>
         </div>
 
-        <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 visitActionBar">
           <div className="d-flex flex-wrap align-items-center gap-2">
             <Button
               variant="outline-primary"
@@ -420,7 +420,7 @@ export default function LaboratoryVisitPage() {
 
       {/* Multi-patient switcher strip when opened with multiple selected requests */}
       {visits.length > 1 ? (
-        <div className="pls-card p-2">
+        <div className="visitPatientSwitcher">
           <div className="d-flex flex-wrap align-items-center gap-2">
             <span className="small fw-bold text-uppercase text-muted px-2">
               Selected Visits ({visits.length}):
@@ -443,14 +443,13 @@ export default function LaboratoryVisitPage() {
       ) : null}
 
       {/* Lobnos 3-column Visit Split View */}
-      <div className="pls-card">
         <div className="row g-0">
           {/* Left: Tests List */}
-          <div className="col-12 col-lg-3 border-end">
-            <div className="px-3 py-2 border-bottom d-flex align-items-center justify-content-between bg-light">
+          <div className="col-12 col-lg-3 border-end visitPaneColumn">
+            <div className="px-3 py-2 border-bottom d-flex align-items-center justify-content-between bg-body-tertiary visitPaneHeader">
               <div>
                 <div className="fw-semibold">Tests</div>
-                <div className="text-muted" style={{ fontSize: '0.78rem' }}>
+                <div className="text-muted" style={{ fontSize: '0.8rem' }}>
                   {selectedServiceIds.length} of {activeVisit.services.length} selected
                 </div>
               </div>
@@ -460,7 +459,7 @@ export default function LaboratoryVisitPage() {
                   : 'Select all'}
               </Button>
             </div>
-            <div className="p-3">
+            <div className="p-3 visitPaneBody">
               <input
                 type="text"
                 className="form-control form-control-sm mb-2"
@@ -503,21 +502,21 @@ export default function LaboratoryVisitPage() {
                         <div className="text-start flex-grow-1" style={{ minWidth: 0 }}>
                           <div className="fw-semibold text-truncate">{svc.panelName || svc.testId}</div>
                           <div
-                            style={{ fontSize: '0.78rem' }}
+                            style={{ fontSize: '0.85rem' }}
                             className={isPrimary ? 'text-white-50' : 'text-muted'}
                           >
                             Svc: {svc.id} • Test: {svc.testId}
                           </div>
                           {svc.categoryName ? (
                             <div
-                              style={{ fontSize: '0.74rem' }}
+                              style={{ fontSize: '0.8rem' }}
                               className={isPrimary ? 'text-white-50' : 'text-muted'}
                             >
                               {svc.categoryName}
                             </div>
                           ) : null}
                         </div>
-                        <span className={`badge ${badgeClass} text-capitalize`} style={{ fontSize: '0.68rem' }}>
+                        <span className={`badge ${badgeClass} text-capitalize`}>
                           {status}
                         </span>
                       </button>
@@ -529,14 +528,14 @@ export default function LaboratoryVisitPage() {
           </div>
 
           {/* Center: Result Entry */}
-          <div className="col-12 col-lg-6 border-end">
-            <div className="px-3 py-2 border-bottom d-flex align-items-center justify-content-between bg-light">
+          <div className="col-12 col-lg-6 border-end visitPaneColumn">
+            <div className="px-3 py-2 border-bottom d-flex align-items-center justify-content-between bg-body-tertiary visitPaneHeader">
               <div className="fw-semibold">Result Entry</div>
               <div className="text-muted small">
                 {selectedServices.length} test{selectedServices.length === 1 ? '' : 's'} loaded
               </div>
             </div>
-            <div className="p-3">
+            <div className="p-3 visitPaneBody">
               {selectedServices.length === 0 ? (
                 <div className="alert alert-secondary mb-0">
                   Click a test on the left to load its result form, or check multiple tests to enter results together.
@@ -555,8 +554,8 @@ export default function LaboratoryVisitPage() {
           </div>
 
           {/* Right: Workflow & Timeline */}
-          <div className="col-12 col-lg-3">
-            <div className="px-3 py-2 border-bottom d-flex align-items-center justify-content-between bg-light">
+          <div className="col-12 col-lg-3 visitPaneColumn">
+            <div className="px-3 py-2 border-bottom d-flex align-items-center justify-content-between bg-body-tertiary visitPaneHeader">
               <div className="fw-semibold">Timeline</div>
               {primaryService ? (
                 <span
@@ -572,7 +571,7 @@ export default function LaboratoryVisitPage() {
                 </span>
               ) : null}
             </div>
-            <div className="p-3">
+            <div className="p-3 visitPaneBody">
               {!primaryService ? (
                 <div className="text-muted small">Select a test to view its workflow timeline.</div>
               ) : (

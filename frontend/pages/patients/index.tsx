@@ -239,7 +239,7 @@ export default function PatientsPage() {
 
 
   return (
-    <div className="pls-page-container">
+    <div className="pls-page-container patientsDirectoryPage">
       <div className="pls-page-header">
         <div className="pls-page-title-group">
           <h1 className="pls-page-title">

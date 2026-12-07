@@ -1,0 +1,166 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+}
+
+.section {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #000;
+  border-radius: 0.75rem;
+  background: #fff;
+  box-shadow: none;
+}
+
+.section :global(.card-header),
+.section :global(.card-body),
+.section :global(.card-footer) {
+  background: #fff;
+}
+
+.section :global(.card-header) {
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.section :global(.card-body) {
+  padding: 1.25rem;
+}
+
+.section :global(.card-title) {
+  color: #111827;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.linkSection {
+  grid-column: auto;
+}
+
+.sectionDescription {
+  margin: 0.35rem 0 0;
+  color: #64748b;
+  font-size: 0.875rem;
+}
+
+.formLabel {
+  margin-bottom: 0.375rem;
+  color: #1f2937;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.fieldHint {
+  color: #64748b;
+  font-size: 0.8125rem;
+}
+
+.actionButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 38px;
+}
+
+.tableWrap {
+  max-width: 100%;
+  overflow: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.5rem;
+}
+
+.linkTableWrap {
+  max-height: 360px;
+}
+
+.linkTableWrap :global(thead th) {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.dataTable {
+  min-width: 520px;
+  margin-bottom: 0;
+}
+
+:global([data-pls-tables]) .section .dataTable :global(th) {
+  padding: 0.7rem 0.75rem !important;
+  border-bottom: 1px solid #d1d5db;
+  background: #f8fafc !important;
+  color: #111827;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+:global([data-pls-tables]) .section .dataTable :global(td) {
+  padding: 0.65rem 0.75rem !important;
+  border-bottom: 1px solid #e5e7eb;
+  vertical-align: middle;
+}
+
+:global([data-pls-tables]) .section .dataTable :global(tbody tr:nth-child(even) > *) {
+  background: #f8fafc;
+}
+
+:global([data-pls-tables]) .section .dataTable :global(tbody tr:hover > *) {
+  background: #f1f5f9;
+}
+
+:global([data-pls-tables]) .section .dataTable :global(tbody tr:last-child > *) {
+  border-bottom-width: 0;
+}
+
+.tableMessage {
+  padding: 1rem !important;
+  color: #64748b;
+  text-align: center;
+}
+
+.tableMeta {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.625rem;
+  color: #64748b;
+  font-size: 0.8125rem;
+}
+
+.checkboxColumn {
+  width: 64px;
+  text-align: center;
+}
+
+.selectionNotice {
+  padding: 1rem;
+  border: 1px dashed #cbd5e1;
+  border-radius: 0.5rem;
+  background: #f8fafc;
+  color: #475569;
+}
+
+@media (min-width: 1600px) {
+  .layout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .linkSection {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 576px) {
+  .section :global(.card-header),
+  .section :global(.card-body) {
+    padding: 0.875rem;
+  }
+
+  .tableMeta {
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+}

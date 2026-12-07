@@ -6,7 +6,6 @@ import { useRouter } from 'next/router'
 import dayjs from 'dayjs'
 import { customFetch } from '@/lib/api'
 import DateFilterReusable from '@/components/DateFilterReusable'
-import styles from '../../styles/SmsTemplateList.module.css'
 
 interface Service {
   id: number
@@ -30,14 +29,13 @@ interface DailyRequest {
   services: Service[]
 }
 
-const paymentColors = {
-  pending: { background: '#fef2f2', color: '#991b1b' },
-  partial: { background: '#fffbeb', color: '#92400e' },
-  paid: { background: '#f0fdf4', color: '#166534' },
-  cancelled: { background: '#f3f4f6', color: '#4b5563' },
-}
-
 const resultColors = { pending: '#b45309', completed: '#0369a1', validated: '#15803d' }
+const paymentStatusTextClasses: Record<DailyRequest['paymentStatus'], string> = {
+  pending: 'text-danger',
+  partial: 'text-warning-emphasis',
+  paid: 'text-success',
+  cancelled: 'text-secondary',
+}
 const initialFilters = () => ({
   filterType: 'patientname',
   q: '',
@@ -155,7 +153,7 @@ export default function Page() {
   const pages = Math.max(1, Math.ceil(total / pagination.count))
 
   return (
-    <div>
+    <div className="dailyRequestPage">
       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
           <h1 className="h4 mb-1 fw-bold">Daily Requests</h1>
@@ -210,9 +208,9 @@ export default function Page() {
 
       {error && <div className="alert alert-danger" role="alert">{error} <Button size="sm" variant="outline-danger" onClick={() => setReload(value => value + 1)}>Retry</Button></div>}
 
-      <div className={`${styles.tablewrapper} mt-0`}>
+      <div className="dailyRequestTableWrapper mt-0">
         <div className="table-responsive">
-          <table className={styles.table} aria-label="Daily requests" aria-busy={loading}>
+          <table className="table table-bordered table-striped align-middle" data-daily-request-table="true" aria-label="Daily requests" aria-busy={loading}>
             <thead>
               <tr>
                 <th style={{ width: 48 }}>
@@ -223,17 +221,20 @@ export default function Page() {
                     onChange={() => setSelected(allSelected ? new Set() : new Set(requests.map(request => request.billingId)))}
                   />
                 </th>
-                <th>Patient</th>
-                <th>Request</th>
-                <th>Progress</th>
-                <th>Action</th>
+                <th style={{ minWidth: 260 }}>Patient</th>
+                <th style={{ minWidth: 160 }}>Request</th>
+                <th style={{ minWidth: 260 }}>Progress</th>
+                <th style={{ width: 140 }}>Action</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr><td colSpan={5} className="text-center py-4" role="status">Loading requests...</td></tr>
               ) : requests.map(request => (
-                <tr key={request.billingId} style={paymentColors[request.paymentStatus]}>
+                <tr
+                  key={request.billingId}
+                  className={request.paymentStatus === 'pending' ? 'bg-danger-subtle border-start border-4 border-danger' : ''}
+                >
                   <td>
                     <Form.Check
                       aria-label={`Select request ${request.billingId}`}
@@ -243,13 +244,14 @@ export default function Page() {
                   </td>
                   <td>
                     <div className="fw-semibold">{request.patientName || request.patientId}</div>
-                    <div className="small">ID: {request.patientId}</div>
-                    <div className="small">Billing: {request.billingId}</div>
-                    <div className="small">Billed: {dayjs(request.billingDate).format('DD MMM YYYY HH:mm')}</div>
+                    <div className="small text-muted">ID: {request.patientId} • Billing: {request.billingId}</div>
+                    <div className="small text-muted">Billed: {dayjs(request.billingDate).format('DD MMM YYYY HH:mm')}</div>
                   </td>
                   <td>
                     <div>{dayjs(request.billingDate).format('DD MMM YYYY HH:mm')}</div>
-                    <div className="text-capitalize mt-1 fw-semibold">{request.paymentStatus}</div>
+                    <div className={`text-capitalize mt-1 fw-semibold ${paymentStatusTextClasses[request.paymentStatus]}`}>
+                      {request.paymentStatus}
+                    </div>
                     <div className="small mt-1">Paid: {request.totalPaid.toFixed(2)} / {request.totalPayable.toFixed(2)}</div>
                   </td>
                   <td>

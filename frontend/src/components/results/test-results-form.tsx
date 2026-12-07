@@ -2,7 +2,6 @@ import React from 'react'
 import { Button, Form } from 'react-bootstrap'
 import { useForm, SubmitHandler } from "react-hook-form"
 import { LinkedDrug, TestCreationRule, TestResults } from '@/components/results/types'
-import styles from '../../../styles/SmsTemplateList.module.css'
 import entryStyles from './test-results-form.module.css'
 import { Save, ArrowLeft, ShieldCheck } from 'lucide-react'
 
@@ -418,21 +417,19 @@ export function TestResultsForm({
 			</div>
 			<Form onSubmit={methods.handleSubmit(onSubmit)}>
 				<div className="table-responsive">
-					<table className={`${styles.table} ${entryStyles.entryTable} pls-result-entry-table`} aria-label="Laboratory result entry">
+					<table className={`${entryStyles.entryTable} pls-result-entry-table`} aria-label="Laboratory result entry">
 						<thead>
 							<tr>
-								<th style={{ width: '35%' }}>Parameter</th>
-								<th style={{ width: '25%' }}>Value</th>
-								<th>Unit</th>
-								<th>Reference</th>
-								<th className="d-none d-md-table-cell">Mode</th>
-								<th className="d-none d-md-table-cell">Constraints</th>
+								<th style={{ width: '34%' }}>Parameter</th>
+								<th style={{ width: '28%' }}>Value</th>
+								<th style={{ width: '12%' }}>Unit</th>
+								<th style={{ width: '26%' }}>Reference</th>
 							</tr>
 						</thead>
 						<tbody>
 							{sortedRules.length === 0 ? (
 								<tr>
-									<td colSpan={6} className="text-muted p-3">
+									<td colSpan={4} className="text-muted p-3">
 										No parameters are configured for this test panel.
 									</td>
 								</tr>
@@ -462,8 +459,6 @@ export function TestResultsForm({
 									<td>{renderInput(rule, index)}</td>
 									<td className="text-muted">{rule.hasUnits ? rule.units : ''}</td>
 									<td className="text-muted">{renderReference(rule)}</td>
-									<td className="d-none d-md-table-cell">{rule.plan}</td>
-									<td className="d-none d-md-table-cell small">{rule.plan === 'limits' ? '' : rule.textReference || ''}</td>
 								</tr>
 								)
 							})}
@@ -475,7 +470,7 @@ export function TestResultsForm({
 					<div className="mt-4">
 						<h4 className="fw-semibold mb-3">Drugs Sensitivity Test</h4>
 						<div className="table-responsive">
-							<table className={styles.table}>
+							<table className={`${entryStyles.entryTable} pls-result-entry-table`}>
 								<thead>
 									<tr>
 										<th>Drug Name</th>
