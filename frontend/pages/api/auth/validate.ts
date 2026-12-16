@@ -32,6 +32,9 @@ export async function validateToken(token: string): Promise<DecodeTokenResponse 
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+
     if (req.method !== 'GET') {
         return res.status(405).json({ error: 'Method not allowed' });
     }
@@ -46,6 +49,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         const user = await validateToken(token);
 
         if (!user) {
+            const isHttps = req.headers['x-forwarded-proto'] === 'https';
+            res.setHeader(
+                'Set-Cookie',
+                `auth-token=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT${isHttps ? '; Secure' : ''}`
+            );
             return res.status(401).json({ authenticated: false });
         }
 

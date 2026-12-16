@@ -400,36 +400,88 @@ export function TestResultsForm({
 		return <Form.Control id={id} type="text" size="sm" {...methods.register(valuePath)} />
 	}
 
+	const hasUltrasoundFields = sortedRules.some(
+		(rule) => (rule.plan || '').toLowerCase() === 'ultrasoundfields'
+	)
+
+	const handleEnterNavigation = (event: React.KeyboardEvent<HTMLFormElement>) => {
+		if (event.key !== 'Enter') return
+		const target = event.target as HTMLElement | null
+		if (!target || target.tagName === 'TEXTAREA' || target.tagName === 'BUTTON') return
+		event.preventDefault()
+		const focusables = Array.from(
+			event.currentTarget.querySelectorAll<HTMLElement>(
+				'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])'
+			)
+		)
+		const currentIndex = focusables.indexOf(target)
+		if (currentIndex >= 0 && currentIndex + 1 < focusables.length) {
+			focusables[currentIndex + 1].focus()
+		}
+	}
+
 	return (
 		<div>
-			<div>
-				<h1 className="h5 fw-semibold mb-3 border-bottom pb-2">{servicePanelName}</h1>
+			<div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 border-bottom pb-2">
+				<h2 className="h5 fw-bold mb-0">{servicePanelName}</h2>
 				{isCompleted && (
 					<Button
 						variant="outline-success"
 						size="sm"
 						onClick={() => { validateResultsAction() }}
-						className="mb-4"
 					>
 						<ShieldCheck size={16} className="me-1" />Validate Result
 					</Button>
 				)}
 			</div>
-			<Form onSubmit={methods.handleSubmit(onSubmit)}>
+			<Form onSubmit={methods.handleSubmit(onSubmit)} onKeyDown={handleEnterNavigation}>
+				{hasUltrasoundFields ? (
+					<div className="d-flex flex-column gap-3 my-2">
+						{sortedRules.map((rule, index) => (
+							<div
+								key={rule.id || index}
+								className="p-3 rounded border"
+								style={{
+									backgroundColor: 'var(--theme-card-bg, #ffffff)',
+									borderColor: 'var(--bs-border-color, #d5d9de)',
+								}}
+							>
+								<Form.Label htmlFor={`test-${rule.id}`} className="fw-bold mb-2">
+									{rule.name}
+								</Form.Label>
+								<input type="hidden" {...methods.register(`results.${index}.id`)} />
+								<input type="hidden" {...methods.register(`results.${index}.testId`)} />
+								<input type="hidden" {...methods.register(`results.${index}.name`)} />
+								<input type="hidden" {...methods.register(`results.${index}.plan`)} />
+								<input type="hidden" {...methods.register(`results.${index}.textReference`)} />
+								<input type="hidden" {...methods.register(`results.${index}.options`)} />
+								<input type="hidden" {...methods.register(`results.${index}.plain`)} />
+								<Form.Control
+									as="textarea"
+									rows={5}
+									id={`test-${rule.id}`}
+									placeholder={`Enter findings for ${rule.name}...`}
+									{...methods.register(`results.${index}.value`)}
+								/>
+							</div>
+						))}
+					</div>
+				) : (
 				<div className="table-responsive">
-					<table className={`${entryStyles.entryTable} pls-result-entry-table`} aria-label="Laboratory result entry">
+					<table className={`${entryStyles.entryTable} table table-bordered table-sm pls-result-entry-table`} aria-label="Laboratory result entry">
 						<thead>
 							<tr>
-								<th style={{ width: '34%' }}>Parameter</th>
-								<th style={{ width: '28%' }}>Value</th>
-								<th style={{ width: '12%' }}>Unit</th>
-								<th style={{ width: '26%' }}>Reference</th>
+								<th style={{ width: '30%' }}>Parameter</th>
+								<th style={{ width: '26%' }}>Value</th>
+								<th style={{ width: '11%' }}>Unit</th>
+								<th style={{ width: '22%' }}>Reference</th>
+								<th style={{ width: '11%' }} className="d-none d-md-table-cell">Mode</th>
 							</tr>
 						</thead>
 						<tbody>
 							{sortedRules.length === 0 ? (
 								<tr>
-									<td colSpan={4} className="text-muted p-3">
+									<td colSpan={5} className="text-muted p-3">
 										No parameters are configured for this test panel.
 									</td>
 								</tr>
@@ -475,12 +527,18 @@ export function TestResultsForm({
 											)}
 										</div>
 									</td>
+									<td className="text-muted d-none d-md-table-cell text-capitalize">
+										<span className="badge bg-secondary bg-opacity-10 text-secondary border border-secondary-subtle">
+											{rule.plan || 'plain'}
+										</span>
+									</td>
 								</tr>
 								)
 							})}
 						</tbody>
 					</table>
 				</div>
+				)}
 
 				{hasDrugs && sortedDrugRows.length > 0 && (
 					<div className="mt-4">

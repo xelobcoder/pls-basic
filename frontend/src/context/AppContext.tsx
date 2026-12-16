@@ -73,18 +73,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
             email: validation.user.email,
             loginTime: new Date(),
           });
-          try {
-            const facRes = await fetch('/api/backend/facilities', { cache: 'no-store' });
-            if (facRes.ok) {
-              const facJson = await facRes.json() as { data?: Array<{ FacilityName?: string }> };
-              const facilityName = facJson?.data?.[0]?.FacilityName?.trim();
-              if (facilityName) {
-                setCompanyState(facilityName);
-              }
-            }
-          } catch {
-            // Keep existing company metadata fallback
-          }
         }
       } catch (error) {
         console.warn('Session validation failed:', error);
@@ -95,6 +83,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
 
     hydrate();
+
+    const handleSessionExpired = () => {
+      setUser(null);
+    };
+    window.addEventListener('primebasic-session-expired', handleSessionExpired);
+    return () => {
+      window.removeEventListener('primebasic-session-expired', handleSessionExpired);
+    };
   }, []);
 
   useEffect(() => {

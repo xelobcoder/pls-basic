@@ -88,6 +88,7 @@ export async function validateSession(): Promise<ValidationResponse> {
         const response = await fetch('/api/auth/validate', {
             method: 'GET',
             credentials: 'include', // Include cookies
+            cache: 'no-store',
         });
 
         const data = await response.json();

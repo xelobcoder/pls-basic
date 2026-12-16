@@ -42,17 +42,29 @@ async function buildHttpError(response: Response, fallback: string): Promise<Err
   }
 }
 
+let sessionExpiryPromise: Promise<void> | null = null
+
 async function expireSession(response: Response): Promise<boolean> {
-  if (typeof window === 'undefined' || window.location.pathname.startsWith('/authentication')) {
+  if (typeof window === 'undefined') {
     return false
   }
-  console.warn('Unauthorized response from', response.url)
-  try {
-    await fetch('/api/auth/logout', { method: 'POST' })
-  } catch {
-    // The login page revalidates the cookie and will reject it if it is still present.
+  window.dispatchEvent(new Event('primebasic-session-expired'))
+  if (window.location.pathname.startsWith('/authentication')) {
+    return true
   }
-  window.location.replace('/authentication/login')
+  if (!sessionExpiryPromise) {
+    console.warn('Unauthorized response from', response.url)
+    sessionExpiryPromise = (async () => {
+      try {
+        await fetch('/api/auth/logout', { method: 'POST' })
+      } catch {
+        // The login page revalidates the cookie and will reject it if it is still present.
+      } finally {
+        window.location.replace('/authentication/login')
+      }
+    })()
+  }
+  await sessionExpiryPromise
   return true
 }
 

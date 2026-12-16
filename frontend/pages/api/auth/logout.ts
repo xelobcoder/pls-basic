@@ -7,8 +7,12 @@ export default function handler(req: NextApiRequest, res: NextApiResponse) {
 
     try {
         // Clear auth-token cookie
-        const isProduction = process.env.NODE_ENV === 'production';
-        res.setHeader('Set-Cookie', `auth-token=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0${isProduction ? '; Secure' : ''}`);
+        const isHttps = req.headers['x-forwarded-proto'] === 'https';
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+        res.setHeader(
+            'Set-Cookie',
+            `auth-token=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT${isHttps ? '; Secure' : ''}`
+        );
 
         return res.status(200).json({ success: true, message: 'Logged out successfully' });
     } catch (error) {

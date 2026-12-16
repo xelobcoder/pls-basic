@@ -1,7 +1,7 @@
 import type { AppProps } from 'next/app';
 import { useEffect } from 'react';
 import { useRouter } from 'next/router';
-import { ThemeProvider } from 'next-themes';
+import { ThemeProvider, useTheme } from 'next-themes';
 import { AppProvider } from '@/context/AppContext';
 import { useApp } from '@/context/AppContext';
 import { SidebarProvider } from '@/context/SidebarContext';
@@ -62,6 +62,18 @@ import '@fontsource/lexend-deca/400.css';
 import '@fontsource/lexend-deca/600.css';
 import '@fontsource/lexend-deca/700.css';
 
+function ThemeSync() {
+    const { resolvedTheme, theme } = useTheme();
+
+    useEffect(() => {
+        if (typeof document === 'undefined') return;
+        const activeTheme = (resolvedTheme || theme) === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-bs-theme', activeTheme);
+    }, [resolvedTheme, theme]);
+
+    return null;
+}
+
 interface AuthenticatedShellProps {
     Component: AppProps['Component'];
     pageProps: AppProps['pageProps'];
@@ -70,7 +82,8 @@ interface AuthenticatedShellProps {
 function AuthenticatedShell({ Component, pageProps }: AuthenticatedShellProps) {
     const router = useRouter();
     const { isAuthenticated, isHydrated } = useApp();
-    const isAuthenticationPage = router.pathname.startsWith('/authentication');
+    const currentPath = router.pathname;
+    const isAuthenticationPage = currentPath.startsWith('/authentication');
 
     useEffect(() => {
         // Wait for hydration before running auth checks
@@ -79,13 +92,15 @@ function AuthenticatedShell({ Component, pageProps }: AuthenticatedShellProps) {
         }
 
         if (!isAuthenticated && !isAuthenticationPage) {
-            router.replace('/authentication/login');
+            void router.replace('/authentication/login');
+            return;
         }
 
-        if (isAuthenticated && isAuthenticationPage && router.pathname.endsWith('/login')) {
-            router.replace('/');
+        if (isAuthenticated && isAuthenticationPage && currentPath.endsWith('/login')) {
+            void router.replace('/');
         }
-    }, [isAuthenticated, isAuthenticationPage, router, isHydrated]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isAuthenticated, isAuthenticationPage, currentPath, isHydrated]);
 
     // Show nothing while hydrating
     if (!isHydrated) {
@@ -112,6 +127,7 @@ function AuthenticatedShell({ Component, pageProps }: AuthenticatedShellProps) {
 export default function App({ Component, pageProps }: AppProps) {
     return (
         <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
+            <ThemeSync />
             <AppProvider>
                 <AuthenticatedShell Component={Component} pageProps={pageProps} />
             </AppProvider>

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/router'
+import { useTheme } from 'next-themes'
 import dayjs from 'dayjs'
 import { Button } from 'react-bootstrap'
 import {
@@ -9,8 +10,10 @@ import {
   CheckCheck,
   CreditCard,
   FileText,
+  Moon,
   Printer,
   RefreshCw,
+  Sun,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { customFetch, customPut } from '@/lib/api'
@@ -83,6 +86,8 @@ function getPaymentStatus(billing: BillingDetail): 'paid' | 'partial' | 'pending
 export default function LaboratoryVisitPage() {
   const router = useRouter()
   const { user } = useApp()
+  const { theme, resolvedTheme, setTheme } = useTheme()
+  const isDarkTheme = (resolvedTheme || theme) === 'dark'
   const [visits, setVisits] = useState<VisitRecord[]>([])
   const [activeBillingId, setActiveBillingId] = useState<string>('')
   const [selectedServiceIds, setSelectedServiceIds] = useState<number[]>([])
@@ -348,14 +353,25 @@ export default function LaboratoryVisitPage() {
             </div>
           </div>
 
-          <div className="text-end small">
-            <div>
-              Billing: <strong>{activeVisit.billing.billingId}</strong>
+          <div className="d-flex align-items-center gap-3">
+            <div className="text-end small">
+              <div>
+                Billing: <strong>{activeVisit.billing.billingId}</strong>
+              </div>
+              <div className="text-muted">
+                Paid: <strong>GHS {Number(activeVisit.billing.totalPaid).toFixed(2)}</strong> / GHS{' '}
+                {Number(activeVisit.billing.totalPayable).toFixed(2)}
+              </div>
             </div>
-            <div className="text-muted">
-              Paid: <strong>GHS {Number(activeVisit.billing.totalPaid).toFixed(2)}</strong> / GHS{' '}
-              {Number(activeVisit.billing.totalPayable).toFixed(2)}
-            </div>
+            <button
+              type="button"
+              className="btn btn-outline-secondary btn-sm d-inline-flex align-items-center justify-content-center"
+              onClick={() => setTheme(isDarkTheme ? 'light' : 'dark')}
+              title={`Switch to ${isDarkTheme ? 'light' : 'dark'} theme`}
+              aria-label="Toggle theme"
+            >
+              {isDarkTheme ? <Sun size={15} /> : <Moon size={15} />}
+            </button>
           </div>
         </div>
 

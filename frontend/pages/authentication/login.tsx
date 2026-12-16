@@ -1,14 +1,25 @@
 import { FormEvent, useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter } from 'next/router';
 import { Alert, Spinner } from 'react-bootstrap';
-import { useApp } from '@/context/AppContext';
-import { Shield, Mail, Lock, Eye, EyeOff } from 'lucide-react';
+import {
+    Activity,
+    ArrowRight,
+    BarChart2,
+    ClipboardList,
+    Eye,
+    EyeOff,
+    FileCheck2,
+    FlaskConical,
+    Lock,
+    Server,
+    ShieldCheck,
+    User,
+} from 'lucide-react';
 import { loginUser } from '@/lib/auth-cookies';
 import styles from './login.module.css';
 
 export default function LoginPage() {
     const router = useRouter();
-    const { setCompany } = useApp();
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -17,18 +28,25 @@ export default function LoginPage() {
     const [showPassword, setShowPassword] = useState(false);
 
     useEffect(() => {
-        fetch('/api/backend/setup').then(response => response.json()).then(data => {
-            if (data.setupRequired) router.replace('/authentication/setup');
-        }).catch(() => {
-            setLoginStatus('error');
-            setMessage('The local laboratory service is unavailable. Restart the application.');
-        });
+        fetch('/api/backend/setup')
+            .then(response => response.json())
+            .then(data => {
+                if (data.setupRequired) {
+                    void router.replace('/authentication/setup');
+                }
+            })
+            .catch(() => {
+                setLoginStatus('error');
+                setMessage('The local laboratory service is unavailable. Restart the application.');
+            });
     }, [router]);
 
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
-        if (!username.trim() || !password.trim()) {
+        if (!username.trim() || !password) {
+            setLoginStatus('error');
+            setMessage('Enter your username and password to sign in.');
             return;
         }
 
@@ -37,80 +55,126 @@ export default function LoginPage() {
         setMessage('');
 
         try {
-            // Authenticate via Next.js API route (which calls backend and sets HTTP-only cookie)
             const loginResponse = await loginUser({
                 username: username.trim(),
                 password,
             });
 
-            // Check if login was successful
             if (!loginResponse.success) {
                 setLoginStatus('error');
-                setMessage(loginResponse.error || 'Invalid credentials. Please try again.');
+                setMessage(loginResponse.error || 'Invalid username or password. Please try again.');
                 setIsSubmitting(false);
-                return; // Don't continue, app won't break
+                return;
             }
 
-
-
             setLoginStatus('success');
-            setMessage('Login successful. Redirecting...');
-            window.location.reload()
+            setMessage('Authenticated. Opening workspace...');
+            window.location.replace('/');
         } catch (error) {
             console.error('Login error:', error);
             setLoginStatus('error');
-            setMessage('An unexpected error occurred. Please try again.');
+            setMessage('Unable to reach the authentication service. Please try again.');
             setIsSubmitting(false);
         }
     }
 
     return (
-        <div className={styles.splitLayout}>
-            {/* Left side - Branding */}
+        <div className={styles.loginWrap}>
+            {/* Left side - PPS Enterprise + MTN Ghana Branding */}
             <div className={styles.brandingSide}>
-                <div className={styles.brandOverlay}>
-                    <div className={styles.brandContent}>
-                        <div className={styles.brandLogo}>
-                            <Shield size={48} className={styles.logoIcon} />
-                            <span className={styles.brandTitle}>Prime Lab System (PLS)</span>
+                <div className={styles.brandInner}>
+                    <div className={styles.brandHeader}>
+                        <div className={styles.brandMark}>
+                            <FlaskConical size={23} strokeWidth={2.3} />
                         </div>
-                        <div className={styles.brandText}>
-                            <h1 className={styles.heroTitle}>BASIC Laboratory Management System</h1>
-                            <p className={styles.heroSubtitle}>
-                                Streamline your laboratory operations, enhance patient care, and drive efficiency with our comprehensive LIMS solution.
-                            </p>
+                        <div>
+                            <div className={styles.brandTitle}>Prime Lab System · PLS Basic</div>
+                            <div className={styles.brandTagline}>Laboratory Management &amp; Reporting Suite</div>
                         </div>
+                    </div>
+
+                    <h1 className={styles.heroTitle}>
+                        Built for Precision{' '}
+                        <span className={styles.heroHighlight}>Laboratory Operations.</span>
+                    </h1>
+                    <p className={styles.heroSubtitle}>
+                        Rapid patient intake, structured diagnostic result entry, multi-test PDF reporting,
+                        and real-time laboratory analytics engineered for reliable daily workflows.
+                    </p>
+
+                    <div className={styles.featureGrid}>
+                        {[
+                            {
+                                icon: <ClipboardList size={18} />,
+                                title: 'Daily Request Queue',
+                                desc: 'End-to-end sample tracking',
+                            },
+                            {
+                                icon: <Activity size={18} />,
+                                title: 'Visit Result Entry',
+                                desc: 'Live reference flags & checks',
+                            },
+                            {
+                                icon: <FileCheck2 size={18} />,
+                                title: 'Combined Reports',
+                                desc: 'Print-ready multi-test PDFs',
+                            },
+                            {
+                                icon: <BarChart2 size={18} />,
+                                title: 'Live Lab Analytics',
+                                desc: 'Revenue & turnaround insights',
+                            },
+                        ].map(item => (
+                            <div key={item.title} className={styles.featureCard}>
+                                <span className={styles.featureIcon}>{item.icon}</span>
+                                <div>
+                                    <div className={styles.featureTitle}>{item.title}</div>
+                                    <div className={styles.featureDesc}>{item.desc}</div>
+                                </div>
+                            </div>
+                        ))}
                     </div>
                 </div>
             </div>
 
-            {/* Right side - Login Form */}
+            {/* Right side - Workstation Login */}
             <div className={styles.formSide}>
-                <div className={styles.formContainer}>
-                    <div className={styles.loginHeader}>
-                        <h2 className={styles.welcomeTitle}>Welcome Back</h2>
-                        <p className={styles.welcomeSubtitle}>Sign in to your account to continue</p>
+                <div className={styles.formInner}>
+                    <div className={styles.workstationBadge}>
+                        <ShieldCheck size={13} />
+                        <span>Laboratory Workstation</span>
                     </div>
 
+                    <h2 className={styles.welcomeTitle}>Welcome back</h2>
+                    <p className={styles.welcomeSubtitle}>
+                        Sign in with your staff credentials to start your shift
+                    </p>
+
                     {loginStatus !== 'idle' && (
-                        <Alert variant={loginStatus === 'error' ? 'danger' : 'success'} className="mb-4 border-0 shadow-sm">
-                            <div className="text-sm font-medium">{message}</div>
+                        <Alert
+                            variant={loginStatus === 'error' ? 'danger' : 'success'}
+                            className="mb-3 py-2 px-3 small fw-semibold"
+                        >
+                            {message}
                         </Alert>
                     )}
 
                     <form className={styles.loginForm} onSubmit={handleSubmit}>
-                        <div className={styles.formGroup}>
+                        <div className={styles.field}>
                             <label htmlFor="username" className={styles.formLabel}>
                                 Username
                             </label>
-                            <div className={styles.inputWrapper}>
-                                <Mail size={20} className={styles.inputIcon} />
+                            <div className={styles.inputWrap}>
+                                <span className={styles.inputIcon}>
+                                    <User size={16} />
+                                </span>
                                 <input
                                     id="username"
                                     name="username"
                                     type="text"
+                                    autoFocus
                                     value={username}
-                                    onChange={(e) => setUsername(e.target.value)}
+                                    onChange={e => setUsername(e.target.value)}
                                     className={styles.formInput}
                                     placeholder="Enter your username"
                                     required
@@ -119,42 +183,63 @@ export default function LoginPage() {
                             </div>
                         </div>
 
-                        <div className={styles.formGroup}>
+                        <div className={styles.field}>
                             <label htmlFor="password" className={styles.formLabel}>
                                 Password
                             </label>
-                            <div className={styles.inputWrapper}>
-                                <Lock size={20} className={styles.inputIcon} />
+                            <div className={styles.inputWrap}>
+                                <span className={styles.inputIcon}>
+                                    <Lock size={16} />
+                                </span>
                                 <input
                                     id="password"
                                     name="password"
                                     type={showPassword ? 'text' : 'password'}
                                     className={styles.formInput}
+                                    style={{ paddingRight: '2.5rem' }}
                                     placeholder="Enter your password"
                                     value={password}
-                                    onChange={(e) => setPassword(e.target.value)}
+                                    onChange={e => setPassword(e.target.value)}
                                     required
                                     autoComplete="current-password"
                                 />
                                 <button
                                     type="button"
                                     className={styles.passwordToggle}
-                                    onClick={() => setShowPassword(!showPassword)}
+                                    onClick={() => setShowPassword(prev => !prev)}
                                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                                 >
-                                    {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                                 </button>
                             </div>
                         </div>
 
-                        <button type="submit" className={styles.signInButton} disabled={isSubmitting || !username.trim() || !password.trim()}>
-                            {isSubmitting && <Spinner size="sm" animation="border" role="status" aria-hidden="true" className="me-2" />}
-                            <span>{isSubmitting ? (loginStatus === 'success' ? 'Redirecting...' : 'Signing in...') : 'Sign In'}</span>
+                        <button
+                            type="submit"
+                            className={styles.signInButton}
+                            disabled={isSubmitting || !username.trim() || !password}
+                        >
+                            {isSubmitting ? (
+                                <>
+                                    <Spinner size="sm" animation="border" role="status" aria-hidden="true" />
+                                    <span>{loginStatus === 'success' ? 'Opening Workspace...' : 'Authenticating...'}</span>
+                                </>
+                            ) : (
+                                <>
+                                    <span>Sign In to Workstation</span>
+                                    <ArrowRight size={17} />
+                                </>
+                            )}
                         </button>
                     </form>
 
-                    <div className={styles.footer}>
-                        <p>© {new Date().getFullYear()} Prime Laboratory System. All rights reserved.</p>
+                    <div className={styles.footerMeta}>
+                        <span className="d-inline-flex align-items-center gap-1">
+                            <Server size={13} />
+                            <span className={styles.statusDot} />
+                            <span>Local LIMS Node</span>
+                        </span>
+                        <span>© {new Date().getFullYear()} Prime Laboratory System</span>
                     </div>
                 </div>
             </div>

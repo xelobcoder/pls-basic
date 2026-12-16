@@ -283,9 +283,32 @@ export function ServiceResultEntryPanel({
   const status = service.result?.status || 'pending'
 
   return (
-    <div className={compact ? 'mb-0' : ''}>
-      <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-        <div className="d-flex align-items-center gap-2">
+    <div className={compact ? 'mb-4 pb-3 border-bottom' : ''}>
+      {service.resultEntryByUser?.name && status !== 'pending' ? (
+        <div className="alert alert-success py-2 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2" role="status">
+          <div>
+            <div className="fw-semibold">
+              Result entered by: {service.resultEntryByUser.name}
+            </div>
+            {service.result?.updatedAt ? (
+              <div className="small">
+                Entered on: {new Date(service.result.updatedAt).toLocaleString()}
+              </div>
+            ) : null}
+          </div>
+          {status === 'validated' ? (
+            <Button
+              variant="outline-success"
+              size="sm"
+              onClick={() => router.push(`/reports/service/${serviceId}`)}
+            >
+              <Printer size={14} className="me-1" />
+              View / Print Result
+            </Button>
+          ) : null}
+        </div>
+      ) : (
+        <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
           <span
             className={`badge ${
               status === 'validated'
@@ -297,26 +320,18 @@ export function ServiceResultEntryPanel({
           >
             {status}
           </span>
-          {service.resultEntryByUser?.name ? (
-            <span className="small text-muted">
-              Entered by <strong>{service.resultEntryByUser.name}</strong>
-              {service.result?.updatedAt
-                ? ` · ${new Date(service.result.updatedAt).toLocaleString()}`
-                : ''}
-            </span>
+          {status === 'validated' ? (
+            <Button
+              variant="outline-success"
+              size="sm"
+              onClick={() => router.push(`/reports/service/${serviceId}`)}
+            >
+              <Printer size={14} className="me-1" />
+              View / Print Result
+            </Button>
           ) : null}
         </div>
-        {status === 'validated' ? (
-          <Button
-            variant="outline-success"
-            size="sm"
-            onClick={() => router.push(`/reports/service/${serviceId}`)}
-          >
-            <Printer size={14} className="me-1" />
-            View / Print Result
-          </Button>
-        ) : null}
-      </div>
+      )}
 
       <TestResultsForm
         servicePanelName={service.servicePanelName}

@@ -29,8 +29,8 @@ export const CHART_PALETTE = [
   '#475569', // Slate
 ]
 
-export const CHART_GRID_COLOR = '#eef2f6'
-export const CHART_AXIS_TICK = { fontSize: 11.5, fill: '#64748b' }
+export const CHART_GRID_COLOR = 'var(--bs-border-color, #e2e8f0)'
+export const CHART_AXIS_TICK = { fontSize: 11.5, fill: 'var(--bs-secondary-color, #64748b)' }
 
 export function formatCompactNumber(val: number): string {
   if (Math.abs(val) >= 1_000_000) return `${(val / 1_000_000).toFixed(1)}M`
@@ -65,11 +65,11 @@ export function EnterpriseTooltip({
   return (
     <div
       style={{
-        background: '#ffffff',
-        border: '1px solid #e5e7eb',
+        background: 'var(--theme-card-bg, #ffffff)',
+        border: '1px solid var(--bs-border-color, #e5e7eb)',
         borderRadius: 8,
         padding: '0.6rem 0.85rem',
-        boxShadow: '0 8px 24px rgba(17, 24, 39, 0.12)',
+        boxShadow: '0 8px 24px rgba(17, 24, 39, 0.16)',
         minWidth: 155,
       }}
     >
@@ -78,9 +78,9 @@ export function EnterpriseTooltip({
           style={{
             fontSize: '0.73rem',
             fontWeight: 700,
-            color: '#6b7280',
+            color: 'var(--bs-secondary-color, #6b7280)',
             marginBottom: '0.35rem',
-            borderBottom: '1px solid #f3f4f6',
+            borderBottom: '1px solid var(--bs-border-color, #f3f4f6)',
             paddingBottom: '0.25rem',
           }}
         >
@@ -102,7 +102,7 @@ export function EnterpriseTooltip({
                 fontSize: '0.8rem',
               }}
             >
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: '#374151' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', color: 'var(--pps-ink-secondary, #374151)' }}>
                 <span
                   style={{
                     width: 8,
@@ -114,7 +114,7 @@ export function EnterpriseTooltip({
                 />
                 <span>{entry.name}</span>
               </span>
-              <strong style={{ color: '#111827', fontVariantNumeric: 'tabular-nums' }}>{formatted}</strong>
+              <strong style={{ color: 'var(--bs-body-color, #111827)', fontVariantNumeric: 'tabular-nums' }}>{formatted}</strong>
             </div>
           )
         })}
@@ -152,7 +152,7 @@ export function SmoothAreaTrendChart({
             })}
           </defs>
           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={CHART_GRID_COLOR} />
-          <XAxis dataKey={xKey} tick={CHART_AXIS_TICK} axisLine={{ stroke: '#e5e7eb' }} tickLine={false} />
+          <XAxis dataKey={xKey} tick={CHART_AXIS_TICK} axisLine={{ stroke: 'var(--bs-border-color, #e5e7eb)' }} tickLine={false} />
           <YAxis
             tick={CHART_AXIS_TICK}
             axisLine={false}
@@ -201,7 +201,7 @@ export function CleanBarChart({
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={{ top: 8, right: 12, left: 0, bottom: 0 }} barGap={4}>
           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={CHART_GRID_COLOR} />
-          <XAxis dataKey={xKey} tick={CHART_AXIS_TICK} axisLine={{ stroke: '#e5e7eb' }} tickLine={false} />
+          <XAxis dataKey={xKey} tick={CHART_AXIS_TICK} axisLine={{ stroke: 'var(--bs-border-color, #e5e7eb)' }} tickLine={false} />
           <YAxis
             tick={CHART_AXIS_TICK}
             axisLine={false}
@@ -249,7 +249,7 @@ export function CleanDonutChart({
             innerRadius={52}
             outerRadius={82}
             paddingAngle={2}
-            stroke="#ffffff"
+            stroke="var(--theme-card-bg, #ffffff)"
             strokeWidth={2}
           >
             {data.map((item, index) => (
@@ -257,7 +257,7 @@ export function CleanDonutChart({
             ))}
           </Pie>
           <Tooltip content={<EnterpriseTooltip valueFormatter={valueFormatter} />} />
-          <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: '11.5px', color: '#374151' }} />
+          <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: '11.5px', color: 'var(--pps-ink-secondary, #374151)' }} />
         </PieChart>
       </ResponsiveContainer>
     </div>
@@ -282,7 +282,7 @@ export function CleanLineChart({
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke={CHART_GRID_COLOR} />
-          <XAxis dataKey={xKey} tick={CHART_AXIS_TICK} axisLine={{ stroke: '#e5e7eb' }} tickLine={false} />
+          <XAxis dataKey={xKey} tick={CHART_AXIS_TICK} axisLine={{ stroke: 'var(--bs-border-color, #e5e7eb)' }} tickLine={false} />
           <YAxis
             tick={CHART_AXIS_TICK}
             axisLine={false}

@@ -55,8 +55,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         const loginData: LoginResponse = await backendResponse.json();
 
         // Set HTTP-only cookie with JWT token
-        const isProduction = process.env.NODE_ENV === 'production';
-        res.setHeader('Set-Cookie', `auth-token=${loginData.token}; Path=/; HttpOnly; SameSite=Strict${isProduction ? '; Secure' : ''}`);
+        const isHttps = req.headers['x-forwarded-proto'] === 'https';
+        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader(
+            'Set-Cookie',
+            `auth-token=${loginData.token}; Path=/; HttpOnly; SameSite=Lax${isHttps ? '; Secure' : ''}`
+        );
 
         // Return user data (without token)
         return res.status(200).json({
