@@ -1,4 +1,5 @@
 import type { AppProps } from 'next/app';
+import Head from 'next/head';
 import { useEffect } from 'react';
 import { useRouter } from 'next/router';
 import { Ubuntu } from 'next/font/google';
@@ -150,6 +151,9 @@ export default function App({ Component, pageProps }: AppProps) {
 
     return (
         <div className={ubuntu.variable}>
+            <Head>
+                <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+            </Head>
             <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
                 <ThemeSync />
                 <AppProvider>

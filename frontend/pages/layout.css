@@ -372,3 +372,86 @@ a {
   display: grid;
   grid-template-columns: 40% 30% 30%;
 }
+
+@media (max-width: 992px) {
+  .repeat-4,
+  .repeat-5,
+  .grid-6,
+  #frontpagecards,
+  #ready-summary-view,
+  #split-8 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .grid-70-30,
+  .grid-30-70,
+  .grid-20-80,
+  .grid-reg,
+  .operations-wrapper,
+  .three-layer-card,
+  .two-layer-card,
+  .testpanel,
+  .test-setup-layout,
+  .minimize-creator,
+  .ready-panel-half,
+  .ready-panel-three,
+  .rejected-view,
+  .rejected-view-main,
+  .organization-chart {
+    grid-template-columns: minmax(0, 1fr) !important;
+    height: auto !important;
+  }
+
+  .operations-wrapper>aside,
+  .minimize-creator>section:nth-child(1),
+  .three-layer-card>div:nth-child(1),
+  .three-layer-card>div:nth-child(2),
+  .two-layer-card>div:nth-child(1),
+  .two-layer-card>div:nth-child(2),
+  .test-setup-layout>div:nth-child(1) {
+    height: auto;
+    border-right: 0;
+    border-bottom: 1px solid lightgray;
+  }
+}
+
+@media (max-width: 768px) {
+  .grid-2,
+  .grid-50,
+  .grid-50-responsive,
+  .grid-split,
+  .grid-slide,
+  .grid-30-30-30,
+  .group-grid,
+  .read-result-list,
+  .not-activation-advanced,
+  .accord-grid,
+  .accord-list-child,
+  #clinician-info-new,
+  #email-draft-list>.first-row {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .repeat-4,
+  .repeat-5,
+  .grid-6,
+  #frontpagecards,
+  #ready-summary-view,
+  #split-8 {
+    grid-template-columns: minmax(0, 1fr) !important;
+    margin: 12px 0;
+  }
+
+  .not-activation-advanced>div:nth-child(2) {
+    justify-content: flex-start;
+  }
+
+  #filterer-top input {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  #filterer-top button {
+    margin-left: 0;
+  }
+}

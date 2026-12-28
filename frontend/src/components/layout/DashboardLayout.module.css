@@ -8,7 +8,9 @@
         "sidebar header"
         "sidebar content";
     height: 100vh;
+    height: 100dvh;
     max-height: 100vh;
+    max-height: 100dvh;
     background-color: var(--theme-body-bg, #f4f7fb);
     font-family: var(--theme-font-family, sans-serif);
     overflow: hidden;
@@ -17,7 +19,9 @@
 .leftColumn {
     grid-area: sidebar;
     height: 100vh;
+    height: 100dvh;
     min-height: 100vh;
+    min-height: 100dvh;
     overflow: hidden;
 }
 
