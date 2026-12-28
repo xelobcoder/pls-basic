@@ -1,12 +1,20 @@
 import type { AppProps } from 'next/app';
 import { useEffect } from 'react';
 import { useRouter } from 'next/router';
+import { Ubuntu } from 'next/font/google';
 import { ThemeProvider, useTheme } from 'next-themes';
 import { AppProvider } from '@/context/AppContext';
 import { useApp } from '@/context/AppContext';
 import { SidebarProvider } from '@/context/SidebarContext';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import './globals.css';
+
+const ubuntu = Ubuntu({
+    subsets: ['latin'],
+    weight: ['400', '500', '700'],
+    variable: '--gr-font-ubuntu',
+    display: 'swap',
+});
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/500.css';
 import '@fontsource/inter/600.css';
@@ -125,12 +133,22 @@ function AuthenticatedShell({ Component, pageProps }: AuthenticatedShellProps) {
 }
 
 export default function App({ Component, pageProps }: AppProps) {
+    useEffect(() => {
+        if (typeof document === 'undefined') return;
+        document.documentElement.classList.add(ubuntu.variable);
+        return () => {
+            document.documentElement.classList.remove(ubuntu.variable);
+        };
+    }, []);
+
     return (
-        <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
-            <ThemeSync />
-            <AppProvider>
-                <AuthenticatedShell Component={Component} pageProps={pageProps} />
-            </AppProvider>
-        </ThemeProvider>
+        <div className={ubuntu.variable}>
+            <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
+                <ThemeSync />
+                <AppProvider>
+                    <AuthenticatedShell Component={Component} pageProps={pageProps} />
+                </AppProvider>
+            </ThemeProvider>
+        </div>
     );
 }

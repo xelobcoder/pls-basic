@@ -56,11 +56,11 @@ func (r *RoleRepository) GetByUsername(username string) (*models.Role, error) {
 }
 
 func (r *RoleRepository) Update(role *models.Role) error {
+	existing, err := r.FindByID(role.EmployeeID)
+	if err != nil {
+		return err
+	}
 	if role.Password == "" {
-		existing, err := r.FindByID(role.EmployeeID)
-		if err != nil {
-			return err
-		}
 		role.Password = existing.Password
 	} else {
 		if len(role.Password) < 12 || len(role.Password) > 72 {
@@ -72,7 +72,18 @@ func (r *RoleRepository) Update(role *models.Role) error {
 		}
 		role.Password = string(hash)
 	}
-	return r.db.Save(role).Error
+	existing.Username = role.Username
+	existing.Role = role.Role
+	existing.Password = role.Password
+	existing.Mobile = role.Mobile
+	if role.Email != nil {
+		existing.Email = role.Email
+	}
+	if err := r.db.Save(existing).Error; err != nil {
+		return err
+	}
+	*role = *existing
+	return nil
 }
 
 func (r *RoleRepository) DeactivateUser(employeeID uint) error {

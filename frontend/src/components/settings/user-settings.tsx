@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback } from "react"
 import { Button } from "react-bootstrap"
-import { customFetch, customPost, customPut, customDelete } from "@/lib/api"
+import { customFetch, customPost, customPut } from "@/lib/api"
 import { PrimeTable } from "@/components/prime-table/PrimeTable"
 import { ColumnDef } from "@tanstack/react-table"
-import { Plus, Pencil, Trash } from "lucide-react"
+import { Plus, Pencil } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
@@ -32,7 +32,12 @@ export const roleFormSchema = z.object({
   id: z.number().optional(),
   username: z.string().min(2, "Username must be at least 2 characters"),
   role: z.enum(["scientist", "admin", "manager", "frontdesk"]),
-  password: z.string().min(6, "Password must be at least 6 characters"),
+  password: z
+    .string()
+    .refine(
+      (val) => val === "" || (val.length >= 12 && val.length <= 72),
+      "Password must be 12-72 characters (or leave blank when editing)"
+    ),
   mobile: z.string().regex(/^\+?[1-9]\d{1,14}$/, "Invalid mobile number"),
 })
 
@@ -81,19 +86,6 @@ export default function UserSettings() {
       id: role.employeeId
     })
     setIsDialogOpen(true)
-  }
-
-  async function handleDelete(role: Role) {
-    try {
-      setIsLoading(true)
-      await customDelete({ path: `/roles/${role.employeeId}` })
-      await fetchRoles()
-      toast.success("User deleted successfully")
-    } catch {
-      toast.error("Failed to delete user")
-    } finally {
-      setIsLoading(false)
-    }
   }
 
   async function handleToggleActive(role: Role) {
@@ -168,15 +160,6 @@ export default function UserSettings() {
             >
               {role.status === 1 ? "Deactivate" : "Activate"}
             </Button>
-            <Button
-              variant="outline-danger"
-              size="sm"
-              onClick={() => handleDelete(role)}
-              aria-label={`Delete ${role.username}`}
-              title={`Delete ${role.username}`}
-            >
-              <Trash size={16} aria-hidden="true" />
-            </Button>
           </div>
         )
       },
@@ -204,6 +187,10 @@ export default function UserSettings() {
         })
         toast.success("User updated successfully")
       } else {
+        if (!values.password || values.password.length < 12) {
+          form.setError("password", { message: "Password must be at least 12 characters" })
+          return
+        }
         await customPost<Role>({
           path: '/roles',
           body: payload,
@@ -218,8 +205,8 @@ export default function UserSettings() {
       setIsDialogOpen(false)
       setSelectedRole(null)
       form.reset()
-    } catch {
-      toast.error("Failed to save user")
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to save user")
     } finally {
       setIsLoading(false)
     }

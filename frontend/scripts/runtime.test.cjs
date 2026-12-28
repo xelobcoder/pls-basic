@@ -84,7 +84,7 @@ test('packaged runtime setup, authenticated proxy and patient survive complete r
           const cookie = cookieHeader.split(';')[0];
           response = await fetch(`${runtime.origin}/api/backend/appearance`, { headers: { Cookie: cookie } });
           assert.equal(response.status, 200);
-          assert.equal((await response.json()).fontFamily, 'raleway');
+          assert.equal((await response.json()).fontFamily, 'ubuntu');
           response = await fetch(`${runtime.origin}/api/backend/appearance`, {
                method: 'PUT', headers: { Cookie: cookie, 'Content-Type': 'application/json' },
                body: JSON.stringify({ layout: 'portal', fontFamily: 'poppins', reportFontFamily: 'lexend-deca' }),

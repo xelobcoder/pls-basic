@@ -42,11 +42,6 @@ export default function Page() {
   const [startDate, setStartDate] = useState<string | undefined>(undefined)
   const [endDate, setEndDate] = useState<string | undefined>(undefined)
 
-  // Initial load when component mounts
-  useEffect(() => {
-    loadData()
-  }, [])
-
   // Load data function
   async function loadData() {
     setLoading(true)
@@ -73,9 +68,9 @@ export default function Page() {
     }
   }
 
-  // Load when pagination changes
+  // Load on initial mount and when pagination changes
   useEffect(() => {
-    loadData()
+    void loadData()
   }, [page])
 
   function patientName(b: Billing) {

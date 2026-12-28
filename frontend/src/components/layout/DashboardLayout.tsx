@@ -23,6 +23,9 @@ import {
     Stethoscope,
     ArrowLeft,
     ArrowRight,
+    LayoutGrid,
+    ClipboardList,
+    BarChart3,
 } from 'lucide-react';
 import styles from './DashboardLayout.module.css';
 
@@ -69,15 +72,16 @@ export function DashboardLayout({
         document.documentElement.style.setProperty('--theme-font-family', family);
         document.documentElement.style.setProperty('--font-sans', family);
         document.documentElement.style.setProperty('--bs-body-font-family', family);
+        document.documentElement.style.setProperty('--bs-font-sans-serif', family);
     }, [fontFamily]);
 
     const quickApps = useMemo(() => [
         { icon: House, label: 'Dashboard', href: '/' },
+        { icon: ClipboardList, label: 'Requests', href: '/operations' },
         { icon: Users, label: 'Patients', href: '/patients' },
         { icon: Stethoscope, label: 'Practitioners', href: '/practitioners' },
         { icon: Building2, label: 'Organizations', href: '/organizations' },
-        { icon: Receipt, label: 'Transactions', href: '/patients/transactions' },
-        { icon: Settings, label: 'Settings', href: '/settings' },
+        { icon: BarChart3, label: 'Reports', href: '/reports' },
     ], []);
 
     const labName = (company || '').trim() || 'Prime Laboratory Basic';
@@ -163,11 +167,21 @@ export function DashboardLayout({
                             </button>
                         )}
 
-                        <Dropdown>
-                            <Dropdown.Toggle id="role-links-dropdown" variant="outline-light" className={styles.roleDropdownToggle}>
-                                <Menu size={18} />
+                        <Dropdown align="end">
+                            <Dropdown.Toggle id="role-links-dropdown" variant="outline-light" className={styles.roleDropdownToggle} aria-label="Quick apps and account menu">
+                                <LayoutGrid size={17} />
                             </Dropdown.Toggle>
                             <Dropdown.Menu className={styles.roleDropdownMenu}>
+                                <div className={styles.dropdownProfileHead}>
+                                    <span className={styles.dropdownAvatar}>
+                                        {(user?.username || 'U').charAt(0).toUpperCase()}
+                                    </span>
+                                    <div className={styles.dropdownProfileCopy}>
+                                        <strong className={styles.dropdownProfileName}>{user?.username || 'User'}</strong>
+                                        <span className={styles.dropdownProfileRole}>{user?.role || 'Staff'}</span>
+                                    </div>
+                                </div>
+
                                 <div className={styles.dropdownSection}>
                                     <div className={styles.dropdownSectionTitle}>Quick Apps</div>
                                     <div className={styles.dropdownGrid}>
@@ -177,32 +191,41 @@ export function DashboardLayout({
                                                 href={link.href}
                                                 className={styles.dropdownGridItem}
                                             >
-                                                <span className={styles.dropdownGridIcon}><link.icon size={18} /></span>
+                                                <span className={styles.dropdownGridIcon}><link.icon size={17} strokeWidth={1.9} /></span>
                                                 <span className={styles.dropdownGridLabel}>{link.label}</span>
                                             </Link>
                                         ))}
                                     </div>
                                 </div>
 
-                                <Dropdown.Divider />
+                                <div className={styles.dropdownDivider} />
 
                                 <div className={styles.dropdownSection}>
                                     <div className={styles.dropdownSectionTitle}>Account</div>
-                                    <Dropdown.Item href="/settings" className={styles.roleDropdownItem}>
-                                        <span className={styles.dropdownIcon}><Settings size={18} /></span>
-                                        <span>
-                                            <div className={styles.dropdownItemTitle}>Settings</div>
-                                            <div className={styles.dropdownItemSubtitle}>Preferences and configuration</div>
+                                    <Link href="/patients/transactions" className={styles.roleDropdownItem}>
+                                        <span className={styles.dropdownIcon}><Receipt size={16} /></span>
+                                        <span className={styles.dropdownItemCopy}>
+                                            <span className={styles.dropdownItemTitle}>Transactions</span>
+                                            <span className={styles.dropdownItemSubtitle}>Billing &amp; payment history</span>
                                         </span>
-                                    </Dropdown.Item>
+                                    </Link>
+                                    <Link href="/settings" className={styles.roleDropdownItem}>
+                                        <span className={styles.dropdownIcon}><Settings size={16} /></span>
+                                        <span className={styles.dropdownItemCopy}>
+                                            <span className={styles.dropdownItemTitle}>Settings</span>
+                                            <span className={styles.dropdownItemSubtitle}>Appearance, backup &amp; config</span>
+                                        </span>
+                                    </Link>
                                 </div>
 
-                                <Dropdown.Divider />
+                                <div className={styles.dropdownDivider} />
 
-                                <Dropdown.Item href="/authentication/logout" className={`${styles.roleDropdownItem} ${styles.logoutItem}`}>
-                                    <span className={styles.dropdownIcon}><LogOut size={18} /></span>
-                                    Logout
-                                </Dropdown.Item>
+                                <div className={styles.dropdownLogoutWrap}>
+                                    <Link href="/authentication/logout" className={`${styles.roleDropdownItem} ${styles.logoutItem}`}>
+                                        <span className={styles.dropdownIcon}><LogOut size={16} /></span>
+                                        <span className={styles.dropdownItemTitle}>Sign out</span>
+                                    </Link>
+                                </div>
                             </Dropdown.Menu>
                         </Dropdown>
                     </div>

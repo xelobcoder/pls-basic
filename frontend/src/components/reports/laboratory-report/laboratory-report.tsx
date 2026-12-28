@@ -105,22 +105,25 @@ function BreakNameHeader({
   const nameParts = (companyInfo.name || '').trim().split(/\s+/).filter(Boolean)
   const largeName = nameParts[0] || companyInfo.name || ''
   const subName = nameParts.slice(1).join(' ')
-  const email = companyInfo.prNum || companyInfo.email
-  const phone = [companyInfo.phonenumber, companyInfo.alternativenumber].filter(Boolean).join(' || ')
+  const email = companyInfo.email || companyInfo.prNum
+  const phone = [companyInfo.phonenumber, companyInfo.alternativenumber].filter(Boolean).join(' / ')
+  const location = [companyInfo.address, companyInfo.street].filter(Boolean).join(', ')
 
   return (
     <header className={styles.header}>
       <div className={styles.logoSection}>
         {logourl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={logourl} alt="Laboratory logo" className={styles.logo} crossOrigin="anonymous" onError={hideBrokenLogo} />
+          <div className={styles.logoBox}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={logourl} alt="Laboratory logo" className={styles.logo} crossOrigin="anonymous" onError={hideBrokenLogo} />
+          </div>
         ) : null}
-        <div>
+        <div className={styles.headerBrandText}>
           <div
             className={styles.labNameLarge}
             style={{
-              fontSize: `${settings.companyInfo.namefontsize && settings.companyInfo.namefontsize >= 16 ? settings.companyInfo.namefontsize : 20}px`,
-              color: settings.companyInfo.color,
+              fontSize: `${settings.companyInfo.namefontsize && settings.companyInfo.namefontsize >= 16 ? settings.companyInfo.namefontsize : 22}px`,
+              color: settings.companyInfo.color || '#0f172a',
               fontFamily: settings.companyInfo.fontFamily,
             }}
           >
@@ -131,21 +134,23 @@ function BreakNameHeader({
               className={styles.labNameSub}
               style={{
                 fontSize: `${settings.companyInfo.subnameFontSize || 12}px`,
-                color: settings.companyInfo.subnameColor,
+                color: settings.companyInfo.subnameColor || '#334155',
                 fontFamily: settings.companyInfo.fontFamily,
               }}
             >
               {subName}
             </div>
           ) : null}
+          {companyInfo.additionalInfo ? (
+            <div className={styles.companyTagline}>{companyInfo.additionalInfo}</div>
+          ) : null}
         </div>
       </div>
       <div className={styles.labContactHeader}>
-        {companyInfo.additionalInfo ? <div>{companyInfo.additionalInfo}</div> : null}
-        {companyInfo.address ? <div>{companyInfo.address}</div> : null}
-        {companyInfo.street ? <div>{companyInfo.street}</div> : null}
-        {phone ? <div>Phone No: {phone}</div> : null}
-        {email ? <div>Email: {email}</div> : null}
+        {location ? <div>{location}</div> : null}
+        {phone ? <div><strong>Tel:</strong> {phone}</div> : null}
+        {email ? <div><strong>Email:</strong> {email}</div> : null}
+        {companyInfo.website ? <div>{companyInfo.website}</div> : null}
       </div>
     </header>
   )
@@ -160,43 +165,42 @@ function DefaultHeader({
   settings: ReportSettings
   logourl?: string | null
 }) {
-  const phone = [companyInfo.phonenumber, companyInfo.alternativenumber].filter(Boolean).join(' || ')
+  const phone = [companyInfo.phonenumber, companyInfo.alternativenumber].filter(Boolean).join(' / ')
   const email = companyInfo.email || companyInfo.prNum
+  const location = [companyInfo.address, companyInfo.street].filter(Boolean).join(', ')
 
   return (
-    <div
-      className={styles.companyInfoResult}
-      style={!logourl ? { gridTemplateColumns: '1fr' } : undefined}
-    >
-      {logourl ? (
-        <div className={styles.logoBox}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={logourl} alt="Laboratory logo" className={styles.companyLogo} crossOrigin="anonymous" onError={hideBrokenLogo} />
-        </div>
-      ) : null}
-      <div>
-        <div
-          className={styles.companyName}
-          style={{
-            fontSize: `${settings.companyInfo.namefontsize && settings.companyInfo.namefontsize >= 16 ? settings.companyInfo.namefontsize : 22}px`,
-            color: settings.companyInfo.color,
-            fontFamily: settings.companyInfo.fontFamily,
-          }}
-        >
-          {companyInfo.name}
-        </div>
-        {companyInfo.additionalInfo ? <div className={styles.companyAddress}>{companyInfo.additionalInfo}</div> : null}
-        {companyInfo.address ? <div className={styles.companyAddress}>{companyInfo.address}</div> : null}
-        {companyInfo.street ? <div className={styles.companyAddress}>{companyInfo.street}</div> : null}
-        {phone || email ? (
-          <div className={styles.companyAddress}>
-            {phone ? `Tel: ${phone}` : ''}
-            {phone && email ? '  •  ' : ''}
-            {email ? `Email: ${email}` : ''}
+    <header className={styles.companyInfoResult}>
+      <div className={styles.defaultBrandGroup}>
+        {logourl ? (
+          <div className={styles.logoBox}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={logourl} alt="Laboratory logo" className={styles.companyLogo} crossOrigin="anonymous" onError={hideBrokenLogo} />
           </div>
         ) : null}
+        <div className={styles.headerBrandText}>
+          <div
+            className={styles.companyName}
+            style={{
+              fontSize: `${settings.companyInfo.namefontsize && settings.companyInfo.namefontsize >= 16 ? settings.companyInfo.namefontsize : 21}px`,
+              color: settings.companyInfo.color || '#0f172a',
+              fontFamily: settings.companyInfo.fontFamily,
+            }}
+          >
+            {companyInfo.name}
+          </div>
+          {companyInfo.additionalInfo ? (
+            <div className={styles.companyTagline}>{companyInfo.additionalInfo}</div>
+          ) : null}
+        </div>
       </div>
-    </div>
+      <div className={styles.labContactHeader}>
+        {location ? <div>{location}</div> : null}
+        {phone ? <div><strong>Tel:</strong> {phone}</div> : null}
+        {email ? <div><strong>Email:</strong> {email}</div> : null}
+        {companyInfo.website ? <div>{companyInfo.website}</div> : null}
+      </div>
+    </header>
   )
 }
 
@@ -209,36 +213,42 @@ function DondeeHeader({
   settings: ReportSettings
   logourl?: string | null
 }) {
-  const phone = [companyInfo.phonenumber, companyInfo.alternativenumber].filter(Boolean).join(' | ')
+  const phone = [companyInfo.phonenumber, companyInfo.alternativenumber].filter(Boolean).join(' / ')
   const email = companyInfo.email || companyInfo.prNum
+  const location = [companyInfo.address, companyInfo.street].filter(Boolean).join(', ')
 
   return (
-    <div className={styles.dondeeHeader}>
+    <header className={styles.dondeeHeader}>
       <div className={styles.dondeeRow}>
-        <div>
-          {logourl ? (
-            // eslint-disable-next-line @next/next/no-img-element
+        {logourl ? (
+          <div className={styles.logoBox}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={logourl} alt="Laboratory logo" className={styles.dondeeLogo} crossOrigin="anonymous" onError={hideBrokenLogo} />
+          </div>
+        ) : null}
+        <div className={styles.dondeeCenter}>
+          <div
+            className={styles.dondeeName}
+            style={{
+              fontSize: `${settings.companyInfo.namefontsize && settings.companyInfo.namefontsize >= 16 ? settings.companyInfo.namefontsize : 22}px`,
+              color: settings.companyInfo.color || '#0f172a',
+              fontFamily: settings.companyInfo.fontFamily,
+            }}
+          >
+            {companyInfo.name}
+          </div>
+          {companyInfo.additionalInfo ? (
+            <div className={styles.companyTagline}>{companyInfo.additionalInfo}</div>
           ) : null}
         </div>
-        <div
-          className={styles.dondeeName}
-          style={{
-            fontSize: `${settings.companyInfo.namefontsize && settings.companyInfo.namefontsize >= 16 ? settings.companyInfo.namefontsize : 24}px`,
-            color: settings.companyInfo.color,
-            fontFamily: settings.companyInfo.fontFamily,
-          }}
-        >
-          {companyInfo.name}
-        </div>
         <div className={styles.dondeeAddress}>
-          {companyInfo.address ? <div className={styles.dondeeAddressValue}>{companyInfo.address}</div> : null}
-          {companyInfo.street ? <div className={styles.dondeeAddressValue}>{companyInfo.street}</div> : null}
-          {phone ? <div>Tel: {phone}</div> : null}
-          {email ? <div>Email: {email}</div> : null}
+          {location ? <div className={styles.dondeeAddressValue}>{location}</div> : null}
+          {phone ? <div><strong>Tel:</strong> {phone}</div> : null}
+          {email ? <div><strong>Email:</strong> {email}</div> : null}
+          {companyInfo.website ? <div>{companyInfo.website}</div> : null}
         </div>
       </div>
-    </div>
+    </header>
   )
 }
 
@@ -251,50 +261,43 @@ function FullWidthHeader({
   settings: ReportSettings
   logourl?: string | null
 }) {
-  const phone = [companyInfo.phonenumber, companyInfo.alternativenumber].filter(Boolean).join(' • ')
+  const phone = [companyInfo.phonenumber, companyInfo.alternativenumber].filter(Boolean).join(' / ')
   const email = companyInfo.email || companyInfo.prNum
+  const location = [companyInfo.address, companyInfo.street].filter(Boolean).join(', ')
 
   return (
-    <div className={styles.fullWidthHeader}>
-      <div style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
+    <header className={styles.fullWidthHeader}>
+      <div className={styles.fullWidthTopRow}>
         {logourl ? (
-          <div style={{ width: '22%', flexShrink: 0, display: 'flex', justifyContent: 'center' }}>
+          <div className={styles.logoBox}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={logourl} alt="Laboratory logo" style={{ maxWidth: '100%', maxHeight: 72, objectFit: 'contain' }} crossOrigin="anonymous" onError={hideBrokenLogo} />
+            <img src={logourl} alt="Laboratory logo" className={styles.companyLogo} crossOrigin="anonymous" onError={hideBrokenLogo} />
           </div>
         ) : null}
-        <div
-          className={styles.fullWidthName}
-          style={{
-            flex: 1,
-            fontSize: `${settings.companyInfo.namefontsize && settings.companyInfo.namefontsize >= 16 ? settings.companyInfo.namefontsize : 28}px`,
-            color: settings.companyInfo.color,
-            fontFamily: settings.companyInfo.fontFamily,
-          }}
-        >
-          {companyInfo.name}
+        <div className={styles.fullWidthTitleBlock}>
+          <div
+            className={styles.fullWidthName}
+            style={{
+              fontSize: `${settings.companyInfo.namefontsize && settings.companyInfo.namefontsize >= 16 ? settings.companyInfo.namefontsize : 24}px`,
+              color: settings.companyInfo.color || '#0f172a',
+              fontFamily: settings.companyInfo.fontFamily,
+            }}
+          >
+            {companyInfo.name}
+          </div>
+          {companyInfo.additionalInfo ? (
+            <div className={styles.companyTagline}>{companyInfo.additionalInfo}</div>
+          ) : null}
         </div>
       </div>
-      <div className={styles.fullWidthRedLine} />
-      {companyInfo.additionalInfo ? <div className={styles.fullWidthAddress}>{companyInfo.additionalInfo}</div> : null}
-      {companyInfo.address ? <div className={styles.fullWidthAddress}>{companyInfo.address}</div> : null}
-      {companyInfo.street ? <div className={styles.fullWidthAddress}>{companyInfo.street}</div> : null}
-      {phone || email ? (
-        <div className={styles.fullWidthContact}>
-          {phone ? (
-            <>
-              <span style={{ fontWeight: 700 }}>Tel:</span> {phone}
-            </>
-          ) : null}
-          {email ? (
-            <span>
-              {phone ? ' • ' : ''}
-              <span style={{ fontWeight: 700 }}>Email:</span> {email}
-            </span>
-          ) : null}
-        </div>
-      ) : null}
-    </div>
+      <div className={styles.fullWidthDivider} />
+      <div className={styles.fullWidthMetaStrip}>
+        {location ? <span>{location}</span> : null}
+        {phone ? <span><strong>Tel:</strong> {phone}</span> : null}
+        {email ? <span><strong>Email:</strong> {email}</span> : null}
+        {companyInfo.website ? <span>{companyInfo.website}</span> : null}
+      </div>
+    </header>
   )
 }
 
@@ -476,12 +479,13 @@ function SignatureBlock({
   const otherValidators = validators.filter(validator => validator.username !== data.resultentry)
   const lastUpdated = formatDateTime(data.lastupdatedon)
   const enteredOn = formatDateTime(data.enteredOn)
+  const ascensionRef = data.ascensionid || data.samplingInformation?.id
   const barcodeValue =
-    data.billingid && (data.ascensionid || data.samplingInformation?.id) && data.patientid
-      ? `${data.billingid}-${data.ascensionid || data.samplingInformation?.id}-${data.patientid}`
-      : data.patientid || data.billingid
+    data.billingid && ascensionRef
+      ? `${data.billingid}-${ascensionRef}`
+      : String(data.billingid || data.patientid || '')
   const allowBarcode = showBarcodeOverride ?? true
-  const showBarcode = allowBarcode && settings.includeBarcode && Boolean(data.patientid) && Boolean(barcodeValue)
+  const showBarcode = allowBarcode && settings.includeBarcode && Boolean(barcodeValue)
 
   if (!settings.useIndividualValidations && !showBarcode) return null
 
@@ -524,14 +528,21 @@ function SignatureBlock({
       )}
       {showBarcode && barcodeValue ? (
         <div className={styles.barcodeRow}>
-          <Barcode
-            value={String(barcodeValue)}
-            height={28}
-            width={1.2}
-            fontSize={10}
-            displayValue={false}
-            margin={0}
-          />
+          <div className={styles.barcodeCard}>
+            <Barcode
+              value={String(barcodeValue)}
+              format="CODE128"
+              height={36}
+              width={1.15}
+              fontSize={9}
+              font="monospace"
+              textMargin={2}
+              displayValue={true}
+              margin={5}
+              background="#ffffff"
+              lineColor="#0f172a"
+            />
+          </div>
         </div>
       ) : null}
     </div>
@@ -780,42 +791,48 @@ export function LaboratoryReport({
       style={{ '--font-family': resolved.fontfamily } as CSSProperties}
     >
       <div className={styles.result}>
-        <CompanyHeader
-          companyInfo={data.companyInfo}
-          settings={resolved}
-          logourl={data.logourl}
-          fallbackCompanyInfo={fallbackCompanyInfo}
-        />
-        <div
-          className={styles.reportTitleBar}
-          style={{ backgroundColor: resolved.mainReportHeaderBgColor, color: resolved.mainReportHeaderColor }}
-        >
-          MEDICAL LABORATORY REPORT
+        <div data-report-header>
+          <CompanyHeader
+            companyInfo={data.companyInfo}
+            settings={resolved}
+            logourl={data.logourl}
+            fallbackCompanyInfo={fallbackCompanyInfo}
+          />
+          <div
+            className={styles.reportTitleBar}
+            style={{ backgroundColor: resolved.mainReportHeaderBgColor, color: resolved.mainReportHeaderColor }}
+          >
+            MEDICAL LABORATORY REPORT
+          </div>
+          <PatientInformation data={data} settings={resolved} />
         </div>
-        <PatientInformation data={data} settings={resolved} />
         <div style={{ position: 'relative', width: '100%' }}>
           {shouldShowWatermark && effectiveCompany?.name ? (
             <Watermark text={effectiveCompany.name} subText={data.patientInformation?.fullpatientid} />
           ) : null}
           <section className={styles.resultsArea}>
-            <TestResultsTable data={data} settings={resolved} />
-            {data.hasDrugs && data.drugList ? <DrugsTable drugs={data.drugList} /> : null}
-            <LiteratureSection literature={data.literatureReview} />
-            <CommentsSection comments={data.comments} settings={resolved} />
-            <SignatureBlock data={data} settings={resolved} />
-            {resolved.showMethod && method ? (
-              <div className={styles.methodLine}>
-                <span className={styles.methodLabel}>Method: </span>
-                <span className={styles.methodValue}>{method}</span>
-              </div>
-            ) : null}
-            {resolved.showMethod && instrumentation ? (
-              <div className={styles.methodLine}>
-                <span className={styles.methodLabel}>Instrumentation: </span>
-                <span className={styles.methodValue}>{instrumentation}</span>
-              </div>
-            ) : null}
-            <ReportFooterMeta data={data} resolved={resolved} />
+            <div data-test-section>
+              <TestResultsTable data={data} settings={resolved} />
+              {data.hasDrugs && data.drugList ? <DrugsTable drugs={data.drugList} /> : null}
+              <LiteratureSection literature={data.literatureReview} />
+              <CommentsSection comments={data.comments} settings={resolved} />
+              <SignatureBlock data={data} settings={resolved} />
+              {resolved.showMethod && method ? (
+                <div className={styles.methodLine}>
+                  <span className={styles.methodLabel}>Method: </span>
+                  <span className={styles.methodValue}>{method}</span>
+                </div>
+              ) : null}
+              {resolved.showMethod && instrumentation ? (
+                <div className={styles.methodLine}>
+                  <span className={styles.methodLabel}>Instrumentation: </span>
+                  <span className={styles.methodValue}>{instrumentation}</span>
+                </div>
+              ) : null}
+            </div>
+            <div data-report-footer>
+              <ReportFooterMeta data={data} resolved={resolved} />
+            </div>
           </section>
         </div>
       </div>
@@ -844,19 +861,21 @@ export function CombinedLaboratoryReport({
       style={{ '--font-family': resolved.fontfamily } as CSSProperties}
     >
       <div className={styles.result}>
-        <CompanyHeader
-          companyInfo={primary.companyInfo}
-          settings={resolved}
-          logourl={primary.logourl}
-          fallbackCompanyInfo={fallbackCompanyInfo}
-        />
-        <div
-          className={styles.reportTitleBar}
-          style={{ backgroundColor: resolved.mainReportHeaderBgColor, color: resolved.mainReportHeaderColor }}
-        >
-          MEDICAL LABORATORY REPORT
+        <div data-report-header>
+          <CompanyHeader
+            companyInfo={primary.companyInfo}
+            settings={resolved}
+            logourl={primary.logourl}
+            fallbackCompanyInfo={fallbackCompanyInfo}
+          />
+          <div
+            className={styles.reportTitleBar}
+            style={{ backgroundColor: resolved.mainReportHeaderBgColor, color: resolved.mainReportHeaderColor }}
+          >
+            MEDICAL LABORATORY REPORT
+          </div>
+          <PatientInformation data={primary} settings={resolved} isBulk />
         </div>
-        <PatientInformation data={primary} settings={resolved} isBulk />
         <div style={{ position: 'relative', width: '100%' }}>
           {shouldShowWatermark && effectiveCompany?.name ? (
             <Watermark text={effectiveCompany.name} subText={primary.patientInformation?.fullpatientid} />
@@ -868,7 +887,7 @@ export function CombinedLaboratoryReport({
               const instrumentation = report.testInfo?.instrumentation?.trim()
               const isLast = index === reports.length - 1
               return (
-                <section key={`${report.ascensionid ?? index}-${index}`} className={styles.testSection}>
+                <section key={`${report.ascensionid ?? index}-${index}`} className={styles.testSection} data-test-section>
                   <TestResultsTable data={report} settings={testResolved} />
                   {report.hasDrugs && report.drugList ? <DrugsTable drugs={report.drugList} /> : null}
                   {testResolved.showMethod && method ? (
@@ -889,7 +908,9 @@ export function CombinedLaboratoryReport({
                 </section>
               )
             })}
-            <ReportFooterMeta data={primary} resolved={resolved} />
+            <div data-report-footer>
+              <ReportFooterMeta data={primary} resolved={resolved} />
+            </div>
           </section>
         </div>
       </div>

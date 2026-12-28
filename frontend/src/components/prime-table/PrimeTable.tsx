@@ -66,8 +66,8 @@ export function PrimeTable<TData, TValue>({
             </div>
 
             <div className="table-responsive">
-                <table className={`table table-striped table-sm ${styles.table}`}>
-                    <thead className="table-light">
+                <table className={`table table-sm ${styles.table}`}>
+                    <thead>
                         {table.getHeaderGroups().map((headerGroup) => (
                             <tr key={headerGroup.id}>
                                 {headerGroup.headers.map((header) => (

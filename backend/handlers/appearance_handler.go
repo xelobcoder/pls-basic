@@ -27,7 +27,7 @@ func (h *AppearanceHandler) Get(c *fiber.Ctx) error {
 	settings := AppearanceSettings{}
 	err := h.db.First(&settings, 1).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		settings = AppearanceSettings{ID: 1, Layout: "portal", FontFamily: "raleway", ReportFontFamily: "times-new-roman"}
+		settings = AppearanceSettings{ID: 1, Layout: "portal", FontFamily: "ubuntu", ReportFontFamily: "times-new-roman"}
 	} else if err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Unable to load appearance settings"})
 	}
@@ -40,7 +40,7 @@ func (h *AppearanceHandler) Update(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Invalid appearance settings"})
 	}
 	validLayout := settings.Layout == "classical" || settings.Layout == "slack" || settings.Layout == "portal"
-	fonts := map[string]bool{"raleway": true, "inter": true, "lato": true, "open-sans": true, "candara": true, "segoe-ui": true, "roboto": true, "nunito-sans": true, "source-sans-3": true, "poppins": true, "ibm-plex-sans": true, "noto-sans": true, "work-sans": true, "dm-sans": true, "public-sans": true, "fira-sans": true, "lexend-deca": true}
+	fonts := map[string]bool{"ubuntu": true, "raleway": true, "inter": true, "lato": true, "open-sans": true, "candara": true, "segoe-ui": true, "roboto": true, "nunito-sans": true, "source-sans-3": true, "poppins": true, "ibm-plex-sans": true, "noto-sans": true, "work-sans": true, "dm-sans": true, "public-sans": true, "fira-sans": true, "lexend-deca": true}
 	if !validLayout || !fonts[settings.FontFamily] || !(fonts[settings.ReportFontFamily] || settings.ReportFontFamily == "times-new-roman") {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Select a supported PLS layout and font family"})
 	}

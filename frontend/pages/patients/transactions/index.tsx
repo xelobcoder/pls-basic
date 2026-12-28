@@ -96,8 +96,8 @@ export default function TransactionsPage() {
           path: `/billings`,
           params
         })
-        setData(response.data)
-        setTotalPages(Math.ceil(response.total / pageSize))
+        setData(response.data ?? [])
+        setTotalPages(Math.ceil((response.total ?? 0) / pageSize))
       } catch (error: any) {
         toast.error('Failed to load billings')
         console.error('Error:', error)

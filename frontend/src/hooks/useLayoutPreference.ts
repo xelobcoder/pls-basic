@@ -11,6 +11,7 @@ export type LayoutPreference = typeof LAYOUT_OPTIONS[number]['value'];
 const changeEvent = 'primebasic-layout-change';
 
 export const FONT_OPTIONS = [
+     { value: 'ubuntu', label: 'Ubuntu', family: 'var(--gr-font-ubuntu), "Ubuntu", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' },
      { value: 'raleway', label: 'Raleway', family: 'Raleway, "Segoe UI", sans-serif' },
      { value: 'open-sans', label: 'Open Sans', family: '"Open Sans", "Segoe UI", sans-serif' },
      { value: 'candara', label: 'Candara', family: 'Candara, Calibri, "Segoe UI", sans-serif' },
@@ -31,7 +32,7 @@ export const FONT_OPTIONS = [
 ] as const;
 export const REPORT_FONT_OPTIONS = [{ value: 'times-new-roman', label: 'Times New Roman', family: '"Times New Roman", Times, serif' }, ...FONT_OPTIONS];
 export interface AppearanceSettings { layout: LayoutPreference; fontFamily: string; reportFontFamily: string }
-export const DEFAULT_APPEARANCE: AppearanceSettings = { layout: 'portal', fontFamily: 'raleway', reportFontFamily: 'times-new-roman' };
+export const DEFAULT_APPEARANCE: AppearanceSettings = { layout: 'portal', fontFamily: 'ubuntu', reportFontFamily: 'times-new-roman' };
 export function resolveFontFamily(value: string, report = false): string {
      return (report ? REPORT_FONT_OPTIONS : FONT_OPTIONS).find(font => font.value === value)?.family || (report ? REPORT_FONT_OPTIONS[0].family : FONT_OPTIONS[0].family);
 }
@@ -73,7 +74,8 @@ export function useLayoutPreference(_employeeId?: number) {
                setError('');
                window.dispatchEvent(new Event(changeEvent));
           } catch (cause) {
-               setError(cause instanceof Error ? cause.message : 'Unable to save appearance settings');
+               const message = cause instanceof Error ? cause.message : 'Unable to save appearance settings';
+               setError(message);
                throw cause;
           } finally { setIsSaving(false); }
      }

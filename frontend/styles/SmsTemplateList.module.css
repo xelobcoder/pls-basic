@@ -264,42 +264,63 @@
 }
 
 .tablewrapper {
-    border: 1px solid var(--pt-primary-border, #dee2e6);
-    border-radius: 6px;
-    background: var(--pt-cell-bg, white);
+    overflow-x: auto;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    position: relative;
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: 14px;
+    background: var(--theme-card-bg, #ffffff);
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
 }
 
 .table {
+    width: 100%;
     font-family: inherit;
-    font-size: 0.9rem;
-    color: var(--pt-text-strong, #212529);
-    border-collapse: separate;
-    border-spacing: 0;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: var(--pt-text-strong, #0f172a);
+    background: var(--pt-cell-bg, #ffffff);
+    border-collapse: collapse;
+    margin-bottom: 0;
 }
 
 .table th {
-    padding: 10px 12px;
-    background: var(--pt-header-bg, #e9ecef);
-    color: var(--pt-text-strong, #212529);
-    font-size: 0.8125rem;
-    font-weight: 600;
-    letter-spacing: 0;
-    border-bottom: 1px solid var(--pt-primary-border, #dee2e6);
-    cursor: default;
+    padding: 12px 14px;
+    background: var(--pt-header-bg, #f1f5f9);
+    color: var(--pt-text-soft, #475569);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-right: none;
+    border-bottom: 1px solid var(--pt-primary-border, #e2e8f0);
+    white-space: nowrap;
+    cursor: pointer;
 }
 
 .table td {
-    padding: 11px 12px;
-    font-size: 0.875rem;
+    padding: 12px 14px;
+    font-size: 13px;
     line-height: 1.45;
     vertical-align: middle;
-    color: inherit;
-    background: inherit;
-    border-bottom: 1px solid var(--pt-row-border, #dee2e6);
+    color: var(--pt-text-strong, #0f172a);
+    background: var(--pt-cell-bg, #ffffff);
+    border-right: none;
+    border-bottom: 1px solid var(--pt-row-border, #e2e8f0);
+}
+
+.table tbody tr:last-child td {
+    border-bottom: none;
 }
 
 .table tbody tr:nth-child(even) td {
-    background: inherit;
+    background: var(--pt-cell-bg, #ffffff);
+}
+
+.table tbody tr:hover td {
+    background: var(--pt-row-hover, rgba(15, 82, 214, 0.04));
 }
 
 .paginationBtn {

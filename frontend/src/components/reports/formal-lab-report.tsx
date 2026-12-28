@@ -148,6 +148,7 @@ export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [],
     const [reports, setReports] = useState<ReportResponse[]>([])
     const [loading, setLoading] = useState(true)
     const [facilityFallback, setFacilityFallback] = useState<Partial<LaboratoryReportCompanyInfo> | null>(null)
+    const [facilityLogoFallback, setFacilityLogoFallback] = useState<string>('')
     const [isExporting, setIsExporting] = useState(false)
     const [showPdfPreview, setShowPdfPreview] = useState(false)
     const [pdfPreview, setPdfPreview] = useState<{ url: string; filename: string } | null>(null)
@@ -335,6 +336,9 @@ export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [],
                         website: first.Website || '',
                         additionalInfo: first.AdditionalInfo || '',
                     })
+                    if (first.Image) {
+                        setFacilityLogoFallback(`/api/backend/facilities/images/${encodeURIComponent(first.Image)}`)
+                    }
                 } else if (company) {
                     setFacilityFallback({ name: company })
                 }
@@ -453,7 +457,10 @@ export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [],
                             <div className={styles.emptyState}>Select at least one test from the sidebar to preview the combined report.</div>
                         ) : (
                             <CombinedLaboratoryReport
-                                reports={validReports.map(r => r.report as LaboratoryReportData)}
+                                reports={validReports.map(r => ({
+                                    ...(r.report as LaboratoryReportData),
+                                    logourl: r.report?.logourl || facilityLogoFallback || undefined,
+                                }))}
                                 settings={primarySettings}
                                 fallbackCompanyInfo={fallbackCompanyInfo}
                             />
@@ -466,7 +473,10 @@ export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [],
                         <div className={styles.emptyState}>No report data available.</div>
                     ) : (
                         <LaboratoryReport
-                            data={validReports[0].report as LaboratoryReportData}
+                            data={{
+                                ...(validReports[0].report as LaboratoryReportData),
+                                logourl: validReports[0].report?.logourl || facilityLogoFallback || undefined,
+                            }}
                             settings={primarySettings ?? validReports[0].report?.resultsettings ?? validReports[0].reportSettings}
                             fallbackCompanyInfo={fallbackCompanyInfo}
                         />

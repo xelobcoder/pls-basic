@@ -28,153 +28,250 @@
   position: relative;
 }
 
+/* Shared letterhead helpers */
+.logoBox {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.headerBrandText {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  gap: 2px;
+}
+
+.companyTagline {
+  font-size: 9.5pt;
+  color: #475569;
+  line-height: 1.3;
+  margin-top: 2px;
+}
+
 /* Break-name company header */
 .header {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 6px;
-  padding-bottom: 5px;
-  border-bottom: 1.5px solid #1e293b;
-  gap: 12px;
+  align-items: center;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #0f172a;
+  gap: 18px;
 }
 
 .logoSection {
   display: flex;
   align-items: center;
+  gap: 14px;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .logo {
-  width: 40px;
+  max-width: 84px;
+  max-height: 68px;
+  width: auto;
   height: auto;
-  margin-right: 8px;
   object-fit: contain;
+  display: block;
 }
 
 .labNameLarge {
-  font-weight: bold;
-  color: #333;
-  letter-spacing: 1px;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: 0.01em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
 }
 
 .labNameSub {
-  color: #444;
+  color: #334155;
   text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
 .labContactHeader {
   text-align: right;
-  font-size: 10pt;
-  line-height: 1.3;
+  font-size: 9pt;
+  line-height: 1.45;
+  color: #334155;
+  flex-shrink: 0;
+  max-width: 44%;
+  overflow-wrap: anywhere;
 }
 
 /* Default company header */
 .companyInfoResult {
-  display: grid;
-  grid-template-columns: 15% 85%;
-  grid-gap: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
   margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #0f172a;
 }
 
-.logoBox {
+.defaultBrandGroup {
   display: flex;
-  justify-content: center;
   align-items: center;
+  gap: 14px;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .companyLogo {
-  width: 100px;
-  height: 70px;
-  object-fit: cover;
-  border-radius: 5px;
+  max-width: 96px;
+  max-height: 76px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  border-radius: 4px;
 }
 
 .companyName {
   text-transform: uppercase;
-  letter-spacing: 3px;
-  font-weight: bold;
+  letter-spacing: 0.02em;
+  font-weight: 800;
   line-height: 1.15;
+  color: #0f172a;
+  overflow-wrap: anywhere;
 }
 
 .companyAddress {
-  font-size: 10pt;
+  font-size: 9.5pt;
   line-height: 1.4;
-  color: #222;
+  color: #334155;
 }
 
 /* Dondee company header */
 .dondeeHeader {
   width: 100%;
-  border-bottom: 1px solid black;
-  margin-bottom: 6px;
+  border-bottom: 2px solid #0f172a;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
   page-break-inside: avoid;
 }
 
 .dondeeRow {
   display: grid;
-  grid-template-columns: 25% 45% 30%;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
   width: 100%;
 }
 
 .dondeeLogo {
-  width: 120px;
-  height: 100px;
+  max-width: 96px;
+  max-height: 76px;
+  width: auto;
+  height: auto;
   object-fit: contain;
+  display: block;
+}
+
+.dondeeCenter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  min-width: 0;
 }
 
 .dondeeName {
   text-transform: uppercase;
-  font-weight: 900;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  white-space: nowrap;
-  margin-bottom: 10px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  color: #0f172a;
+  overflow-wrap: anywhere;
 }
 
 .dondeeAddress {
-  font-size: 11px;
-  line-height: 1.4;
+  font-size: 9pt;
+  line-height: 1.45;
   text-align: right;
+  color: #334155;
+  max-width: 240px;
+  overflow-wrap: anywhere;
 }
 
 .dondeeAddressValue {
-  font-weight: 700;
+  font-weight: 600;
+  color: #0f172a;
 }
 
 /* Full-width company header */
 .fullWidthHeader {
   width: 100%;
-  padding: 10px 0;
+  padding: 6px 0 8px;
+  margin-bottom: 8px;
+}
+
+.fullWidthTopRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.fullWidthTitleBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .fullWidthName {
   text-transform: uppercase;
-  letter-spacing: 3px;
+  letter-spacing: 0.04em;
   text-align: center;
-  font-weight: 900;
-  line-height: 1.2;
+  font-weight: 800;
+  line-height: 1.15;
+  color: #0f172a;
+  overflow-wrap: anywhere;
 }
 
-.fullWidthRedLine {
+.fullWidthDivider {
   width: 100%;
   height: 0;
-  border-top: 4px solid #e74c3c;
-  margin-bottom: 8px;
+  border-top: 2.5px solid #0f52d6;
+  margin-bottom: 6px;
+}
+
+.fullWidthMetaStrip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 16px;
+  font-size: 9pt;
+  color: #334155;
+  line-height: 1.35;
 }
 
 .fullWidthAddress {
-  font-size: 14px;
-  color: black;
-  font-weight: 700;
+  font-size: 9.5pt;
+  color: #0f172a;
+  font-weight: 600;
   margin-bottom: 2px;
 }
 
 .fullWidthContact {
-  font-size: 13px;
-  color: #333;
-  font-weight: 600;
-  margin-top: 4px;
+  font-size: 9pt;
+  color: #334155;
+  font-weight: 500;
+  margin-top: 2px;
 }
 
 /* Report title bar */
@@ -240,6 +337,8 @@
   font-weight: bold;
   break-inside: avoid;
   page-break-inside: avoid;
+  break-after: avoid;
+  page-break-after: avoid;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
@@ -422,6 +521,22 @@
   justify-content: flex-end;
   align-items: center;
   flex-shrink: 0;
+}
+
+.barcodeCard {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 6px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+.barcodeCard svg {
+  display: block;
+  max-width: 220px;
+  height: auto;
 }
 
 /* Method lines */
@@ -666,13 +781,27 @@
     min-height: unset;
   }
 
+  .header,
   .companyInfoResult,
+  .fullWidthTopRow {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .labContactHeader,
+  .dondeeAddress {
+    text-align: left;
+    max-width: 100%;
+  }
+
   .patientInfoSection,
   .dondeeRow {
     grid-template-columns: 1fr;
   }
 
-  .dondeeAddress {
+  .dondeeCenter {
+    align-items: flex-start;
     text-align: left;
   }
 }
@@ -715,6 +844,10 @@
     page-break-after: auto;
   }
 
+  .testSection,
+  .commentsSection,
+  .literatureSection,
+  .drugSection,
   .header,
   .companyInfoResult,
   .dondeeHeader,
@@ -725,6 +858,11 @@
   .disclaimer {
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+
+  .testName {
+    break-after: avoid;
+    page-break-after: avoid;
   }
 
   .resultTable thead {

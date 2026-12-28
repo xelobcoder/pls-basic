@@ -34,136 +34,156 @@
   --pps-info: #0369a1;
   --pps-info-bg: #e0f2fe;
 
-  /* Bootstrap overrides for MTN Ghana Corporate Primary */
-  --bs-primary: #004f71;
-  --bs-primary-rgb: 0, 79, 113;
-  --bs-link-color: #004f71;
-  --bs-link-hover-color: #003b56;
-  --bs-body-bg: #ffffff;
-  --bs-body-color: #111827;
-  --bs-border-color: #d5d9de;
+  /* Bootstrap overrides aligned with GhanaRents.com Signal Blue & Slate Palette */
+  --bs-primary: #0f52d6;
+  --bs-primary-rgb: 15, 82, 214;
+  --bs-link-color: #0f52d6;
+  --bs-link-hover-color: #0b41ad;
+  --bs-body-bg: #f4f7fb;
+  --bs-body-color: #0f172a;
+  --bs-border-color: #e2e8f0;
   --bs-card-bg: #ffffff;
   --bs-card-cap-bg: #ffffff;
-  --bs-card-border-color: #d5d9de;
-  --bs-tertiary-bg: #f8fafc;
-  --bs-secondary-bg: #f4f6f8;
+  --bs-card-border-color: #e2e8f0;
+  --bs-tertiary-bg: #f1f5f9;
+  --bs-secondary-bg: #f1f5f9;
 
-  /* PLS theme tokens */
-  --theme-sidebar-bg: #111827;
-  --theme-sidebar-text: #e5e7eb;
-  --theme-sidebar-hover: rgba(255, 255, 255, 0.08);
-  --theme-sidebar-active: #ffcb05;
-  --theme-sidebar-border: rgba(255, 255, 255, 0.08);
-  --theme-sidebar-width: 248px;
-  --theme-accent: #004f71;
+  /* PLS theme tokens aligned with GhanaRents.com Master Platform */
+  --theme-sidebar-bg: #0b1628;
+  --theme-sidebar-text: #dbe4f0;
+  --theme-sidebar-muted: #8fa3bd;
+  --theme-sidebar-hover: rgba(255, 255, 255, 0.07);
+  --theme-sidebar-active: #0f52d6;
+  --theme-sidebar-border: rgba(148, 163, 184, 0.14);
+  --theme-sidebar-width: 272px;
+  --theme-accent: #0f52d6;
 
-  --theme-header-bg: #ffffff;
-  --theme-header-text: #111827;
-  --theme-header-border: #e5e7eb;
+  --theme-header-bg: rgba(255, 255, 255, 0.96);
+  --theme-header-text: #0f172a;
+  --theme-header-border: #e2e8f0;
 
-  --theme-body-bg: #f8f9fa;
+  --theme-body-bg: #f4f7fb;
   --theme-card-bg: #ffffff;
-  --theme-font-family: 'Raleway', 'Segoe UI', sans-serif;
+  --theme-surface-muted: #f1f5f9;
+  --theme-font-family: var(--gr-font-ubuntu), "Ubuntu", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --bs-body-font-family: var(--theme-font-family);
+  --bs-font-sans-serif: var(--theme-font-family);
+  --bs-body-font-size: 14px;
+  --bs-body-font-weight: 400;
+  --bs-body-line-height: 1.45;
 
-  --radius: 0.625rem;
-  --background: #f8f9fa;
-  --foreground: #111827;
+  --radius: 0.875rem;
+  --background: #f4f7fb;
+  --foreground: #0f172a;
   --card: #ffffff;
-  --card-foreground: #111827;
+  --card-foreground: #0f172a;
   --popover: #ffffff;
-  --popover-foreground: #111827;
-  --primary: #004f71;
+  --popover-foreground: #0f172a;
+  --primary: #0f52d6;
   --primary-foreground: #ffffff;
-  --secondary: #f8fafc;
-  --secondary-foreground: #1f2937;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
   --muted: #f1f5f9;
-  --muted-foreground: #6b7280;
-  --accent: #fef9c3;
-  --accent-foreground: #111827;
+  --muted-foreground: #475569;
+  --accent: #e0edff;
+  --accent-foreground: #0b41ad;
   --destructive: #dc2626;
-  --border: #e5e7eb;
-  --input: #d1d5db;
-  --ring: #004f71;
-  --chart-1: #004f71;
-  --chart-2: #ffcb05;
+  --border: #e2e8f0;
+  --input: #cbd5e1;
+  --ring: #2563eb;
+  --chart-1: #0f52d6;
+  --chart-2: #047857;
   --chart-3: #15803d;
-  --chart-4: #0369a1;
+  --chart-4: #2563eb;
   --chart-5: #d97706;
-  --sidebar: #111827;
-  --sidebar-foreground: #e5e7eb;
-  --sidebar-primary: #ffcb05;
-  --sidebar-primary-foreground: #111827;
-  --sidebar-accent: #1f2937;
+  --sidebar: #0b1628;
+  --sidebar-foreground: #dbe4f0;
+  --sidebar-primary: #0f52d6;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #182640;
   --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: rgba(255, 255, 255, 0.08);
-  --sidebar-ring: #ffcb05;
+  --sidebar-border: rgba(148, 163, 184, 0.14);
+  --sidebar-ring: #2563eb;
+
+  /* Table design tokens aligned with GhanaRents.com */
+  --pt-primary: #0f52d6;
+  --pt-primary-border: #e2e8f0;
+  --pt-text-strong: #0f172a;
+  --pt-text-soft: #475569;
+  --pt-header-bg: #f1f5f9;
+  --pt-toolbar-bg: #ffffff;
+  --pt-cell-bg: #ffffff;
+  --pt-row-hover: rgba(15, 82, 214, 0.04);
+  --pt-row-border: #e2e8f0;
+  --pt-stripe-bg: #ffffff;
 }
 
 .dark,
 [data-bs-theme="dark"] {
-  --pps-bg: #0b1120;
+  --pps-bg: #0b1220;
   --pps-surface: #0f172a;
-  --pps-card: #111827;
+  --pps-card: #111c30;
   --pps-ink: #f1f5f9;
   --pps-ink-secondary: #cbd5e1;
   --pps-ink-muted: #94a3b8;
-  --pps-border: #334155;
-  --pps-border-strong: #475569;
+  --pps-border: #243554;
+  --pps-border-strong: #334155;
 
-  --bs-body-bg: #111827;
+  --bs-body-bg: #0b1220;
   --bs-body-color: #f1f5f9;
-  --bs-border-color: #334155;
-  --bs-card-bg: #111827;
-  --bs-card-cap-bg: #111827;
-  --bs-card-border-color: #334155;
-  --bs-tertiary-bg: #1e293b;
-  --bs-secondary-bg: #1e293b;
+  --bs-border-color: #243554;
+  --bs-card-bg: #111c30;
+  --bs-card-cap-bg: #111c30;
+  --bs-card-border-color: #243554;
+  --bs-tertiary-bg: #182640;
+  --bs-secondary-bg: #182640;
   --bs-secondary-color: #94a3b8;
 
-  --theme-sidebar-bg: #090d16;
+  --theme-sidebar-bg: #060d18;
   --theme-sidebar-text: #e2e8f0;
-  --theme-sidebar-hover: rgba(255, 255, 255, 0.08);
-  --theme-sidebar-active: #ffcb05;
+  --theme-sidebar-muted: #94a3b8;
+  --theme-sidebar-hover: rgba(255, 255, 255, 0.07);
+  --theme-sidebar-active: #2563eb;
   --theme-sidebar-border: #1e293b;
-  --theme-accent: #38bdf8;
+  --theme-accent: #3b82f6;
 
-  --theme-header-bg: #111827;
+  --theme-header-bg: #0f172a;
   --theme-header-text: #f8fafc;
   --theme-header-border: #1e293b;
 
-  --theme-body-bg: #0b1120;
-  --theme-card-bg: #111827;
+  --theme-body-bg: #0b1220;
+  --theme-card-bg: #111c30;
+  --theme-surface-muted: #182640;
 
-  --pt-primary: #38bdf8;
-  --pt-primary-border: #334155;
+  --pt-primary: #3b82f6;
+  --pt-primary-border: #243554;
   --pt-text-strong: #f1f5f9;
   --pt-text-soft: #94a3b8;
-  --pt-header-bg: #1e293b;
-  --pt-toolbar-bg: #0f172a;
-  --pt-cell-bg: #111827;
-  --pt-row-hover: #1e293b;
-  --pt-row-border: #1e293b;
-  --pt-stripe-bg: #111827;
+  --pt-header-bg: #182640;
+  --pt-toolbar-bg: #111c30;
+  --pt-cell-bg: #111c30;
+  --pt-row-hover: rgba(59, 130, 246, 0.08);
+  --pt-row-border: #243554;
+  --pt-stripe-bg: #111c30;
 
-  --background: #0b1120;
+  --background: #0b1220;
   --foreground: #f1f5f9;
-  --card: #111827;
+  --card: #111c30;
   --card-foreground: #f1f5f9;
-  --popover: #111827;
+  --popover: #111c30;
   --popover-foreground: #f1f5f9;
-  --primary: #00678f;
+  --primary: #3b82f6;
   --primary-foreground: #ffffff;
-  --secondary: #1e293b;
+  --secondary: #182640;
   --secondary-foreground: #e2e8f0;
-  --muted: #1e293b;
+  --muted: #182640;
   --muted-foreground: #94a3b8;
-  --accent: #1e293b;
-  --accent-foreground: #f8fafc;
+  --accent: #1d3561;
+  --accent-foreground: #bfdbfe;
   --destructive: #ef4444;
-  --border: #334155;
-  --input: #334155;
-  --ring: #38bdf8;
+  --border: #243554;
+  --input: #243554;
+  --ring: #60a5fa;
   --chart-1: #38bdf8;
   --chart-2: #ffcb05;
   --chart-3: #4ade80;
@@ -188,41 +208,43 @@
   body {
     background-color: var(--background);
     color: var(--foreground);
-    font-family: var(--font-sans, 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+    font-family: var(--theme-font-family, var(--gr-font-ubuntu), "Ubuntu", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+    font-size: 14px;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     font-feature-settings: "rlig" 1, "calt" 1;
-    line-height: 1.6;
+    line-height: 1.45;
   }
 
   html {
-    font-family: var(--font-sans, 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+    font-family: var(--theme-font-family, var(--gr-font-ubuntu), "Ubuntu", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
   }
 
-  /* Professional typography using Google Fonts */
+  /* Typography hierarchy aligned with GhanaRents.com */
   h1,
   h2,
   h3,
   h4,
   h5,
   h6 {
-    font-family: var(--theme-font-family, 'Inter', sans-serif);
+    font-family: var(--theme-font-family, var(--gr-font-ubuntu), "Ubuntu", sans-serif);
     font-weight: 700;
     line-height: 1.2;
-    letter-spacing: 0;
+    letter-spacing: -0.015em;
+    color: var(--foreground);
   }
 
   h1 {
-    font-size: 2.25rem;
-    font-weight: 700;
+    font-size: 1.5625rem;
+    letter-spacing: -0.02em;
   }
 
   h2 {
-    font-size: 1.875rem;
+    font-size: 1.125rem;
   }
 
   h3 {
-    font-size: 1.5rem;
+    font-size: 0.9375rem;
   }
 
   /* Better focus states for accessibility */
@@ -246,7 +268,17 @@
 
 html,
 body {
-  font-family: var(--theme-font-family, 'Raleway', 'Segoe UI', sans-serif);
+  font-family: var(--theme-font-family, var(--gr-font-ubuntu), "Ubuntu", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif) !important;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--foreground, #0f172a);
+  background-color: var(--background, #f4f7fb);
+}
+
+button,
+.btn {
+  font-weight: 600;
 }
 
 button,
@@ -257,16 +289,16 @@ textarea {
 }
 
 [data-pls-tables] {
-  --pt-primary: var(--theme-accent, #004f71);
-  --pt-primary-border: #d5d9de;
-  --pt-text-strong: #1f2933;
-  --pt-text-soft: #52606d;
-  --pt-header-bg: #f4f6f8;
-  --pt-toolbar-bg: #f8f9fa;
-  --pt-cell-bg: #ffffff;
-  --pt-row-hover: #f8fafb;
-  --pt-row-border: #e4e7eb;
-  --pt-stripe-bg: #ffffff;
+  --pt-primary: var(--theme-accent, #0f52d6);
+  --pt-primary-border: var(--border, #e2e8f0);
+  --pt-text-strong: var(--foreground, #0f172a);
+  --pt-text-soft: var(--muted-foreground, #475569);
+  --pt-header-bg: var(--theme-surface-muted, #f1f5f9);
+  --pt-toolbar-bg: var(--theme-card-bg, #ffffff);
+  --pt-cell-bg: var(--theme-card-bg, #ffffff);
+  --pt-row-hover: rgba(15, 82, 214, 0.04);
+  --pt-row-border: var(--border, #e2e8f0);
+  --pt-stripe-bg: var(--theme-card-bg, #ffffff);
   min-width: 0;
 }
 
@@ -275,10 +307,10 @@ textarea {
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
-  padding: 10px 14px;
+  padding: 12px 16px;
   background: var(--pt-toolbar-bg);
-  border: 1px solid var(--pt-primary-border);
-  border-radius: 6px;
+  border-bottom: 1px solid var(--pt-primary-border);
+  border-radius: 0;
 }
 
 .pls-table-controls>.form-control,
@@ -312,59 +344,56 @@ textarea {
 
 @media screen {
   [data-pls-tables] .tablewrapper {
-    border: 1px solid #d5d9de;
-    border-radius: 4px;
-    background: #ffffff;
-    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+    border: 1px solid var(--border, #e2e8f0);
+    border-radius: 14px;
+    background: var(--theme-card-bg, #ffffff);
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    overflow: hidden;
   }
 
   [data-pls-tables] table:not([data-laboratory-report] table):not(:where(.pls-result-entry-table)) {
     width: 100%;
-    border-collapse: separate;
-    border-spacing: 0;
+    border-collapse: collapse;
     font-family: inherit;
-    font-size: 0.9rem;
-    color: var(--pt-text-strong, #1f2933);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: var(--pt-text-strong, #0f172a);
     background: var(--pt-cell-bg, #ffffff);
     margin-bottom: 0;
   }
 
   [data-pls-tables] table:not([data-laboratory-report] table):not(:where(.pls-result-entry-table)) th {
-    padding: 8px 10px !important;
-    font-size: 0.875rem;
+    padding: 12px 14px !important;
+    font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.01em;
-    text-transform: capitalize;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
     text-align: start;
     white-space: nowrap;
-    background: var(--pt-header-bg, #f4f6f8);
-    color: var(--pt-text-strong, #3e4c59);
-    border-right: 1px solid var(--pt-primary-border, #d5d9de);
-    border-bottom: 1px solid var(--pt-primary-border, #d5d9de);
-  }
-
-  [data-pls-tables] table:not([data-laboratory-report] table):not(:where(.pls-result-entry-table)) th:last-child {
+    background: var(--pt-header-bg, #f1f5f9);
+    color: var(--pt-text-soft, #475569);
     border-right: none;
+    border-bottom: 1px solid var(--pt-primary-border, #e2e8f0);
   }
 
   [data-pls-tables] table:not([data-laboratory-report] table):not(:where(.pls-result-entry-table)) td {
-    padding: 9px 11px !important;
-    font-size: 0.875rem;
+    padding: 12px 14px !important;
+    font-size: 13px;
     line-height: 1.45;
     vertical-align: middle;
     background: var(--pt-cell-bg, #ffffff);
-    color: var(--pt-text-strong, #1f2933);
-    border-right: 1px solid var(--pt-row-border, #edf0f3);
-    border-bottom: 1px solid var(--pt-row-border, #e4e7eb);
+    color: var(--pt-text-strong, #0f172a);
+    border-right: none;
+    border-bottom: 1px solid var(--pt-row-border, #e2e8f0);
     white-space: nowrap;
   }
 
-  [data-pls-tables] table:not([data-laboratory-report] table):not(:where(.pls-result-entry-table)) td:last-child {
-    border-right: none;
+  [data-pls-tables] table:not([data-laboratory-report] table):not(:where(.pls-result-entry-table)) tbody tr:last-child td {
+    border-bottom: none;
   }
 
   [data-pls-tables] table:not([data-laboratory-report] table):not(:where(.pls-result-entry-table)) tbody tr:hover td {
-    background: var(--pt-row-hover, #f8fafb);
+    background: var(--pt-row-hover, rgba(15, 82, 214, 0.04));
   }
 
   [data-pls-tables] table:not([data-laboratory-report] table):not(:where(.pls-result-entry-table)) th[aria-sort] {
@@ -463,20 +492,22 @@ textarea {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 1.3rem;
+  font-size: 25px;
   font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
   margin: 0;
-  color: var(--theme-header-text, #1e293b);
+  color: var(--theme-header-text, #0f172a);
 }
 
 .pls-page-title-icon {
-  color: var(--theme-accent, #27ae60);
+  color: var(--theme-accent, #0f52d6);
   display: inline-flex;
 }
 
 .pls-page-subtitle {
-  font-size: 0.85rem;
-  color: var(--muted-foreground, #64748b);
+  font-size: 13px;
+  color: var(--muted-foreground, #475569);
   margin: 0;
 }
 
@@ -490,37 +521,37 @@ textarea {
 .pls-card,
 .pls-form-surface {
   background: var(--theme-card-bg, #ffffff);
-  border: 1px solid var(--bs-border-color, #d5d9de);
-  border-radius: 8px;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
   overflow: hidden;
-  color: var(--bs-body-color, #111827);
+  color: var(--foreground, #0f172a);
 }
 
 .pls-form-surface {
-  padding: 24px;
+  padding: 20px 24px;
   overflow: visible;
 }
 
-/* Theme-aware bordered form & card surfaces + crisp form controls */
+/* Theme-aware bordered form & card surfaces aligned with GhanaRents.com */
 .card {
   background-color: var(--theme-card-bg, #ffffff) !important;
-  border: 1px solid var(--bs-border-color, #d5d9de) !important;
-  border-radius: 8px !important;
-  box-shadow: none !important;
-  color: var(--bs-body-color, #111827);
+  border: 1px solid var(--border, #e2e8f0) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04) !important;
+  color: var(--foreground, #0f172a);
 }
 
 .card-header {
   background-color: var(--theme-card-bg, #ffffff) !important;
-  border-bottom: 1px solid var(--bs-border-color, #e5e7eb) !important;
-  padding: 16px 24px !important;
-  color: var(--bs-body-color, #111827);
+  border-bottom: 1px solid var(--border, #e2e8f0) !important;
+  padding: 12px 18px !important;
+  color: var(--foreground, #0f172a);
 }
 
 .card-body {
   background-color: var(--theme-card-bg, #ffffff) !important;
-  padding: 24px !important;
+  padding: 18px !important;
 }
 
 .form-label {
@@ -701,41 +732,43 @@ textarea.form-control {
 }
 
 .pps-stat-card {
-  background: var(--pps-card, #ffffff);
-  border: 1px solid var(--pps-border, #e5e7eb);
-  border-radius: 10px;
-  box-shadow: 0 1px 2px rgba(17, 24, 39, 0.05);
-  padding: 1rem 1.25rem;
+  background: var(--theme-card-bg, #ffffff);
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  padding: 18px;
   height: 100%;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
 }
 
 .pps-stat-card:hover {
-  border-color: var(--pps-gold, #ffcb05);
-  box-shadow: 0 4px 12px rgba(17, 24, 39, 0.07);
+  border-color: #cbd5e1;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+  transform: translateY(-1px);
 }
 
 .pps-stat-label {
-  font-size: 0.72rem;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--pps-ink-muted, #6b7280);
-  margin-bottom: 0.35rem;
+  letter-spacing: 0.06em;
+  color: var(--muted-foreground, #475569);
+  margin-bottom: 0.5rem;
 }
 
 .pps-stat-value {
-  font-size: 1.5rem;
+  font-size: 30px;
   font-weight: 700;
-  color: var(--pps-ink, #111827);
-  line-height: 1.2;
+  color: var(--foreground, #0f172a);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 
 .pps-stat-sub {
-  font-size: 0.75rem;
-  color: var(--pps-ink-muted, #6b7280);
-  margin-top: 0.25rem;
+  font-size: 12px;
+  color: var(--muted-foreground, #475569);
+  margin-top: 0.35rem;
 }
 
 .pps-gold-pill {
