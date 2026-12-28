@@ -18,11 +18,38 @@ export default function TestPanelSettings() {
   const [searchInput, setSearchInput] = useState("")
   const [debouncedSearch, setDebouncedSearch] = useState("")
 
+  const renderVerticalHeader = (label: string) => (
+    <div
+      style={{
+        writingMode: 'vertical-rl',
+        transform: 'rotate(180deg)',
+        whiteSpace: 'nowrap',
+        height: 92,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'flex-start',
+        margin: '0 auto',
+        fontSize: '0.78rem',
+        lineHeight: 1.1,
+      }}
+      title={label}
+    >
+      {label}
+    </div>
+  )
+
   const columns: ColumnDef<TestPanel>[] = [
-    { accessorKey: "testId", header: "Test ID" },
+    {
+      accessorKey: "testId",
+      header: "Test ID",
+      size: 82,
+      minSize: 74,
+      maxSize: 96,
+    },
     {
       accessorKey: "name",
       header: "Name / Category",
+      minSize: 200,
       cell: ({ row }) => {
         const category = categories.find(c => c.id === row.original.category)
         return (
@@ -36,48 +63,69 @@ export default function TestPanelSettings() {
         )
       }
     },
-  
+
     {
       accessorKey: "price",
-      header: "Price",
-      cell: ({ row }) => `${currencyFormatter(row.original.price)}`
+      header: () => renderVerticalHeader("Price"),
+      size: 64,
+      minSize: 56,
+      maxSize: 76,
+      cell: ({ row }) => <span className="text-nowrap">{currencyFormatter(row.original.price)}</span>
     },
     {
       accessorKey: "corporatePrice",
-      header: "Corporate Price",
-      cell: ({ row }) => `${currencyFormatter(row.original.corporatePrice)}`
+      header: () => renderVerticalHeader("Corporate"),
+      size: 64,
+      minSize: 56,
+      maxSize: 76,
+      cell: ({ row }) => <span className="text-nowrap">{currencyFormatter(row.original.corporatePrice)}</span>
     },
     {
       accessorKey: "nhisPrice",
-      header: "NHIS Price",
-      cell: ({ row }) => `${currencyFormatter(row.original.nhisPrice)}`
+      header: () => renderVerticalHeader("NHIS"),
+      size: 64,
+      minSize: 56,
+      maxSize: 76,
+      cell: ({ row }) => <span className="text-nowrap">{currencyFormatter(row.original.nhisPrice)}</span>
     },
     {
       accessorKey: "phisPrice",
-      header: "PHIS Price",
-      cell: ({ row }) => `${currencyFormatter(row.original.phisPrice)}`
+      header: () => renderVerticalHeader("PHIS"),
+      size: 64,
+      minSize: 56,
+      maxSize: 76,
+      cell: ({ row }) => <span className="text-nowrap">{currencyFormatter(row.original.phisPrice)}</span>
     },
     {
       accessorKey: "staffPrice",
-      header: "Staff Price",
-      cell: ({ row }) => `${currencyFormatter(row.original.staffPrice)}`
+      header: () => renderVerticalHeader("Staff"),
+      size: 64,
+      minSize: 56,
+      maxSize: 76,
+      cell: ({ row }) => <span className="text-nowrap">{currencyFormatter(row.original.staffPrice)}</span>
     },
     {
       accessorKey: "insurancePrice",
-      header: "Insurance Price",
-      cell: ({ row }) => `${currencyFormatter(row.original.insurancePrice)}`
+      header: () => renderVerticalHeader("Insurance"),
+      size: 64,
+      minSize: 56,
+      maxSize: 76,
+      cell: ({ row }) => <span className="text-nowrap">{currencyFormatter(row.original.insurancePrice)}</span>
     },
     {
       accessorKey: "partnerPrice",
-      header: "Partner Price",
-      cell: ({ row }) => `${currencyFormatter(row.original.partnerPrice)}`
+      header: () => renderVerticalHeader("Partner"),
+      size: 64,
+      minSize: 56,
+      maxSize: 76,
+      cell: ({ row }) => <span className="text-nowrap">{currencyFormatter(row.original.partnerPrice)}</span>
     },
     {
       id: "actions",
       header: "Actions",
-      size: 120,
-      minSize: 100,
-      maxSize: 150,
+      size: 68,
+      minSize: 60,
+      maxSize: 76,
       cell: ({ row }) => {
         const panel = row.original
         return (

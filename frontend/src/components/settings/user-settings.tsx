@@ -34,7 +34,7 @@ export interface Role {
 export const roleFormSchema = z.object({
   id: z.number().optional(),
   username: z.string().min(2, "Username must be at least 2 characters"),
-  role: z.enum(["scientist", "admin", "manager", "frontdesk", "superadmin", "developer"]),
+  role: z.enum(["scientist", "admin", "manager", "frontdesk", "developer"]),
   password: z
     .string()
     .refine(
@@ -86,10 +86,14 @@ export default function UserSettings() {
   }, [fetchRoles])
 
   function handleEdit(role: Role) {
+    if (role.role === RoleType.SuperAdmin) {
+      toast.error("Super Admin accounts cannot be modified here")
+      return
+    }
     setSelectedRole(role)
     form.reset({
       username: role.username,
-      role: role.role,
+      role: role.role as z.infer<typeof roleFormSchema>["role"],
       mobile: role.mobile,
       password: "",
       id: role.employeeId

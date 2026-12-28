@@ -145,10 +145,10 @@ func MigrateSQLite(db *gorm.DB) error {
 		if err := tx.Raw("SELECT MAX(version) FROM schema_migrations").Scan(&version).Error; err != nil {
 			return err
 		}
-		if version > 8 {
+		if version > 9 {
 			return fmt.Errorf("database schema is newer than this application; install the newer application")
 		}
-		if version == 8 {
+		if version == 9 {
 			return nil
 		}
 		if version == 0 {
@@ -156,6 +156,8 @@ func MigrateSQLite(db *gorm.DB) error {
 				&models.Client{}, &models.Organization{}, &models.Practitioner{}, &models.Role{},
 				&models.DrugCategory{}, &models.Drug{}, &models.TestCategory{}, &models.TestPanel{},
 				&models.TestPanelDrug{}, &models.TestCreationRuleCategory{}, &models.TestCreationRule{},
+				&models.MasterTestCategory{}, &models.MasterTestPanel{},
+				&models.MasterTestCreationRuleCategory{}, &models.MasterTestCreationRule{},
 				&models.Billing{}, &models.Service{}, &models.TestAscension{}, &models.TestResult{},
 				&models.TestResultComment{}, &models.TestResultAudit{}, &models.PaymentMode{},
 				&models.PaymentHistory{}, &models.BillingAudit{}, &models.BillingDailySummary{}, &models.Facility{},
@@ -270,6 +272,19 @@ func MigrateSQLite(db *gorm.DB) error {
 		}
 		if version < 8 {
 			if err := tx.Exec("INSERT INTO schema_migrations (version) VALUES (8)").Error; err != nil {
+				return err
+			}
+		}
+		if err := tx.AutoMigrate(
+			&models.MasterTestCategory{},
+			&models.MasterTestPanel{},
+			&models.MasterTestCreationRuleCategory{},
+			&models.MasterTestCreationRule{},
+		); err != nil {
+			return fmt.Errorf("schema upgrade aborted while creating master catalogue tables: %w", err)
+		}
+		if version < 9 {
+			if err := tx.Exec("INSERT INTO schema_migrations (version) VALUES (9)").Error; err != nil {
 				return err
 			}
 		}

@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { TestPanel, Category } from "./types"
+import { RichTextEditor } from "@/components/editor/RichTextEditor"
 import { useEffect } from "react"
 
 const testPanelSchema = z.object({
@@ -177,14 +178,13 @@ export function TestPanelDialog({
               onChange={e => form.setValue("useLiterature", e.target.checked)}
               className="mb-2"
             />
-            {form.watch("useLiterature") && (
-              <Form.Control
-                as="textarea"
-                rows={3}
-                {...form.register("literature")}
-                placeholder="Clinical literature or interpretation guidance"
-              />
-            )}
+            <Form.Label className="small fw-semibold">Clinical Notes / Literature</Form.Label>
+            <RichTextEditor
+              value={form.watch("literature") || ""}
+              onChange={html => form.setValue("literature", html, { shouldDirty: true })}
+              placeholder="Clinical literature or interpretation guidance"
+              minHeight={150}
+            />
           </div>
 
           <div className="mb-3">

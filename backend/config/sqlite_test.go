@@ -120,7 +120,7 @@ func TestReportSettingsMigrationFromV4(t *testing.T) {
 		t.Fatal(err)
 	}
 	var version int
-	if err := db.Raw("SELECT MAX(version) FROM schema_migrations").Scan(&version).Error; err != nil || version != 8 {
+	if err := db.Raw("SELECT MAX(version) FROM schema_migrations").Scan(&version).Error; err != nil || version != 9 {
 		t.Fatalf("schema version=%d error=%v", version, err)
 	}
 	if !db.Migrator().HasTable("report_settings") {
@@ -194,7 +194,7 @@ func TestStartupRepairsSeedRecordsWithoutResettingCustomizations(t *testing.T) {
 	connection, _ := db.DB()
 	defer connection.Close()
 	counts := make(map[string]int64)
-	for _, table := range []string{"paymentmodes", "test_categories", "test_panels", "testcreationrules"} {
+	for _, table := range []string{"paymentmodes", "test_categories"} {
 		var count int64
 		if err := db.Table(table).Count(&count).Error; err != nil {
 			t.Fatal(err)
@@ -202,6 +202,23 @@ func TestStartupRepairsSeedRecordsWithoutResettingCustomizations(t *testing.T) {
 		counts[table] = count
 		if counts[table] == 0 {
 			t.Fatalf("missing initial seed group %s", table)
+		}
+	}
+	var initialPanels int64
+	if err := db.Table("test_panels").Count(&initialPanels).Error; err != nil || initialPanels != 0 {
+		t.Fatalf("expected empty test_panels on fresh startup, got %d (%v)", initialPanels, err)
+	}
+	if err := db.Transaction(func(tx *gorm.DB) error { return seeds.SeedMasterCatalogue(tx) }); err != nil {
+		t.Fatal(err)
+	}
+	for _, table := range []string{"test_categories", "test_panels", "testcreationrules"} {
+		var count int64
+		if err := db.Table(table).Count(&count).Error; err != nil {
+			t.Fatal(err)
+		}
+		counts[table] = count
+		if counts[table] == 0 {
+			t.Fatalf("missing master catalogue group %s", table)
 		}
 	}
 	var users int64
@@ -234,6 +251,9 @@ func TestStartupRepairsSeedRecordsWithoutResettingCustomizations(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := seeds.RunAllSeeds(db); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Transaction(func(tx *gorm.DB) error { return seeds.SeedMasterCatalogue(tx) }); err != nil {
 		t.Fatal(err)
 	}
 	if err := db.First(&models.TestCreationRule{}, missingRule.ID).Error; err != nil {
@@ -287,6 +307,9 @@ func TestStartupRepairsSeedRecordsWithoutResettingCustomizations(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := seeds.RunAllSeeds(db); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Transaction(func(tx *gorm.DB) error { return seeds.SeedMasterCatalogue(tx) }); err != nil {
 		t.Fatal(err)
 	}
 	var repaired int64

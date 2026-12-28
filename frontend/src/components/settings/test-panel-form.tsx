@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { ArrowLeft, DollarSign, FileText, FlaskConical, Save } from "lucide-react"
+import { RichTextEditor } from "@/components/editor/RichTextEditor"
 import { Category, TestPanel } from "./types"
 
 const formSchema = z.object({
@@ -204,14 +205,13 @@ export function TestPanelForm({
                 onChange={e => form.setValue("useLiterature", e.target.checked)}
                 className="mb-2"
               />
-              {form.watch("useLiterature") && (
-                <Form.Control
-                  as="textarea"
-                  rows={4}
-                  {...form.register("literature")}
-                  placeholder="Enter clinical literature or interpretation notes..."
-                />
-              )}
+              <Form.Label className="small fw-semibold">Clinical Notes / Literature</Form.Label>
+              <RichTextEditor
+                value={form.watch("literature") || ""}
+                onChange={html => form.setValue("literature", html, { shouldDirty: true })}
+                placeholder="Enter clinical literature, tables, or interpretation notes..."
+                minHeight={180}
+              />
             </div>
           </div>
         </div>

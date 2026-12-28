@@ -34,6 +34,10 @@ func setupMasterCatalogueTestDB(t *testing.T) *gorm.DB {
 		&models.TestPanel{},
 		&models.TestCreationRuleCategory{},
 		&models.TestCreationRule{},
+		&models.MasterTestCategory{},
+		&models.MasterTestPanel{},
+		&models.MasterTestCreationRuleCategory{},
+		&models.MasterTestCreationRule{},
 	); err != nil {
 		t.Fatal(err)
 	}

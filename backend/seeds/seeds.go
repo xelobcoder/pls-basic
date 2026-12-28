@@ -5,11 +5,14 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"os"
+	"path/filepath"
 	"primebasic/data"
 	"primebasic/models"
 	"reflect"
 	"strconv"
 	"strings"
+	"sync"
 
 	"gorm.io/gorm"
 )
@@ -26,13 +29,10 @@ func RunAllSeeds(db *gorm.DB) error {
 				return err
 			}
 		}
-		if err := SeedMasterCatalogue(tx); err != nil {
+		if err := SeedMasterTables(tx); err != nil {
 			return err
 		}
-		if err := seedCatalogue(tx); err != nil {
-			return err
-		}
-		for _, group := range []string{"payment-modes", "test-categories", "master-test-catalogue", "bundled-test-catalogue"} {
+		for _, group := range []string{"payment-modes", "test-categories", "master-catalogue-tables"} {
 			if err := tx.Exec("INSERT INTO seed_versions (name, version, checked_at) VALUES (?, 1, CURRENT_TIMESTAMP) ON CONFLICT(name) DO UPDATE SET version = 1, checked_at = CURRENT_TIMESTAMP", group).Error; err != nil {
 				return err
 			}
@@ -149,13 +149,13 @@ func ensureRule(tx *gorm.DB, key string, rule *models.TestCreationRule) error {
 	return ensureRecord(tx, key, rule, "id = ?", rule.ID)
 }
 
-type masterCategorySeed struct {
+type MasterCategorySeed struct {
 	SourceID    int    `json:"sourceId"`
 	Category    string `json:"category"`
 	Description string `json:"description"`
 }
 
-type masterPanelSeed struct {
+type MasterPanelSeed struct {
 	TestID          string  `json:"testId"`
 	Name            string  `json:"name"`
 	CategoryID      int     `json:"categoryId"`
@@ -168,13 +168,13 @@ type masterPanelSeed struct {
 	Literature      string  `json:"literature"`
 }
 
-type masterRuleCategorySeed struct {
+type MasterRuleCategorySeed struct {
 	SourceCategoryID int    `json:"sourceCategoryId"`
 	TestID           string `json:"testId"`
 	Name             string `json:"name"`
 }
 
-type masterRuleSeed struct {
+type MasterRuleSeed struct {
 	TestID             string `json:"testId"`
 	Name               string `json:"name"`
 	Value              string `json:"value"`
@@ -201,17 +201,43 @@ type masterRuleSeed struct {
 
 type MasterCatalogueSeed struct {
 	Source         string                   `json:"source"`
-	Categories     []masterCategorySeed     `json:"categories"`
-	Panels         []masterPanelSeed        `json:"panels"`
-	RuleCategories []masterRuleCategorySeed `json:"ruleCategories"`
-	Rules          []masterRuleSeed         `json:"rules"`
+	Categories     []MasterCategorySeed     `json:"categories"`
+	Panels         []MasterPanelSeed        `json:"panels"`
+	RuleCategories []MasterRuleCategorySeed `json:"ruleCategories"`
+	Rules          []MasterRuleSeed         `json:"rules"`
 }
 
-// LoadMasterCatalogue reads and parses the embedded Enterprise master test catalogue.
-func LoadMasterCatalogue() (*MasterCatalogueSeed, error) {
-	content, err := data.SeedFiles.ReadFile("master_test_catalogue.json")
+var masterCatalogueMu sync.Mutex
+
+func runtimeMasterCataloguePath() (string, error) {
+	if configured := strings.TrimSpace(os.Getenv("PLS_MASTER_CATALOGUE_PATH")); configured != "" {
+		return filepath.Clean(configured), nil
+	}
+	root, err := os.UserCacheDir()
 	if err != nil {
-		return nil, err
+		return "", err
+	}
+	return filepath.Join(root, "PrimeLaboratoryBasic", "data", "master_test_catalogue.json"), nil
+}
+
+// LoadMasterCatalogue reads the runtime master catalogue override if present,
+// otherwise falling back to the embedded Enterprise master test catalogue.
+func LoadMasterCatalogue() (*MasterCatalogueSeed, error) {
+	masterCatalogueMu.Lock()
+	defer masterCatalogueMu.Unlock()
+
+	var content []byte
+	var err error
+	if runtimePath, pathErr := runtimeMasterCataloguePath(); pathErr == nil && runtimePath != "" {
+		if diskBytes, readErr := os.ReadFile(runtimePath); readErr == nil {
+			content = diskBytes
+		}
+	}
+	if len(content) == 0 {
+		content, err = data.SeedFiles.ReadFile("master_test_catalogue.json")
+		if err != nil {
+			return nil, err
+		}
 	}
 	var payload MasterCatalogueSeed
 	if err := json.Unmarshal(content, &payload); err != nil {
@@ -220,17 +246,174 @@ func LoadMasterCatalogue() (*MasterCatalogueSeed, error) {
 	return &payload, nil
 }
 
-// SeedMasterCatalogue idempotently populates the Enterprise (LOBNOS primelabmaster)
-// categories, test panels, rule categories, and test creation rules without overwriting
-// existing customized panels or rules.
-func SeedMasterCatalogue(tx *gorm.DB) error {
-	payload, err := LoadMasterCatalogue()
+// SaveMasterCatalogue persists edits made by SuperAdmin/Developer to the runtime
+// master catalogue file (and updates data/master_test_catalogue.json if present in CWD).
+func SaveMasterCatalogue(payload *MasterCatalogueSeed) error {
+	masterCatalogueMu.Lock()
+	defer masterCatalogueMu.Unlock()
+
+	encoded, err := json.MarshalIndent(payload, "", "  ")
 	if err != nil {
+		return err
+	}
+	runtimePath, err := runtimeMasterCataloguePath()
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(runtimePath), 0o755); err != nil {
+		return err
+	}
+	if err := os.WriteFile(runtimePath, encoded, 0o644); err != nil {
+		return err
+	}
+	devPath := filepath.Join("data", "master_test_catalogue.json")
+	if _, statErr := os.Stat(devPath); statErr == nil {
+		_ = os.WriteFile(devPath, encoded, 0o644)
+	}
+	return nil
+}
+
+// SeedMasterTables initializes the dedicated master_test_* database tables from
+// the embedded Enterprise catalogue when master_test_panels is empty.
+func SeedMasterTables(tx *gorm.DB) error {
+	var existingCount int64
+	if err := tx.Model(&models.MasterTestPanel{}).Count(&existingCount).Error; err != nil {
+		return err
+	}
+	if existingCount > 0 {
+		return nil
+	}
+
+	content, err := data.SeedFiles.ReadFile("master_test_catalogue.json")
+	if err != nil {
+		return err
+	}
+	var payload MasterCatalogueSeed
+	if err := json.Unmarshal(content, &payload); err != nil {
 		return err
 	}
 
 	sourceCatToLocalID := make(map[int]uint, len(payload.Categories))
 	for _, cat := range payload.Categories {
+		var existing models.MasterTestCategory
+		err := tx.Where("CATEGORY = ? COLLATE NOCASE", cat.Category).First(&existing).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			existing = models.MasterTestCategory{
+				Category:    cat.Category,
+				Description: cat.Description,
+			}
+			if err := tx.Create(&existing).Error; err != nil {
+				return err
+			}
+		} else if err != nil {
+			return err
+		}
+		sourceCatToLocalID[cat.SourceID] = existing.ID
+	}
+
+	for _, p := range payload.Panels {
+		var existing models.MasterTestPanel
+		err := tx.Where("test_id = ?", p.TestID).First(&existing).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			rec := models.MasterTestPanel{
+				TestID:          p.TestID,
+				Name:            p.Name,
+				Category:        sourceCatToLocalID[p.CategoryID],
+				HasDrugs:        p.HasDrugs,
+				Price:           p.Price,
+				ReportTitle:     p.ReportTitle,
+				Method:          p.Method,
+				Instrumentation: p.Instrumentation,
+				UseLiterature:   p.UseLiterature,
+				Literature:      p.Literature,
+			}
+			if err := tx.Create(&rec).Error; err != nil {
+				return err
+			}
+		} else if err != nil {
+			return err
+		}
+	}
+
+	sourceRuleCatToLocalID := make(map[int]uint, len(payload.RuleCategories))
+	for _, rc := range payload.RuleCategories {
+		var existing models.MasterTestCreationRuleCategory
+		err := tx.Where("testid = ? AND name = ? COLLATE NOCASE", rc.TestID, rc.Name).First(&existing).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			existing = models.MasterTestCreationRuleCategory{
+				TestID:    rc.TestID,
+				Name:      rc.Name,
+				CreatedBy: 1,
+			}
+			if err := tx.Create(&existing).Error; err != nil {
+				return err
+			}
+		} else if err != nil {
+			return err
+		}
+		sourceRuleCatToLocalID[rc.SourceCategoryID] = existing.ID
+	}
+
+	for _, r := range payload.Rules {
+		var existing models.MasterTestCreationRule
+		err := tx.Where("testid = ? AND name = ?", r.TestID, r.Name).First(&existing).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			var catIDPtr *uint
+			if r.SourceCategoryID != nil {
+				if localCatID, ok := sourceRuleCatToLocalID[*r.SourceCategoryID]; ok && localCatID > 0 {
+					id := localCatID
+					catIDPtr = &id
+				}
+			}
+			rec := models.MasterTestCreationRule{
+				TestID:             r.TestID,
+				Name:               r.Name,
+				Value:              r.Value,
+				HasUnits:           r.HasUnits,
+				Units:              r.Units,
+				Plan:               models.Plan(r.Plan),
+				Plain:              r.Plain,
+				Ordering:           r.Ordering,
+				TextReference:      r.TextReference,
+				UpperLimit:         r.UpperLimit,
+				LowerLimit:         r.LowerLimit,
+				Options:            r.Options,
+				UnderCategory:      r.UnderCategory && catIDPtr != nil,
+				CategoryID:         catIDPtr,
+				UpperLimitFemale:   r.UpperLimitFemale,
+				LowerLimitFemale:   r.LowerLimitFemale,
+				UpperLimitMale:     r.UpperLimitMale,
+				LowerLimitMale:     r.LowerLimitMale,
+				UpperLimitChildren: r.UpperLimitChildren,
+				LowerLimitChildren: r.LowerLimitChildren,
+				UpperLimitNeonates: r.UpperLimitNeonates,
+				LowerLimitNeonates: r.LowerLimitNeonates,
+			}
+			if err := tx.Create(&rec).Error; err != nil {
+				return err
+			}
+		} else if err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// SeedMasterCatalogue idempotently copies the master_test_* tables into the client
+// test_categories, test_panels, testcreationrulecategories, and testcreationrules tables
+// without overwriting existing customized client panels or rules.
+func SeedMasterCatalogue(tx *gorm.DB) error {
+	if err := SeedMasterTables(tx); err != nil {
+		return err
+	}
+
+	var masterCats []models.MasterTestCategory
+	if err := tx.Order("ID asc").Find(&masterCats).Error; err != nil {
+		return err
+	}
+	masterCatToClientID := make(map[uint]uint, len(masterCats))
+	for _, cat := range masterCats {
 		rec := models.TestCategory{
 			Category:    cat.Category,
 			Description: cat.Description,
@@ -238,15 +421,19 @@ func SeedMasterCatalogue(tx *gorm.DB) error {
 		if err := ensureRecord(tx, "master-category/"+cat.Category, &rec, "CATEGORY = ? COLLATE NOCASE", cat.Category); err != nil {
 			return err
 		}
-		sourceCatToLocalID[cat.SourceID] = rec.ID
+		masterCatToClientID[cat.ID] = rec.ID
 	}
 
-	sourceTestIDToLocal := make(map[string]string, len(payload.Panels))
-	for _, p := range payload.Panels {
+	var masterPanels []models.MasterTestPanel
+	if err := tx.Order("prim_key asc").Find(&masterPanels).Error; err != nil {
+		return err
+	}
+	masterTestIDToClient := make(map[string]string, len(masterPanels))
+	for _, p := range masterPanels {
 		var existing models.TestPanel
 		err := tx.Where("test_id = ? OR name = ? COLLATE NOCASE", p.TestID, p.Name).First(&existing).Error
 		if err == nil {
-			sourceTestIDToLocal[p.TestID] = existing.TestID
+			masterTestIDToClient[p.TestID] = existing.TestID
 			continue
 		}
 		if !errors.Is(err, gorm.ErrRecordNotFound) {
@@ -256,9 +443,16 @@ func SeedMasterCatalogue(tx *gorm.DB) error {
 		panel := models.TestPanel{
 			TestID:          p.TestID,
 			Name:            p.Name,
-			Category:        sourceCatToLocalID[p.CategoryID],
+			Category:        masterCatToClientID[p.Category],
 			HasDrugs:        p.HasDrugs,
+			IsService:       p.IsService,
 			Price:           p.Price,
+			CorporatePrice:  p.CorporatePrice,
+			NhisPrice:       p.NhisPrice,
+			PhisPrice:       p.PhisPrice,
+			StaffPrice:      p.StaffPrice,
+			InsurancePrice:  p.InsurancePrice,
+			PartnerPrice:    p.PartnerPrice,
 			ReportTitle:     p.ReportTitle,
 			Method:          p.Method,
 			Instrumentation: p.Instrumentation,
@@ -268,54 +462,65 @@ func SeedMasterCatalogue(tx *gorm.DB) error {
 		if err := ensureRecord(tx, "master-panel/"+p.TestID, &panel, "test_id = ?", p.TestID); err != nil {
 			return err
 		}
-		sourceTestIDToLocal[p.TestID] = panel.TestID
+		masterTestIDToClient[p.TestID] = panel.TestID
 	}
 
-	sourceRuleCatToLocalID := make(map[int]uint, len(payload.RuleCategories))
-	for _, rc := range payload.RuleCategories {
-		localTestID := sourceTestIDToLocal[rc.TestID]
-		if localTestID == "" {
+	var masterRuleCats []models.MasterTestCreationRuleCategory
+	if err := tx.Order("id asc").Find(&masterRuleCats).Error; err != nil {
+		return err
+	}
+	masterRuleCatToClientID := make(map[uint]uint, len(masterRuleCats))
+	for _, rc := range masterRuleCats {
+		clientTestID := masterTestIDToClient[rc.TestID]
+		if clientTestID == "" {
 			continue
 		}
 		var existing models.TestCreationRuleCategory
-		err := tx.Where("testid = ? AND name = ? COLLATE NOCASE", localTestID, rc.Name).First(&existing).Error
+		err := tx.Where("testid = ? AND name = ? COLLATE NOCASE", clientTestID, rc.Name).First(&existing).Error
 		if err == nil {
-			sourceRuleCatToLocalID[rc.SourceCategoryID] = existing.ID
+			masterRuleCatToClientID[rc.ID] = existing.ID
 			continue
 		}
 		if !errors.Is(err, gorm.ErrRecordNotFound) {
 			return err
 		}
 		catRec := models.TestCreationRuleCategory{
-			TestID:    localTestID,
+			TestID:    clientTestID,
 			Name:      rc.Name,
-			CreatedBy: 1,
+			CreatedBy: rc.CreatedBy,
+		}
+		if catRec.CreatedBy == 0 {
+			catRec.CreatedBy = 1
 		}
 		if err := tx.Create(&catRec).Error; err != nil {
 			return err
 		}
-		sourceRuleCatToLocalID[rc.SourceCategoryID] = catRec.ID
+		masterRuleCatToClientID[rc.ID] = catRec.ID
 	}
 
-	for _, r := range payload.Rules {
-		localTestID := sourceTestIDToLocal[r.TestID]
-		if localTestID == "" {
+	var masterRules []models.MasterTestCreationRule
+	if err := tx.Order("ordering asc, id asc").Find(&masterRules).Error; err != nil {
+		return err
+	}
+	for _, r := range masterRules {
+		clientTestID := masterTestIDToClient[r.TestID]
+		if clientTestID == "" {
 			continue
 		}
 		var catIDPtr *uint
-		if r.SourceCategoryID != nil {
-			if localCatID, ok := sourceRuleCatToLocalID[*r.SourceCategoryID]; ok && localCatID > 0 {
-				id := localCatID
+		if r.CategoryID != nil {
+			if clientCatID, ok := masterRuleCatToClientID[*r.CategoryID]; ok && clientCatID > 0 {
+				id := clientCatID
 				catIDPtr = &id
 			}
 		}
 		rule := models.TestCreationRule{
-			TestID:             localTestID,
+			TestID:             clientTestID,
 			Name:               r.Name,
 			Value:              r.Value,
 			HasUnits:           r.HasUnits,
 			Units:              r.Units,
-			Plan:               models.Plan(r.Plan),
+			Plan:               r.Plan,
 			Plain:              r.Plain,
 			Ordering:           r.Ordering,
 			TextReference:      r.TextReference,

@@ -4,6 +4,7 @@ import (
 	"primebasic/models"
 	"primebasic/repository"
 	"strconv"
+	"strings"
 
 	"github.com/gofiber/fiber/v2"
 )
@@ -26,6 +27,9 @@ func (h *RoleHandler) Create(c *fiber.Ctx) error {
 	}
 	role := request.Role
 	role.Password = request.Password
+	if strings.EqualFold(string(role.Role), string(models.SuperAdmin)) {
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{"error": "Super Admin accounts cannot be created via user management"})
+	}
 
 	if err := h.repo.Create(&role); err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
@@ -67,6 +71,9 @@ func (h *RoleHandler) Update(c *fiber.Ctx) error {
 	}
 	role := request.Role
 	role.Password = request.Password
+	if strings.EqualFold(string(role.Role), string(models.SuperAdmin)) {
+		return c.Status(fiber.StatusForbidden).JSON(fiber.Map{"error": "Super Admin role cannot be assigned via user management"})
+	}
 	identifier, err := strconv.ParseUint(c.Params("id"), 10, 32)
 	if err != nil {
 		return c.SendStatus(fiber.StatusBadRequest)

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Button, Form, Spinner } from 'react-bootstrap'
 import { MessageSquarePlus, Trash2 } from 'lucide-react'
 import { customDelete, customFetch, customPost } from '@/lib/api'
+import { RichTextEditor } from '@/components/editor/RichTextEditor'
+import { ReportContent } from '@/components/reports/laboratory-report/report-rich-text'
 import { toast } from 'sonner'
 
 export interface ResultComment {
@@ -58,10 +60,12 @@ export function ResultComments({ serviceId, disabled = false, canDelete = false 
 		loadComments()
 	}, [disabled, loadComments])
 
+	const hasDraftContent = (html: string) => html.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim().length > 0
+
 	const handleAdd = async (event: FormEvent) => {
 		event.preventDefault()
 		const text = draft.trim()
-		if (!text || disabled) return
+		if (!hasDraftContent(text) || disabled) return
 		setIsPosting(true)
 		try {
 			const response = await customPost<{ success: boolean; comment: ResultComment }>({
@@ -125,7 +129,9 @@ export function ResultComments({ serviceId, disabled = false, canDelete = false 
 										{comment.commentedByName || 'Unknown user'}
 										{formatCommentDate(comment) ? ` · ${formatCommentDate(comment)}` : ''}
 									</div>
-									<div style={{ whiteSpace: 'pre-wrap' }}>{comment.comment}</div>
+									<div className="mt-1">
+										<ReportContent value={comment.comment} />
+									</div>
 								</div>
 								{canDelete && (
 									<Button
@@ -145,18 +151,15 @@ export function ResultComments({ serviceId, disabled = false, canDelete = false 
 			)}
 
 			<Form onSubmit={handleAdd}>
-				<Form.Control
-					as="textarea"
-					rows={2}
-					maxLength={2000}
-					placeholder={disabled ? 'Save the result before adding comments' : 'Add a comment for the report...'}
+				<RichTextEditor
 					value={draft}
+					onChange={setDraft}
 					disabled={disabled}
-					onChange={(event) => setDraft(event.target.value)}
+					placeholder={disabled ? 'Save the result before adding comments' : 'Add a clinical comment or table for the report...'}
+					minHeight={120}
 				/>
-				<div className="d-flex justify-content-between align-items-center mt-2">
-					<small className="text-muted">{draft.length}/2000</small>
-					<Button type="submit" size="sm" variant="outline-primary" disabled={disabled || isPosting || !draft.trim()}>
+				<div className="d-flex justify-content-end align-items-center mt-2">
+					<Button type="submit" size="sm" variant="outline-primary" disabled={disabled || isPosting || !hasDraftContent(draft)}>
 						{isPosting ? <Spinner animation="border" size="sm" /> : 'Add comment'}
 					</Button>
 				</div>

@@ -1,14 +1,12 @@
-package handlers
+﻿package handlers
 
 import (
 	"strings"
 
 	"primebasic/models"
 	"primebasic/repository"
-	"primebasic/seeds"
 
 	"github.com/gofiber/fiber/v2"
-	"gorm.io/gorm"
 )
 
 type TestPanelHandler struct {
@@ -249,144 +247,5 @@ func (h *TestPanelHandler) UpdateDrugsByTestID(c *fiber.Ctx) error {
 		"message": "Drug links updated successfully",
 		"testId":  testID,
 		"drugs":   drugs,
-	})
-}
-
-// GetMasterCatalogue returns the embedded Enterprise master test catalogue along with
-// current client table counts. Restricted to SuperAdmin and Developer roles.
-func (h *TestPanelHandler) GetMasterCatalogue(c *fiber.Ctx) error {
-	catalogue, err := seeds.LoadMasterCatalogue()
-	if err != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
-	}
-
-	var clientPanelCount int64
-	if err := h.repo.DB().Model(&models.TestPanel{}).Count(&clientPanelCount).Error; err != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
-	}
-
-	var clientRuleCount int64
-	if err := h.repo.DB().Model(&models.TestCreationRule{}).Count(&clientRuleCount).Error; err != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
-	}
-
-	categoryBySourceID := make(map[int]string, len(catalogue.Categories))
-	for _, cat := range catalogue.Categories {
-		categoryBySourceID[cat.SourceID] = cat.Category
-	}
-
-	ruleCountByTestID := make(map[string]int, len(catalogue.Panels))
-	for _, r := range catalogue.Rules {
-		ruleCountByTestID[r.TestID]++
-	}
-
-	type masterPanelSummary struct {
-		TestID          string  `json:"testId"`
-		Name            string  `json:"name"`
-		Category        string  `json:"category"`
-		Price           float64 `json:"price"`
-		ReportTitle     string  `json:"reportTitle"`
-		Method          string  `json:"method"`
-		Instrumentation string  `json:"instrumentation"`
-		ParameterCount  int     `json:"parameterCount"`
-	}
-
-	panels := make([]masterPanelSummary, 0, len(catalogue.Panels))
-	for _, p := range catalogue.Panels {
-		panels = append(panels, masterPanelSummary{
-			TestID:          p.TestID,
-			Name:            p.Name,
-			Category:        categoryBySourceID[p.CategoryID],
-			Price:           p.Price,
-			ReportTitle:     p.ReportTitle,
-			Method:          p.Method,
-			Instrumentation: p.Instrumentation,
-			ParameterCount:  ruleCountByTestID[p.TestID],
-		})
-	}
-
-	return c.JSON(fiber.Map{
-		"source":              catalogue.Source,
-		"masterCategoryCount": len(catalogue.Categories),
-		"masterPanelCount":    len(catalogue.Panels),
-		"masterRuleCount":     len(catalogue.Rules),
-		"clientPanelCount":    clientPanelCount,
-		"clientRuleCount":     clientRuleCount,
-		"categories":          catalogue.Categories,
-		"panels":              panels,
-	})
-}
-
-// RunMasterCatalogue pre-fills client test tables from the Enterprise master catalogue.
-// By default ("if_empty"), it pre-fills when test_panels has zero rows. With mode="sync_missing",
-// it adds any missing master panels and rules without overwriting existing client customizations.
-func (h *TestPanelHandler) RunMasterCatalogue(c *fiber.Ctx) error {
-	var body struct {
-		Mode string `json:"mode"`
-	}
-	_ = c.BodyParser(&body)
-	mode := strings.TrimSpace(strings.ToLower(body.Mode))
-	if mode == "" {
-		mode = "if_empty"
-	}
-	if mode != "if_empty" && mode != "sync_missing" {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Unsupported mode; expected 'if_empty' or 'sync_missing'"})
-	}
-
-	db := h.repo.DB()
-	var beforePanels int64
-	if err := db.Model(&models.TestPanel{}).Count(&beforePanels).Error; err != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
-	}
-	var beforeRules int64
-	if err := db.Model(&models.TestCreationRule{}).Count(&beforeRules).Error; err != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
-	}
-
-	if mode == "if_empty" && beforePanels > 0 {
-		return c.JSON(fiber.Map{
-			"status":       "skipped",
-			"message":      "Client test_panels table is already populated. Existing panels were preserved.",
-			"beforePanels": beforePanels,
-			"afterPanels":  beforePanels,
-			"addedPanels":  0,
-			"beforeRules":  beforeRules,
-			"afterRules":   beforeRules,
-			"addedRules":   0,
-		})
-	}
-
-	err := db.Transaction(func(tx *gorm.DB) error {
-		return seeds.SeedMasterCatalogue(tx)
-	})
-	if err != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
-	}
-
-	var afterPanels int64
-	if err := db.Model(&models.TestPanel{}).Count(&afterPanels).Error; err != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
-	}
-	var afterRules int64
-	if err := db.Model(&models.TestCreationRule{}).Count(&afterRules).Error; err != nil {
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
-	}
-
-	status := "prefilled"
-	message := "Master catalogue pre-filled into empty client test tables."
-	if beforePanels > 0 {
-		status = "synced"
-		message = "Missing master catalogue panels and parameters synced without overwriting existing records."
-	}
-
-	return c.JSON(fiber.Map{
-		"status":       status,
-		"message":      message,
-		"beforePanels": beforePanels,
-		"afterPanels":  afterPanels,
-		"addedPanels":  afterPanels - beforePanels,
-		"beforeRules":  beforeRules,
-		"afterRules":   afterRules,
-		"addedRules":   afterRules - beforeRules,
 	})
 }

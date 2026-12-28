@@ -24,7 +24,8 @@ export function TestCategoryDialog({
   selectedCategory,
   testcreationrulecategories,
   fetchCategories,
-  testId
+  testId,
+  apiBasePath = "/testcreationrulecategories"
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -32,6 +33,7 @@ export function TestCategoryDialog({
   testId: string
   testcreationrulecategories: Category[],
   fetchCategories: () => Promise<void>
+  apiBasePath?: string
 }) {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState("")
@@ -70,7 +72,7 @@ export function TestCategoryDialog({
   const handleDelete = async (id: number) => {
     try {
       const { message } = await customDelete<{ message: string }>({
-        path: `/testcreationrulecategories/${id}`,
+        path: `${apiBasePath}/${id}`,
       })
       setCategories(prev => prev.filter(cat => cat.id !== id))
       toast.success(message)
@@ -101,7 +103,7 @@ export function TestCategoryDialog({
       setIsLoading(true)
       if (formData.id) {
         await customPut({
-          path: `/testcreationrulecategories/${formData.id}`,
+          path: `${apiBasePath}/${formData.id}`,
           body: formData,
           headers: {
             'Content-Type': 'application/json'
@@ -110,7 +112,7 @@ export function TestCategoryDialog({
         toast.success("Category updated successfully")
       } else {
         await customPost({
-          path: '/testcreationrulecategories',
+          path: apiBasePath,
           body: formData,
           headers: {
             'Content-Type': 'application/json'

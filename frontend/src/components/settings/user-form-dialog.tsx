@@ -42,9 +42,11 @@ export function UserFormDialog({ isOpen, onOpenChange, form, onSubmit, isLoading
               isInvalid={!!form.formState.errors.role}
             >
               <option value="">Select Role</option>
-              {Object.values(RoleType).map((role) => (
+              {Object.values(RoleType)
+                .filter((role) => role !== RoleType.SuperAdmin)
+                .map((role) => (
                 <option key={role} value={role}>
-                  {role.charAt(0).toUpperCase() + role.slice(1)}
+                  {role === RoleType.FrontDesk ? "Front Desk" : role.charAt(0).toUpperCase() + role.slice(1)}
                 </option>
               ))}
             </Form.Select>
