@@ -288,6 +288,15 @@ func MigrateSQLite(db *gorm.DB) error {
 				return err
 			}
 		}
+		var roleCount int64
+		if err := tx.Model(&models.Role{}).Count(&roleCount).Error; err != nil {
+			return err
+		}
+		if roleCount == 1 {
+			if err := tx.Model(&models.Role{}).Where("role = ?", models.Admin).Update("role", models.SuperAdmin).Error; err != nil {
+				return err
+			}
+		}
 		return nil
 	})
 }

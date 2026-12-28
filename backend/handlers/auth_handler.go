@@ -139,7 +139,7 @@ func (h *AuthHandler) Setup(c *fiber.Ctx) error {
 		if count != 0 {
 			return alreadyConfigured
 		}
-		admin := models.Role{Username: request.Username, Password: string(hash), Role: models.Admin, Status: models.Activated}
+		admin := models.Role{Username: request.Username, Password: string(hash), Role: models.SuperAdmin, Status: models.Activated}
 		if err := tx.Create(&admin).Error; err != nil {
 			return err
 		}

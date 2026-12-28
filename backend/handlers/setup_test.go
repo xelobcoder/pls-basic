@@ -47,6 +47,9 @@ func TestSecureFirstRun(t *testing.T) {
 	if err := db.First(&admin).Error; err != nil {
 		t.Fatal(err)
 	}
+	if admin.Role != models.SuperAdmin {
+		t.Fatalf("first setup user role=%s expected=%s", admin.Role, models.SuperAdmin)
+	}
 	if admin.Password == "only-for-test-12345" {
 		t.Fatal("password stored in plaintext")
 	}
