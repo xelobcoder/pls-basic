@@ -9,8 +9,10 @@ import {
   FONT_OPTIONS,
   REPORT_FONT_OPTIONS,
   LAYOUT_OPTIONS,
+  PRIMARY_COLOR_OPTIONS,
   useLayoutPreference,
   type AppearanceSettings,
+  type PrimaryColorPreference,
 } from '@/hooks/useLayoutPreference'
 import { SettingsPageShell } from '@/components/settings/SettingsPageShell'
 
@@ -89,7 +91,25 @@ export default function SettingsPage() {
             </div>
           ) : null}
           <div className="row g-3 mb-3">
-            <Form.Group controlId="application-layout" className="col-md-4">
+            <Form.Group controlId="application-primary-color" className="col-md-3">
+              <Form.Label className="small fw-semibold">Primary Color</Form.Label>
+              <Form.Select
+                value={appearanceDraft.primaryColor || 'ghana-blue'}
+                onChange={event =>
+                  setAppearanceDraft(current => ({
+                    ...current,
+                    primaryColor: event.target.value as PrimaryColorPreference,
+                  }))
+                }
+              >
+                {PRIMARY_COLOR_OPTIONS.map(option => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </Form.Select>
+            </Form.Group>
+            <Form.Group controlId="application-layout" className="col-md-3">
               <Form.Label className="small fw-semibold">Application Layout</Form.Label>
               <Form.Select
                 value={appearanceDraft.layout}
@@ -107,7 +127,7 @@ export default function SettingsPage() {
                 ))}
               </Form.Select>
             </Form.Group>
-            <Form.Group controlId="application-font" className="col-md-4">
+            <Form.Group controlId="application-font" className="col-md-3">
               <Form.Label className="small fw-semibold">Application Font Family</Form.Label>
               <Form.Select
                 value={appearanceDraft.fontFamily}
@@ -122,7 +142,7 @@ export default function SettingsPage() {
                 ))}
               </Form.Select>
             </Form.Group>
-            <Form.Group controlId="report-font" className="col-md-4">
+            <Form.Group controlId="report-font" className="col-md-3">
               <Form.Label className="small fw-semibold">Report Font Family</Form.Label>
               <Form.Select
                 value={appearanceDraft.reportFontFamily}

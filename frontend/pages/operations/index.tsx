@@ -45,7 +45,6 @@ const initialFilters = () => ({
   resultStatus: 'all',
   sort: 'newest',
 })
-const filterStorageKey = 'primebasic-daily-request-filters'
 
 export default function Page() {
   const router = useRouter()
@@ -53,47 +52,30 @@ export default function Page() {
   const [filters, setFilters] = useState(initialFilters)
   const [applied, setApplied] = useState(initialFilters)
   const [dateFilter, setDateFilter] = useState('Today')
-  const [pagination, setPagination] = useState({ page: 1, count: 10 })
+  const [pagination, setPagination] = useState({ page: 1, count: 1000 })
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [reload, setReload] = useState(0)
-  const [filtersHydrated, setFiltersHydrated] = useState(false)
 
   useEffect(() => {
     if (!router.isReady) return
     const billingId = typeof router.query.billingId === 'string' ? router.query.billingId : ''
     const date = typeof router.query.requestDate === 'string' ? router.query.requestDate : ''
     if (billingId) {
-      let next = { ...initialFilters(), filterType: 'billingid', q: billingId, startDate: date, endDate: date }
-      let selectedDate = date ? 'Custom Range' : 'All'
-      try {
-        const saved = JSON.parse(sessionStorage.getItem(filterStorageKey) || 'null')
-        if (!date && saved?.filters?.filterType === 'billingid' && saved.filters.q === billingId) {
-          next = { ...next, ...saved.filters, filterType: 'billingid', q: billingId }
-          selectedDate = saved.dateFilter || 'All'
-        }
-      } catch { sessionStorage.removeItem(filterStorageKey) }
-      setFilters(next); setApplied(next); setDateFilter(selectedDate)
-      setFiltersHydrated(true)
+      const next = { ...initialFilters(), filterType: 'billingid', q: billingId, startDate: date, endDate: date }
+      const selectedDate = date ? 'Custom Range' : 'All'
+      setFilters(next)
+      setApplied(next)
+      setDateFilter(selectedDate)
       return
     }
-    try {
-      const stored = sessionStorage.getItem(filterStorageKey)
-      if (stored) {
-        const saved = JSON.parse(stored)
-        const next = { ...initialFilters(), ...saved.filters }
-        setFilters(next); setApplied(next); setDateFilter(saved.dateFilter || 'Today')
-      }
-    } catch { sessionStorage.removeItem(filterStorageKey) }
-    setFiltersHydrated(true)
+    const defaults = initialFilters()
+    setFilters(defaults)
+    setApplied(defaults)
+    setDateFilter('Today')
   }, [router.isReady, router.query.billingId, router.query.requestDate])
-
-  useEffect(() => {
-    if (!filtersHydrated) return
-    try { sessionStorage.setItem(filterStorageKey, JSON.stringify({ filters: applied, dateFilter })) } catch { }
-  }, [applied, dateFilter, filtersHydrated])
 
   useEffect(() => {
     let active = true
@@ -317,19 +299,20 @@ export default function Page() {
           </table>
         </div>
         <div className="pls-pagination-bar">
-          <span className="small text-muted">Showing {requests.length} of {total} requests</span>
-          <Form.Select aria-label="Requests per page" size="sm" className="w-auto" value={pagination.count} onChange={event => setPagination({ page: 1, count: Number(event.target.value) })}>
-            {[10, 25, 50, 100].map(count => <option key={count} value={count}>{count} per page</option>)}
-          </Form.Select>
-          <div className="d-flex align-items-center gap-2">
-            <Button size="sm" variant="outline-secondary" title="Previous page" aria-label="Previous page" disabled={loading || pagination.page <= 1} onClick={() => setPagination(current => ({ ...current, page: current.page - 1 }))}>
-              <ChevronLeft size={16} />
-            </Button>
-            <span className="small">Page {pagination.page} of {pages}</span>
-            <Button size="sm" variant="outline-secondary" title="Next page" aria-label="Next page" disabled={loading || pagination.page >= pages} onClick={() => setPagination(current => ({ ...current, page: current.page + 1 }))}>
-              <ChevronRight size={16} />
-            </Button>
-          </div>
+          <span className="small text-muted" style={{ fontVariantNumeric: 'tabular-nums' }}>
+            Showing <strong>{requests.length}</strong> of <strong>{total}</strong> requests
+          </span>
+          {total > 1000 ? (
+            <div className="d-flex align-items-center gap-2">
+              <Button size="sm" variant="outline-secondary" title="Previous page" aria-label="Previous page" disabled={loading || pagination.page <= 1} onClick={() => setPagination(current => ({ ...current, page: current.page - 1 }))}>
+                <ChevronLeft size={16} />
+              </Button>
+              <span className="small" style={{ fontVariantNumeric: 'tabular-nums' }}>Page {pagination.page} of {pages}</span>
+              <Button size="sm" variant="outline-secondary" title="Next page" aria-label="Next page" disabled={loading || pagination.page >= pages} onClick={() => setPagination(current => ({ ...current, page: current.page + 1 }))}>
+                <ChevronRight size={16} />
+              </Button>
+            </div>
+          ) : null}
         </div>
       </div>
     </div>

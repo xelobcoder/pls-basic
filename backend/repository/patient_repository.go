@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"primebasic/models"
 	"strings"
+	"time"
 
 	"gorm.io/gorm"
 )
@@ -106,6 +107,16 @@ func (r *PatientRepository) Update(patient *models.Client) error {
 		return fmt.Errorf("failed to update patient: %v", err)
 	}
 	return nil
+}
+
+func (r *PatientRepository) CountRegisteredToday() (int64, error) {
+	var count int64
+	now := time.Now().UTC()
+	startOfDay := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	if err := r.db.Model(&models.Client{}).Where("created_at >= ?", startOfDay).Count(&count).Error; err != nil {
+		return 0, err
+	}
+	return count, nil
 }
 
 func (r *PatientRepository) Delete(id uint) error {

@@ -147,32 +147,33 @@ export default function Page() {
         </div>
 
         {/* Billing table */}
-        <div className="table-responsive p-3">
-          <table className="table table-hover align-middle mb-0">
-            <thead className="table-light">
+        <div className="table-responsive">
+          <table className="table align-middle mb-0">
+            <thead>
               <tr>
-                <th>Billing ID</th>
+                <th style={{ paddingLeft: 18 }}>Billing ID</th>
                 <th>Patient</th>
                 <th>Patient ID</th>
                 <th>Date</th>
-                <th>Total (GHS)</th>
-                <th>Paid (GHS)</th>
-                <th className="text-end">Actions</th>
+                <th className="text-end">Total (GHS)</th>
+                <th className="text-end">Paid (GHS)</th>
+                <th className="text-end" style={{ paddingRight: 18 }}>Actions</th>
               </tr>
             </thead>
             <tbody>
               {loading && (
                 <tr>
                   <td colSpan={7} className="text-center py-5 text-muted">
-                    <span className="spinner-border spinner-border-sm me-2" />Loading report records...
+                    <span className="spinner-border spinner-border-sm text-primary me-2" />Loading report records...
                   </td>
                 </tr>
               )}
               {!loading && billings.length === 0 && (
                 <tr>
                   <td colSpan={7} className="text-center py-5 text-muted">
-                    <FileText size={32} className="opacity-50 mb-2" />
-                    <div>No report records found for the selected filter.</div>
+                    <FileText size={32} className="opacity-50 mb-2 d-block mx-auto" />
+                    <div className="fw-semibold mb-1">No report records found</div>
+                    <div className="small">Adjust your filter or date range and click Load Records.</div>
                   </td>
                 </tr>
               )}
@@ -180,15 +181,16 @@ export default function Page() {
                 <tr key={b.billingId} style={{ cursor: 'pointer' }}
                   onClick={() => router.push(`/reports/billing/${encodeURIComponent(b.billingId)}`)}
                 >
-                  <td><code>{b.billingId}</code></td>
+                  <td style={{ paddingLeft: 18 }} className="fw-medium" >{b.billingId}</td>
                   <td className="fw-semibold">{patientName(b)}</td>
-                  <td className="text-muted small">{b.patientId}</td>
+                  <td className="text-muted" style={{ fontVariantNumeric: 'tabular-nums' }}>{b.patientId}</td>
                   <td>{dayjs(b.billingDate).format('DD MMM YYYY')}</td>
-                  <td className="fw-medium">{Number(b.totalPayable).toFixed(2)}</td>
-                  <td className="fw-semibold text-success">{Number(b.totalPaid).toFixed(2)}</td>
-                  <td className="text-end">
+                  <td className="text-end fw-medium" style={{ fontVariantNumeric: 'tabular-nums' }}>{Number(b.totalPayable).toFixed(2)}</td>
+                  <td className="text-end fw-semibold" style={{ color: '#15803d', fontVariantNumeric: 'tabular-nums' }}>{Number(b.totalPaid).toFixed(2)}</td>
+                  <td className="text-end" style={{ paddingRight: 18 }}>
                     <Button variant="outline-primary" size="sm"
                       onClick={(e) => { e.stopPropagation(); router.push(`/reports/billing/${encodeURIComponent(b.billingId)}`) }}
+                      className="d-inline-flex align-items-center gap-1"
                     >
                       View Tests <ChevronRight size={14} />
                     </Button>
@@ -201,10 +203,14 @@ export default function Page() {
 
         {/* Pagination */}
         {totalPages > 1 && (
-          <div className="d-flex justify-content-between align-items-center px-3 py-2 border-top bg-light">
-            <Button variant="outline-secondary" size="sm" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>Prev</Button>
-            <span className="small text-muted">Page {page} of {totalPages}</span>
-            <Button variant="outline-secondary" size="sm" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>Next</Button>
+          <div className="pls-pagination-bar">
+            <span className="small text-muted" style={{ fontVariantNumeric: 'tabular-nums' }}>
+              Page <strong>{page}</strong> of <strong>{totalPages}</strong>
+            </span>
+            <div className="d-flex gap-2">
+              <Button variant="outline-secondary" size="sm" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>Previous</Button>
+              <Button variant="outline-secondary" size="sm" disabled={page >= totalPages} onClick={() => setPage(p => p + 1)}>Next</Button>
+            </div>
           </div>
         )}
       </div>

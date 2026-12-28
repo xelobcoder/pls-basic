@@ -59,11 +59,14 @@ func HandleGetClients(c *fiber.Ctx, repo *repository.PatientRepository) error {
 			"Failed to fetch clients", err.Error())
 	}
 
+	registeredToday, _ := repo.CountRegisteredToday()
+
 	return c.JSON(fiber.Map{
-		"data":  clients,
-		"total": total,
-		"page":  page,
-		"limit": limit,
+		"data":            clients,
+		"total":           total,
+		"registeredToday": registeredToday,
+		"page":            page,
+		"limit":           limit,
 	})
 }
 

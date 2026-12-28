@@ -120,11 +120,14 @@ func TestReportSettingsMigrationFromV4(t *testing.T) {
 		t.Fatal(err)
 	}
 	var version int
-	if err := db.Raw("SELECT MAX(version) FROM schema_migrations").Scan(&version).Error; err != nil || version != 5 {
+	if err := db.Raw("SELECT MAX(version) FROM schema_migrations").Scan(&version).Error; err != nil || version != 7 {
 		t.Fatalf("schema version=%d error=%v", version, err)
 	}
 	if !db.Migrator().HasTable("report_settings") {
 		t.Fatal("report settings table was not created")
+	}
+	if !db.Migrator().HasTable("activity_logs") {
+		t.Fatal("activity_logs table was not created")
 	}
 	for _, check := range []struct{ table, column string }{
 		{"test_panels", "report_title"},

@@ -15,8 +15,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           return res.status(403).json({ error: 'Untrusted request origin' });
      }
      const isSetup = segments.length === 1 && segments[0] === 'setup' && ['GET', 'POST'].includes(req.method || '');
+     const isPublicTheme = segments.length === 2 && segments[0] === 'appearance' && segments[1] === 'theme' && req.method === 'GET';
      const token = req.cookies['auth-token'];
-     if (!isSetup && !token) return res.status(401).json({ error: 'Sign in to continue' });
+     if (!isSetup && !isPublicTheme && !token) return res.status(401).json({ error: 'Sign in to continue' });
      try {
           const base = process.env.PLS_BACKEND_URL || process.env.NEXT_PUBLIC_API_URL?.trim() || API_CONFIG.getBaseURL();
           const destination = new URL(`${base.replace(/\/+$/, '')}/${segments.map(encodeURIComponent).join('/')}`);

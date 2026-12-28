@@ -18,7 +18,7 @@ export function ClientRegistrationForm({ form, onSubmit }: ClientRegistrationFor
 	return (
 		<Form onSubmit={handleSubmit(onSubmit)}>
 			<div className="mb-4">
-				<div className="small fw-bold text-uppercase mb-3 pb-1 border-bottom" style={{ color: '#004f71', letterSpacing: '0.04em' }}>
+				<div className="small fw-bold text-uppercase mb-3 pb-2 border-bottom" style={{ color: 'var(--theme-accent)', letterSpacing: '0.06em', fontSize: 11 }}>
 					Personal Details
 				</div>
 				<div className="row g-3">
@@ -143,7 +143,7 @@ export function ClientRegistrationForm({ form, onSubmit }: ClientRegistrationFor
 			</div>
 
 			<div className="mb-3">
-				<div className="small fw-bold text-uppercase mb-3 pb-1 border-bottom" style={{ color: '#004f71', letterSpacing: '0.04em' }}>
+				<div className="small fw-bold text-uppercase mb-3 pb-2 border-bottom" style={{ color: 'var(--theme-accent)', letterSpacing: '0.06em', fontSize: 11 }}>
 					Contact Information
 				</div>
 				<div className="row g-3">

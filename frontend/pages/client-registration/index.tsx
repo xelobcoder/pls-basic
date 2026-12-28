@@ -142,94 +142,112 @@ export default function PersonalInformationRegistration() {
     <div className="pls-page-container">
       <div className="pls-page-header">
         <div className="pls-page-title-group">
+          <span
+            className="text-uppercase fw-semibold"
+            style={{ fontSize: 11, letterSpacing: '0.08em', color: 'var(--muted-foreground)' }}
+          >
+            Patients / Intake
+          </span>
           <h1 className="pls-page-title">
             <UserPlus className="pls-page-title-icon" size={24} />
-            Patient Intake & Registration
+            Patient Registration
           </h1>
           <p className="pls-page-subtitle">
             Register a new client or look up returning patients for rapid billing and test order entry.
           </p>
         </div>
         <div className="pls-page-actions">
-          <Button variant="outline-secondary" size="sm" onClick={() => router.push('/patients')} className="d-flex align-items-center gap-1">
-            <Users size={16} />
-            View Patient Directory
+          <Button variant="outline-secondary" size="sm" onClick={() => router.push('/patients')} className="d-flex align-items-center gap-2">
+            <Users size={15} />
+            Patient Directory
           </Button>
         </div>
       </div>
 
       <div className="row g-4 align-items-start">
         <div className="col-lg-7 col-xl-8">
-          <div className="pls-form-surface">
-            <div className="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
-              <UserPlus size={18} style={{ color: '#004f71' }} />
-              <h2 className="h6 fw-bold mb-0 text-dark">Personal Information</h2>
+          <div className="pls-card">
+            <div className="px-4 py-3 border-bottom d-flex align-items-center gap-2">
+              <UserPlus size={16} style={{ color: 'var(--theme-accent)' }} />
+              <h2 className="mb-0" style={{ fontSize: 15, fontWeight: 700 }}>New Patient Details</h2>
             </div>
-            <ClientRegistrationForm form={form} onSubmit={onSubmit} />
+            <div className="p-4">
+              <ClientRegistrationForm form={form} onSubmit={onSubmit} />
+            </div>
           </div>
         </div>
 
         <div className="col-lg-5 col-xl-4">
-          <div className="pls-form-surface">
-            <div className="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
-              <Search size={18} style={{ color: '#004f71' }} />
-              <h2 className="h6 fw-bold mb-0 text-dark">Returning Patient Lookup</h2>
+          <div className="pls-card">
+            <div className="px-4 py-3 border-bottom d-flex align-items-center gap-2">
+              <Search size={16} style={{ color: 'var(--theme-accent)' }} />
+              <h2 className="mb-0" style={{ fontSize: 15, fontWeight: 700 }}>Returning Patient Lookup</h2>
             </div>
-            <p className="small text-muted mb-3">
-              Search by name, patient ID, or phone number to load existing details.
-            </p>
+            <div className="p-4">
+              <p className="small text-muted mb-3">
+                Search by name, patient ID, or phone number (at least 3 characters) to avoid duplicates.
+              </p>
 
-            <div className="position-relative mb-3">
-              <Form.Control
-                type="text"
-                value={lookupQuery}
-                onChange={(e) => setLookupQuery(e.target.value)}
-                placeholder="Type name, ID or mobile..."
-                className="py-2"
-              />
-            </div>
-
-            {lookupLoading && (
-              <div className="d-flex align-items-center justify-content-center gap-2 py-3 text-muted small">
-                <span className="spinner-border spinner-border-sm" role="status" />
-                Searching patient records...
+              <div className="pls-search-box mb-3" style={{ maxWidth: '100%' }}>
+                <Search size={15} className="text-muted flex-shrink-0" />
+                <input
+                  type="search"
+                  value={lookupQuery}
+                  onChange={(e) => setLookupQuery(e.target.value)}
+                  placeholder="Search name, ID, or mobile..."
+                />
               </div>
-            )}
 
-            {!lookupLoading && lookupQuery.trim().length >= 3 && matches.length === 0 && (
-              <div className="text-center py-3 text-muted small">
-                No matching patients found. Complete the new registration form on the left.
-              </div>
-            )}
+              {lookupLoading && (
+                <div className="d-flex align-items-center justify-content-center gap-2 py-4 text-muted small">
+                  <span className="spinner-border spinner-border-sm text-primary" role="status" />
+                  Searching patient records...
+                </div>
+              )}
 
-            {!lookupLoading && matches.length > 0 && (
-              <div className="d-flex flex-column gap-2 mt-2">
-                {matches.map((patient) => (
-                  <div
-                    key={patient.id}
-                    className="p-3 rounded border bg-white d-flex justify-content-between align-items-center gap-2"
-                  >
-                    <div className="small">
-                      <div className="fw-bold text-dark">
-                        {patient.firstname} {patient.middlename} {patient.lastname}
-                      </div>
-                      <div className="text-muted" style={{ fontSize: '0.78rem' }}>
-                        ID: <span className="fw-medium text-dark">{patient.patientId}</span> • {patient.mobile || 'No phone'}
-                      </div>
-                    </div>
-                    <Button
-                      variant="outline-primary"
-                      size="sm"
-                      onClick={() => router.push(`/patients/${patient.patientId}/billing/new-transaction`)}
-                      className="d-flex align-items-center gap-1 flex-shrink-0"
+              {!lookupLoading && lookupQuery.trim().length > 0 && lookupQuery.trim().length < 3 && (
+                <div className="text-center py-3 text-muted small">
+                  Type at least 3 characters to search.
+                </div>
+              )}
+
+              {!lookupLoading && lookupQuery.trim().length >= 3 && matches.length === 0 && (
+                <div className="text-center py-4 text-muted small">
+                  <Users size={26} className="opacity-50 mb-2 d-block mx-auto" />
+                  No matching patients found. Complete the registration form on the left.
+                </div>
+              )}
+
+              {!lookupLoading && matches.length > 0 && (
+                <div className="d-flex flex-column gap-2 mt-2">
+                  {matches.map((patient) => (
+                    <div
+                      key={patient.id}
+                      className="p-3 rounded-3 border d-flex justify-content-between align-items-center gap-2"
+                      style={{ background: 'var(--theme-body-bg)' }}
                     >
-                      Use
-                      <ArrowRight size={14} />
-                    </Button>
-                  </div>
-                ))}
-              </div>
-            )}
+                      <div className="min-w-0">
+                        <div className="fw-semibold text-truncate" style={{ fontSize: 13.5 }}>
+                          {[patient.firstname, patient.middlename, patient.lastname].filter(Boolean).join(' ')}
+                        </div>
+                        <div className="text-muted" style={{ fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>
+                          {patient.patientId} · {patient.mobile || 'No phone'}
+                        </div>
+                      </div>
+                      <Button
+                        variant="outline-primary"
+                        size="sm"
+                        onClick={() => router.push(`/patients/${patient.patientId}/billing/new-transaction`)}
+                        className="d-flex align-items-center gap-1 flex-shrink-0"
+                      >
+                        Bill
+                        <ArrowRight size={13} />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>

@@ -298,6 +298,11 @@ export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [],
         }
     }
 
+    const triggerPrint = () => {
+        window.dispatchEvent(new Event('beforeprint'))
+        window.setTimeout(() => window.print(), 60)
+    }
+
     useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
             if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
@@ -306,7 +311,7 @@ export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [],
             }
             if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'p') {
                 event.preventDefault()
-                window.print()
+                triggerPrint()
             }
             if (event.key === 'Escape' && showPdfPreview) {
                 event.preventDefault()
@@ -382,7 +387,7 @@ export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [],
                     <ArrowLeft size={14} className="me-1" />
                     Back
                 </Button>
-                <Button variant="success" size="sm" onClick={() => window.print()} disabled={validReports.length === 0}>
+                <Button variant="success" size="sm" onClick={triggerPrint} disabled={validReports.length === 0}>
                     <Printer size={14} className="me-1" />
                     Print Report
                 </Button>
@@ -437,7 +442,7 @@ export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [],
                             <Button variant="outline-primary" size="sm" onClick={toggleSelectAll}>
                                 {allSelected ? 'Deselect All' : 'Select All'}
                             </Button>
-                            <Button variant="success" size="sm" onClick={() => window.print()} disabled={validReports.length === 0}>
+                            <Button variant="success" size="sm" onClick={triggerPrint} disabled={validReports.length === 0}>
                                 <Printer size={14} className="me-1" />
                                 Print Combined
                             </Button>
@@ -446,9 +451,12 @@ export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [],
                                 {isExporting ? 'Preparing PDF...' : 'Download PDF'}
                             </Button>
                         </div>
-                        <div className="mt-3 p-2 rounded bg-light border small text-muted">
-                            <div className="fw-semibold mb-1">Shortcuts</div>
-                            <div><kbd>Ctrl+P</kbd> Print &nbsp;·&nbsp; <kbd>Ctrl+S</kbd> PDF</div>
+                        <div className={styles.shortcutCard}>
+                            <div className={styles.shortcutCardTitle}>Keyboard Shortcuts</div>
+                            <div className="d-flex flex-column gap-1">
+                                <div><kbd>Ctrl+P</kbd> Print report</div>
+                                <div><kbd>Ctrl+S</kbd> Download PDF</div>
+                            </div>
                         </div>
                     </aside>
 

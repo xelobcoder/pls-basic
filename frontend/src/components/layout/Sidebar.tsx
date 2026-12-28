@@ -24,6 +24,7 @@ import {
   UserPlus,
   Users,
   X,
+  Activity,
   type LucideIcon,
 } from 'lucide-react'
 import styles from './Sidebar.module.css'
@@ -83,6 +84,7 @@ const navGroups: NavGroup[] = [
       { name: 'Test Categories', href: '/settings/test-categories', icon: Tags },
       { name: 'Drugs & Antibiotics', href: '/settings/drugs', icon: Pill },
       { name: 'Users & Roles', href: '/settings/users', icon: UserCog },
+      { name: 'Activity Logs', href: '/settings/activity-logs', icon: Activity },
       { name: 'Facility Profile', href: '/settings/facility-profile', icon: Building2 },
       { name: 'Report Settings', href: '/settings/report-settings', icon: FileCheck2, adminOnly: true },
       { name: 'Printing Preferences', href: '/settings/printing', icon: Printer },

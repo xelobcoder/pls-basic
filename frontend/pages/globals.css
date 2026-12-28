@@ -712,23 +712,58 @@ textarea.form-control {
 }
 
 .btn-primary {
-  --bs-btn-bg: #004f71;
-  --bs-btn-border-color: #003b56;
-  --bs-btn-hover-bg: #003b56;
-  --bs-btn-hover-border-color: #002b40;
-  --bs-btn-active-bg: #003b56;
-  --bs-btn-active-border-color: #002b40;
-  --bs-btn-disabled-bg: #004f71;
-  --bs-btn-disabled-border-color: #004f71;
+  --bs-btn-bg: #0f52d6;
+  --bs-btn-border-color: #0b41ad;
+  --bs-btn-hover-bg: #0b41ad;
+  --bs-btn-hover-border-color: #09358c;
+  --bs-btn-active-bg: #0b41ad;
+  --bs-btn-active-border-color: #09358c;
+  --bs-btn-disabled-bg: #0f52d6;
+  --bs-btn-disabled-border-color: #0f52d6;
 }
 
 .btn-outline-primary {
-  --bs-btn-color: #004f71;
-  --bs-btn-border-color: #004f71;
-  --bs-btn-hover-bg: #004f71;
-  --bs-btn-hover-border-color: #004f71;
-  --bs-btn-active-bg: #003b56;
-  --bs-btn-active-border-color: #003b56;
+  --bs-btn-color: #0f52d6;
+  --bs-btn-border-color: #0f52d6;
+  --bs-btn-hover-bg: #0f52d6;
+  --bs-btn-hover-border-color: #0f52d6;
+  --bs-btn-active-bg: #0b41ad;
+  --bs-btn-active-border-color: #0b41ad;
+}
+
+html[data-primary-color="prime-green"] {
+  --bs-primary: #2e7d32;
+  --bs-primary-rgb: 46, 125, 50;
+  --bs-link-color: #2e7d32;
+  --bs-link-hover-color: #1b5e20;
+  --theme-accent: #2e7d32;
+  --theme-sidebar-active: #2e7d32;
+  --primary: #2e7d32;
+  --ring: #2e7d32;
+  --accent: #dcfce7;
+  --accent-foreground: #1b5e20;
+  --pt-primary: #2e7d32;
+  --pt-row-hover: rgba(46, 125, 50, 0.04);
+}
+
+html[data-primary-color="prime-green"] .btn-primary {
+  --bs-btn-bg: #2e7d32;
+  --bs-btn-border-color: #1b5e20;
+  --bs-btn-hover-bg: #1b5e20;
+  --bs-btn-hover-border-color: #144917;
+  --bs-btn-active-bg: #1b5e20;
+  --bs-btn-active-border-color: #144917;
+  --bs-btn-disabled-bg: #2e7d32;
+  --bs-btn-disabled-border-color: #2e7d32;
+}
+
+html[data-primary-color="prime-green"] .btn-outline-primary {
+  --bs-btn-color: #2e7d32;
+  --bs-btn-border-color: #2e7d32;
+  --bs-btn-hover-bg: #2e7d32;
+  --bs-btn-hover-border-color: #2e7d32;
+  --bs-btn-active-bg: #1b5e20;
+  --bs-btn-active-border-color: #1b5e20;
 }
 
 .pps-stat-card {

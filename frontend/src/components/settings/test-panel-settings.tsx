@@ -1,15 +1,11 @@
 import { useState, useEffect } from "react"
 import { Button, Dropdown, Form, InputGroup } from "react-bootstrap"
-import { customFetch, customPost, customPut, customDelete } from "@/lib/api"
+import { customFetch, customDelete } from "@/lib/api"
 import { PrimeTable } from "@/components/prime-table/PrimeTable"
 import { ColumnDef } from "@tanstack/react-table"
 import { Plus, MoreVertical, Search, X } from "lucide-react"
-import { useForm } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import * as z from "zod"
 import { toast } from "sonner"
-import { TestPanelDialog } from "./test-panel-dialog"
-import { TestPanel, TestPanelRequest, Category, testPanelSchema } from "./types"
+import { TestPanel, Category } from "./types"
 import { currencyFormatter } from "@/lib/utility"
 import { useRouter } from "next/navigation"
 
@@ -19,32 +15,8 @@ export default function TestPanelSettings() {
   const [filteredPanels, setFilteredPanels] = useState<TestPanel[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [isLoading, setIsLoading] = useState(false)
-  const [isDialogOpen, setIsDialogOpen] = useState(false)
-  const [selectedPanel, setSelectedPanel] = useState<TestPanel | null>(null)
   const [searchInput, setSearchInput] = useState("")
   const [debouncedSearch, setDebouncedSearch] = useState("")
-
-  const form = useForm<z.infer<typeof testPanelSchema>>({
-    resolver: zodResolver(testPanelSchema),
-    defaultValues: {
-      testId: "",
-      name: "",
-      category: 0,
-      hasDrugs: false,
-      price: 0,
-      corporatePrice: 0,
-      nhisPrice: 0,
-      phisPrice: 0,
-      staffPrice: 0,
-      insurancePrice: 0,
-      partnerPrice: 0,
-      reportTitle: "",
-      method: "",
-      instrumentation: "",
-      useLiterature: false,
-      literature: "",
-    },
-  })
 
   const columns: ColumnDef<TestPanel>[] = [
     { accessorKey: "testId", header: "Test ID" },
@@ -115,7 +87,7 @@ export default function TestPanelSettings() {
                 <Dropdown.Item onClick={() => router.push(`/settings/testcreationrule/${panel.testId}`)}>
                   Parameters
                 </Dropdown.Item>
-                <Dropdown.Item onClick={() => handleEdit(panel)}>
+                <Dropdown.Item onClick={() => router.push(`/settings/test-panels/${encodeURIComponent(panel.testId)}`)}>
                   Edit
                 </Dropdown.Item>
                 <Dropdown.Divider />
@@ -172,65 +144,8 @@ export default function TestPanelSettings() {
     }
   }
 
-  async function handleSubmit(values: z.infer<typeof testPanelSchema>) {
-    try {
-      setIsLoading(true)
-      let response: TestPanel
-
-      const payload: TestPanelRequest = {
-        testId: selectedPanel?.testId || "",
-        name: values.name,
-        category: values.category,
-        hasDrugs: values.hasDrugs,
-        price: values.price,
-        corporatePrice: values.corporatePrice,
-        nhisPrice: values.nhisPrice,
-        phisPrice: values.phisPrice,
-        staffPrice: values.staffPrice,
-        insurancePrice: values.insurancePrice,
-        partnerPrice: values.partnerPrice,
-        reportTitle: values.reportTitle || "",
-        method: values.method || "",
-        instrumentation: values.instrumentation || "",
-        useLiterature: values.useLiterature ?? false,
-        literature: values.literature || "",
-      }
-
-      if (selectedPanel) {
-        response = await customPut<TestPanel>({
-          path: `/panels/test/${selectedPanel.testId}`,
-          body: payload,
-          headers: {
-            'Content-Type': 'application/json'
-          }
-        })
-        setTestPanels(prev => prev.map(panel =>
-          panel.testId === selectedPanel.testId ? response : panel
-        ))
-        toast.success("Test panel updated successfully")
-      } else {
-        response = await customPost<TestPanel>({
-          path: '/panels',
-          body: payload,
-          headers: {
-            'Content-Type': 'application/json'
-          }
-        })
-        setTestPanels(prev => [...prev, response])
-        toast.success("Test panel created successfully")
-      }
-
-      setIsDialogOpen(false)
-      setSelectedPanel(null)
-    } catch {
-      toast.error("Failed to save test panel")
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
   useEffect(() => {
-    fetchData()
+    void fetchData()
   }, [])
 
   useEffect(() => {
@@ -252,29 +167,6 @@ export default function TestPanelSettings() {
     setFilteredPanels(filtered)
   }, [debouncedSearch, testPanels, categories])
 
-  function handleEdit(panel: TestPanel) {
-    setSelectedPanel(panel)
-    form.reset({
-      testId: panel.testId,
-      name: panel.name,
-      category: panel.category,
-      hasDrugs: panel.hasDrugs,
-      price: panel.price,
-      corporatePrice: panel.corporatePrice,
-      nhisPrice: panel.nhisPrice,
-      phisPrice: panel.phisPrice,
-      staffPrice: panel.staffPrice,
-      insurancePrice: panel.insurancePrice,
-      partnerPrice: panel.partnerPrice,
-      reportTitle: panel.reportTitle || "",
-      method: panel.method || "",
-      instrumentation: panel.instrumentation || "",
-      useLiterature: panel.useLiterature ?? false,
-      literature: panel.literature || "",
-    })
-    setIsDialogOpen(true)
-  }
-
   return (
     <section className="testPanelSettingsContent">
       <div className="d-flex justify-content-between align-items-center gap-3 pb-3 mb-3 border-bottom">
@@ -282,8 +174,8 @@ export default function TestPanelSettings() {
           <h2 className="h5 mb-1">Test Panel Settings</h2>
           <div className="text-muted small">Manage laboratory test panels and configurations</div>
         </div>
-        <Button variant="outline-primary" size="sm" onClick={() => setIsDialogOpen(true)}>
-          <Plus size={16} className="me-2" />
+        <Button variant="primary" size="sm" onClick={() => router.push('/settings/test-panels/new')} className="d-inline-flex align-items-center gap-2 px-3">
+          <Plus size={16} />
           Add Test Panel
         </Button>
       </div>
@@ -320,15 +212,6 @@ export default function TestPanelSettings() {
         pageCount={1}
         pagination={{ pageIndex: 0, pageSize: filteredPanels.length }}
         onPaginationChange={() => { }}
-        isLoading={isLoading}
-      />
-
-      <TestPanelDialog
-        open={isDialogOpen}
-        onOpenChange={setIsDialogOpen}
-        selectedPanel={selectedPanel}
-        categories={categories}
-        onSubmit={handleSubmit}
         isLoading={isLoading}
       />
     </section>

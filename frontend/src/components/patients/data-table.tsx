@@ -50,18 +50,18 @@ export function DataTable<TData, TValue>({
   })
 
   return (
-    <div className={`${styles.tablewrapper} mt-0`}>
+    <div>
       <div className="table-responsive">
-        <table className={styles.table}>
-          <thead className="table-light">
+        <table className="table align-middle mb-0">
+          <thead>
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id}>
                 {headerGroup.headers.map((header) => (
                   <th
                     key={header.id}
-                    className="fw-semibold user-select-none"
+                    className="user-select-none"
                     onClick={header.column.getToggleSortingHandler()}
-                    style={{ minWidth: '120px' }}
+                    style={{ minWidth: '110px', cursor: header.column.getCanSort() ? 'pointer' : 'default' }}
                   >
                     <div className="d-flex align-items-center justify-content-between">
                       <span>

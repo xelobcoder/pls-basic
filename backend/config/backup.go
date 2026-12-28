@@ -3,11 +3,70 @@ package config
 import (
 	"fmt"
 	"io"
+	"log"
 	"os"
 	"path/filepath"
+	"sort"
+	"strings"
+	"time"
 
 	"gorm.io/gorm"
 )
+
+func StartAutoBackup(db *gorm.DB, keepDays int) {
+	if keepDays <= 0 {
+		keepDays = 14
+	}
+	go func() {
+		run := func() {
+			dbPath, err := DatabasePath()
+			if err != nil {
+				return
+			}
+			backupDir := filepath.Join(filepath.Dir(dbPath), "backups")
+			todayPrefix := "auto-" + time.Now().UTC().Format("20060102")
+			entries, _ := os.ReadDir(backupDir)
+			for _, entry := range entries {
+				if strings.HasPrefix(entry.Name(), todayPrefix) && strings.HasSuffix(entry.Name(), ".sqlite") {
+					return
+				}
+			}
+			dest := filepath.Join(backupDir, todayPrefix+"-"+time.Now().UTC().Format("150405")+".sqlite")
+			if err := BackupSQLite(db, dest); err != nil {
+				log.Printf("Automatic daily backup warning: %v", err)
+				return
+			}
+			log.Printf("Automatic verified SQLite backup created: %s", filepath.Base(dest))
+			pruneOldBackups(backupDir, keepDays)
+		}
+		run()
+		ticker := time.NewTicker(24 * time.Hour)
+		defer ticker.Stop()
+		for range ticker.C {
+			run()
+		}
+	}()
+}
+
+func pruneOldBackups(dir string, keep int) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return
+	}
+	var autos []string
+	for _, entry := range entries {
+		if !entry.IsDir() && strings.HasPrefix(entry.Name(), "auto-") && strings.HasSuffix(entry.Name(), ".sqlite") {
+			autos = append(autos, entry.Name())
+		}
+	}
+	if len(autos) <= keep {
+		return
+	}
+	sort.Strings(autos)
+	for _, name := range autos[:len(autos)-keep] {
+		_ = os.Remove(filepath.Join(dir, name))
+	}
+}
 
 func BackupSQLite(db *gorm.DB, destination string) error {
 	if !filepath.IsAbs(destination) {

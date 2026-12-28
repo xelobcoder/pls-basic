@@ -26,6 +26,27 @@ export default function LoginPage() {
     const [loginStatus, setLoginStatus] = useState<'idle' | 'error' | 'success'>('idle');
     const [message, setMessage] = useState('');
     const [showPassword, setShowPassword] = useState(false);
+    const [primaryColor, setPrimaryColor] = useState<'ghana-blue' | 'prime-green'>('ghana-blue');
+
+    useEffect(() => {
+        if (typeof window !== 'undefined') {
+            const cached = window.localStorage.getItem('primebasic-primary-color');
+            if (cached === 'prime-green' || cached === 'ghana-blue') {
+                setPrimaryColor(cached);
+                document.documentElement.dataset.primaryColor = cached;
+            }
+        }
+        fetch('/api/backend/appearance/theme')
+            .then(r => (r.ok ? r.json() : null))
+            .then(data => {
+                if (data?.primaryColor === 'prime-green' || data?.primaryColor === 'ghana-blue') {
+                    setPrimaryColor(data.primaryColor);
+                    document.documentElement.dataset.primaryColor = data.primaryColor;
+                    window.localStorage.setItem('primebasic-primary-color', data.primaryColor);
+                }
+            })
+            .catch(() => {});
+    }, []);
 
     useEffect(() => {
         fetch('/api/backend/setup')
@@ -79,7 +100,7 @@ export default function LoginPage() {
     }
 
     return (
-        <div className={styles.loginWrap}>
+        <div className={`${styles.loginWrap} ${primaryColor === 'prime-green' ? styles.primeGreenTheme : styles.ghanaBlueTheme}`}>
             {/* Left side - PPS Enterprise + MTN Ghana Branding */}
             <div className={styles.brandingSide}>
                 <div className={styles.brandInner}>

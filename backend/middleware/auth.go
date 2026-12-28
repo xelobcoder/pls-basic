@@ -46,6 +46,7 @@ func AuthMiddleware(db *gorm.DB) fiber.Handler {
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": "Session is no longer authorized"})
 		}
 		c.Locals("employeeId", user.EmployeeID)
+		c.Locals("username", user.Username)
 		c.Locals("role", string(user.Role))
 
 		return c.Next()

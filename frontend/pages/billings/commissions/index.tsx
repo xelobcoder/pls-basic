@@ -100,52 +100,52 @@ export default function CommissionsPage() {
                          />
                     </div>
 
-                    <div className="p-3">
+                    <div>
                          {loading && (
                               <div className="text-center py-5 text-muted small">
-                                   <div className="spinner-border spinner-border-sm me-2" role="status" />
+                                   <div className="spinner-border spinner-border-sm text-primary me-2" role="status" />
                                    Calculating commission accruals...
                               </div>
                          )}
 
                          {!loading && commissions.length > 0 && (
                               <div className="table-responsive">
-                                   <table className={styles.table}>
-                                        <thead className="table-light">
+                                   <table className="table align-middle mb-0">
+                                        <thead>
                                              <tr>
-                                                  <th>Referrer ID</th>
+                                                  <th style={{ paddingLeft: 18 }}>Referrer ID</th>
                                                   <th>Referrer Name</th>
                                                   <th>Type</th>
                                                   <th>Commission Rate</th>
                                                   <th className="text-end">Service Amount</th>
-                                                  <th className="text-end">Commission Due</th>
+                                                  <th className="text-end" style={{ paddingRight: 18 }}>Commission Due</th>
                                              </tr>
                                         </thead>
                                         <tbody>
                                              {commissions.map((commission) => (
                                                   <tr key={`${commission.refererType}-${commission.refererId}`}>
-                                                       <td className="fw-medium">{commission.refererId}</td>
+                                                       <td style={{ paddingLeft: 18, fontVariantNumeric: 'tabular-nums' }} className="fw-medium">{commission.refererId}</td>
                                                        <td className="fw-semibold">{commission.referrer}</td>
                                                        <td>
                                                             <span className="pls-badge badge-muted">
                                                                  {commission.refererType}
                                                             </span>
                                                        </td>
-                                                       <td>{commission.commissionRate}%</td>
-                                                       <td className="text-end">{currencyFormatter(commission.totalPayable)}</td>
-                                                       <td className="text-end fw-bold text-success">
+                                                       <td style={{ fontVariantNumeric: 'tabular-nums' }}>{commission.commissionRate}%</td>
+                                                       <td className="text-end" style={{ fontVariantNumeric: 'tabular-nums' }}>{currencyFormatter(commission.totalPayable)}</td>
+                                                       <td className="text-end fw-bold" style={{ paddingRight: 18, color: '#15803d', fontVariantNumeric: 'tabular-nums' }}>
                                                             {currencyFormatter(commission.totalCommission)}
                                                        </td>
                                                   </tr>
                                              ))}
                                         </tbody>
-                                        <tfoot className="border-top">
+                                        <tfoot>
                                              <tr>
                                                   <td colSpan={4} className="text-end fw-bold py-3">Total Commission Accrued:</td>
-                                                  <td className="text-end fw-bold py-3">
+                                                  <td className="text-end fw-bold py-3" style={{ fontVariantNumeric: 'tabular-nums' }}>
                                                        {currencyFormatter(commissions.reduce((sum, c) => sum + (c.totalPayable || 0), 0))}
                                                   </td>
-                                                  <td className="text-end fw-bold py-3 text-success" style={{ fontSize: '1rem' }}>
+                                                  <td className="text-end fw-bold py-3" style={{ paddingRight: 18, color: '#15803d', fontSize: '1rem', fontVariantNumeric: 'tabular-nums' }}>
                                                        {currencyFormatter(commissions.reduce((sum, c) => sum + (c.totalCommission || 0), 0))}
                                                   </td>
                                              </tr>

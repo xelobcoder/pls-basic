@@ -145,10 +145,10 @@ func MigrateSQLite(db *gorm.DB) error {
 		if err := tx.Raw("SELECT MAX(version) FROM schema_migrations").Scan(&version).Error; err != nil {
 			return err
 		}
-		if version > 5 {
+		if version > 7 {
 			return fmt.Errorf("database schema is newer than this application; install the newer application")
 		}
-		if version == 5 {
+		if version == 7 {
 			return nil
 		}
 		if version == 0 {
@@ -228,6 +228,40 @@ func MigrateSQLite(db *gorm.DB) error {
 		}
 		if version < 5 {
 			if err := tx.Exec("INSERT INTO schema_migrations (version) VALUES (5)").Error; err != nil {
+				return err
+			}
+		}
+		if err := tx.Exec(`CREATE TABLE IF NOT EXISTS activity_logs (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			employee_id INTEGER NOT NULL,
+			username TEXT NOT NULL,
+			role TEXT NOT NULL,
+			method TEXT NOT NULL,
+			path TEXT NOT NULL,
+			action TEXT NOT NULL,
+			status INTEGER NOT NULL,
+			ip TEXT,
+			duration_ms INTEGER NOT NULL DEFAULT 0,
+			created_at DATETIME NOT NULL
+		)`).Error; err != nil {
+			return fmt.Errorf("schema upgrade aborted while creating activity_logs: %w", err)
+		}
+		if err := tx.Exec("CREATE INDEX IF NOT EXISTS idx_activity_logs_created_at ON activity_logs(created_at DESC)").Error; err != nil {
+			return err
+		}
+		if err := tx.Exec("CREATE INDEX IF NOT EXISTS idx_activity_logs_employee_id ON activity_logs(employee_id)").Error; err != nil {
+			return err
+		}
+		if version < 6 {
+			if err := tx.Exec("INSERT INTO schema_migrations (version) VALUES (6)").Error; err != nil {
+				return err
+			}
+		}
+		if err := ensureSQLiteColumn(tx, "appearance_settings", "primary_color", "TEXT NOT NULL DEFAULT 'ghana-blue'"); err != nil {
+			return fmt.Errorf("schema upgrade aborted while adding primary_color: %w", err)
+		}
+		if version < 7 {
+			if err := tx.Exec("INSERT INTO schema_migrations (version) VALUES (7)").Error; err != nil {
 				return err
 			}
 		}

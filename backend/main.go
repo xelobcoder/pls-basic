@@ -116,13 +116,16 @@ func main() {
 
 	public := app.Group("/api/v1")
 
+	appearanceHandler := handlers.NewAppearanceHandler(db)
 	public.Post("/login", authHandler.Login)
 	public.Get("/setup", authHandler.SetupStatus)
 	public.Post("/setup", authHandler.Setup)
+	public.Get("/appearance/theme", appearanceHandler.GetPublicTheme)
 
-	api := app.Group("/api/v1", middleware.AuthMiddleware(db))
+	api := app.Group("/api/v1", middleware.AuthMiddleware(db), middleware.ActivityLogger(db))
 	api.Get("/session", authHandler.Session)
-	appearanceHandler := handlers.NewAppearanceHandler(db)
+	activityLogHandler := handlers.NewActivityLogHandler(db)
+	api.Get("/activity-logs", middleware.RoleAuth(models.Admin, models.Manager), activityLogHandler.List)
 	api.Get("/appearance", appearanceHandler.Get)
 	api.Put("/appearance", middleware.RoleAuth(models.Admin), appearanceHandler.Update)
 	reportSettingsHandler := handlers.NewReportSettingsHandler(db)
@@ -164,6 +167,7 @@ func main() {
 	checker := models.NewConsistencyChecker(db, logger)
 	checker.Start()
 	defer checker.Stop()
+	config.StartAutoBackup(db, 14)
 
 	routes.SetupAnalyticsRoutes(api, analyticsHandler)
 	// //  For migrating testpanels and their respective fields

@@ -1,6 +1,6 @@
 'use client'
 
-import type { CSSProperties, SyntheticEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type SyntheticEvent } from 'react'
 import Barcode from 'react-barcode'
 import dayjs from 'dayjs'
 import { mergeReportSettings, type ReportSettings } from '@/hooks/useReportSettings'
@@ -165,40 +165,44 @@ function DefaultHeader({
   settings: ReportSettings
   logourl?: string | null
 }) {
-  const phone = [companyInfo.phonenumber, companyInfo.alternativenumber].filter(Boolean).join(' / ')
+  const phone = [companyInfo.phonenumber, companyInfo.alternativenumber].filter(Boolean).join(' || ')
   const email = companyInfo.email || companyInfo.prNum
   const location = [companyInfo.address, companyInfo.street].filter(Boolean).join(', ')
 
   return (
-    <header className={styles.companyInfoResult}>
-      <div className={styles.defaultBrandGroup}>
-        {logourl ? (
-          <div className={styles.logoBox}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={logourl} alt="Laboratory logo" className={styles.companyLogo} crossOrigin="anonymous" onError={hideBrokenLogo} />
+    <header
+      className={styles.companyInfoResult}
+      style={!logourl ? { gridTemplateColumns: '1fr' } : undefined}
+    >
+      {logourl ? (
+        <div className={styles.logoBox}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={logourl} alt="Laboratory logo" className={styles.companyLogo} crossOrigin="anonymous" onError={hideBrokenLogo} />
+        </div>
+      ) : null}
+      <div className={styles.headerBrandText}>
+        <div
+          className={styles.companyName}
+          style={{
+            fontSize: `${settings.companyInfo.namefontsize && settings.companyInfo.namefontsize >= 16 ? settings.companyInfo.namefontsize : 22}px`,
+            color: settings.companyInfo.color || '#0f172a',
+            fontFamily: settings.companyInfo.fontFamily,
+          }}
+        >
+          {companyInfo.name}
+        </div>
+        {companyInfo.additionalInfo ? (
+          <div className={styles.companyAddress}>{companyInfo.additionalInfo}</div>
+        ) : null}
+        {location ? <div className={styles.companyAddress}>{location}</div> : null}
+        {phone || email ? (
+          <div className={styles.companyAddress}>
+            {phone ? `Tel: ${phone}` : ''}
+            {phone && email ? '  •  ' : ''}
+            {email ? `Email: ${email}` : ''}
           </div>
         ) : null}
-        <div className={styles.headerBrandText}>
-          <div
-            className={styles.companyName}
-            style={{
-              fontSize: `${settings.companyInfo.namefontsize && settings.companyInfo.namefontsize >= 16 ? settings.companyInfo.namefontsize : 21}px`,
-              color: settings.companyInfo.color || '#0f172a',
-              fontFamily: settings.companyInfo.fontFamily,
-            }}
-          >
-            {companyInfo.name}
-          </div>
-          {companyInfo.additionalInfo ? (
-            <div className={styles.companyTagline}>{companyInfo.additionalInfo}</div>
-          ) : null}
-        </div>
-      </div>
-      <div className={styles.labContactHeader}>
-        {location ? <div>{location}</div> : null}
-        {phone ? <div><strong>Tel:</strong> {phone}</div> : null}
-        {email ? <div><strong>Email:</strong> {email}</div> : null}
-        {companyInfo.website ? <div>{companyInfo.website}</div> : null}
+        {companyInfo.website ? <div className={styles.companyAddress}>{companyInfo.website}</div> : null}
       </div>
     </header>
   )
@@ -291,12 +295,24 @@ function FullWidthHeader({
         </div>
       </div>
       <div className={styles.fullWidthDivider} />
-      <div className={styles.fullWidthMetaStrip}>
-        {location ? <span>{location}</span> : null}
-        {phone ? <span><strong>Tel:</strong> {phone}</span> : null}
-        {email ? <span><strong>Email:</strong> {email}</span> : null}
-        {companyInfo.website ? <span>{companyInfo.website}</span> : null}
-      </div>
+      {companyInfo.additionalInfo ? <div className={styles.fullWidthAddress}>{companyInfo.additionalInfo}</div> : null}
+      {companyInfo.address ? <div className={styles.fullWidthAddress}>{companyInfo.address}</div> : null}
+      {companyInfo.street ? <div className={styles.fullWidthAddress}>{companyInfo.street}</div> : null}
+      {phone || email ? (
+        <div className={styles.fullWidthContact}>
+          {phone ? (
+            <>
+              <span style={{ fontWeight: 700 }}>Tel:</span> {phone}
+            </>
+          ) : null}
+          {email ? (
+            <span>
+              {phone ? ' • ' : ''}
+              <span style={{ fontWeight: 700 }}>Email:</span> {email}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
     </header>
   )
 }
@@ -848,11 +864,81 @@ export function CombinedLaboratoryReport({
   showWatermark,
   fallbackCompanyInfo,
 }: CombinedLaboratoryReportProps) {
+  const headerRef = useRef<HTMLDivElement | null>(null)
+  const footerRef = useRef<HTMLDivElement | null>(null)
+  const sectionRefs = useRef<Array<HTMLElement | null>>([])
+  const [printPageStarters, setPrintPageStarters] = useState<Set<number>>(() => new Set([0]))
+  const [footerForceBreak, setFooterForceBreak] = useState(false)
+
+  const computePrintPageStarters = useCallback(() => {
+    try {
+      if (reports.length === 0) {
+        setPrintPageStarters(new Set())
+        setFooterForceBreak(false)
+        return
+      }
+      const headerH = headerRef.current ? headerRef.current.offsetHeight : 0
+      const pageHeightPx = 1122
+      const marginPx = 38
+      const contentHeight = pageHeightPx - marginPx * 2
+
+      const starters = new Set<number>([0])
+      let remaining = contentHeight - headerH
+
+      for (let i = 0; i < reports.length; i++) {
+        const el = sectionRefs.current[i]
+        const h = el ? el.offsetHeight : 0
+        if (i === 0) {
+          remaining -= h
+          continue
+        }
+        if (h <= remaining) {
+          remaining -= h
+        } else {
+          starters.add(i)
+          remaining = (contentHeight - headerH) - h
+        }
+      }
+
+      const footerH = (footerRef.current?.offsetHeight || 0) + 32
+      setFooterForceBreak(remaining < footerH)
+      setPrintPageStarters(starters)
+    } catch {
+      setPrintPageStarters(new Set([0]))
+      setFooterForceBreak(false)
+    }
+  }, [reports.length])
+
+  useEffect(() => {
+    computePrintPageStarters()
+    const handleBeforePrint = () => computePrintPageStarters()
+    window.addEventListener('beforeprint', handleBeforePrint)
+    return () => window.removeEventListener('beforeprint', handleBeforePrint)
+  }, [computePrintPageStarters])
+
   if (reports.length === 0) return null
   const primary = reports[0]
   const resolved = mergeReportSettings(settings ?? primary.resultsettings)
   const shouldShowWatermark = showWatermark ?? resolved.includeWatermark
   const effectiveCompany = resolveEffectiveCompanyInfo(primary.companyInfo, fallbackCompanyInfo)
+
+  const renderHeader = (reportForHeader: LaboratoryReportData) => (
+    <>
+      <CompanyHeader
+        companyInfo={reportForHeader.companyInfo ?? primary.companyInfo}
+        settings={resolved}
+        logourl={reportForHeader.logourl || primary.logourl}
+        fallbackCompanyInfo={fallbackCompanyInfo}
+      />
+      <div
+        className={styles.reportTitleBar}
+        style={{ backgroundColor: resolved.mainReportHeaderBgColor, color: resolved.mainReportHeaderColor }}
+      >
+        MEDICAL LABORATORY REPORT
+      </div>
+      <PatientInformation data={reportForHeader} settings={resolved} isBulk />
+    </>
+  )
 
   return (
     <div
@@ -861,20 +947,8 @@ export function CombinedLaboratoryReport({
       style={{ '--font-family': resolved.fontfamily } as CSSProperties}
     >
       <div className={styles.result}>
-        <div data-report-header>
-          <CompanyHeader
-            companyInfo={primary.companyInfo}
-            settings={resolved}
-            logourl={primary.logourl}
-            fallbackCompanyInfo={fallbackCompanyInfo}
-          />
-          <div
-            className={styles.reportTitleBar}
-            style={{ backgroundColor: resolved.mainReportHeaderBgColor, color: resolved.mainReportHeaderColor }}
-          >
-            MEDICAL LABORATORY REPORT
-          </div>
-          <PatientInformation data={primary} settings={resolved} isBulk />
+        <div ref={headerRef} data-report-header className={styles.screenHeader}>
+          {renderHeader(primary)}
         </div>
         <div style={{ position: 'relative', width: '100%' }}>
           {shouldShowWatermark && effectiveCompany?.name ? (
@@ -886,8 +960,23 @@ export function CombinedLaboratoryReport({
               const method = report.testInfo?.method?.trim()
               const instrumentation = report.testInfo?.instrumentation?.trim()
               const isLast = index === reports.length - 1
+              const isPageStarter = printPageStarters.has(index)
               return (
-                <section key={`${report.ascensionid ?? index}-${index}`} className={styles.testSection} data-test-section>
+                <section
+                  key={`${report.ascensionid ?? index}-${index}`}
+                  ref={el => { sectionRefs.current[index] = el }}
+                  className={[
+                    styles.testSection,
+                    isPageStarter && index > 0 ? styles.breakBeforePage : '',
+                  ].filter(Boolean).join(' ')}
+                  data-test-section
+                  data-test-idx={index}
+                >
+                  {isPageStarter ? (
+                    <div className={styles.pageHeaderMarker} aria-hidden="true">
+                      {renderHeader(report)}
+                    </div>
+                  ) : null}
                   <TestResultsTable data={report} settings={testResolved} />
                   {report.hasDrugs && report.drugList ? <DrugsTable drugs={report.drugList} /> : null}
                   {testResolved.showMethod && method ? (
@@ -904,11 +993,16 @@ export function CombinedLaboratoryReport({
                   ) : null}
                   <CommentsSection comments={report.comments} settings={testResolved} />
                   <LiteratureSection literature={report.literatureReview} />
+                  <hr className={styles.testSectionRule} />
                   <SignatureBlock data={report} settings={testResolved} showBarcodeOverride={isLast} />
                 </section>
               )
             })}
-            <div data-report-footer>
+            <div
+              ref={footerRef}
+              data-report-footer
+              className={footerForceBreak ? styles.footerForceBreak : undefined}
+            >
               <ReportFooterMeta data={primary} resolved={resolved} />
             </div>
           </section>

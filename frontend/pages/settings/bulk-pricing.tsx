@@ -8,12 +8,10 @@ export default function BulkPricingSettingsPage() {
   return (
     <SettingsPageShell
       title="Bulk Pricing"
-      subtitle="Update standard, corporate, NHIS, insurance, and partner pricing across all test panels."
+      subtitle="Update standard, corporate, NHIS, PHIS, staff, insurance, and partner pricing across all test panels."
       icon={DollarSign}
     >
-      <div className="pls-form-surface">
-        <TestPanelBulkPricing />
-      </div>
+      <TestPanelBulkPricing />
     </SettingsPageShell>
   )
 }

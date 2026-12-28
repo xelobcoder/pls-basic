@@ -8,9 +8,9 @@ import (
 )
 
 func (h *BillingHandler) DailyRequests(c *fiber.Ctx) error {
-	page, count := c.QueryInt("page", 1), c.QueryInt("count", 10)
-	if page < 1 || count < 1 || count > 100 {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Use page >= 1 and count between 1 and 100"})
+	page, count := c.QueryInt("page", 1), c.QueryInt("count", 1000)
+	if page < 1 || count < 1 || count > 1000 {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Use page >= 1 and count between 1 and 1000"})
 	}
 	filter := repository.DailyRequestFilter{PaymentStatus: c.Query("paymentStatus", "all"), ResultStatus: c.Query("resultStatus", "all"), FilterType: c.Query("filterType"), Query: c.Query("q"), Sort: c.Query("sort")}
 	for _, field := range []struct {

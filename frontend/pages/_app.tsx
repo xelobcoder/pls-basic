@@ -7,6 +7,7 @@ import { AppProvider } from '@/context/AppContext';
 import { useApp } from '@/context/AppContext';
 import { SidebarProvider } from '@/context/SidebarContext';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
+import { PwaOfflineManager } from '@/components/PwaOfflineManager';
 import './globals.css';
 
 const ubuntu = Ubuntu({
@@ -123,6 +124,12 @@ function AuthenticatedShell({ Component, pageProps }: AuthenticatedShellProps) {
         return null;
     }
 
+    const isStandaloneReport = currentPath.startsWith('/reports/service/');
+
+    if (isStandaloneReport) {
+        return <Component {...pageProps} />;
+    }
+
     return (
         <SidebarProvider>
             <DashboardLayout showSidebar={router.pathname !== '/operations/visit'}>
@@ -147,6 +154,7 @@ export default function App({ Component, pageProps }: AppProps) {
                 <ThemeSync />
                 <AppProvider>
                     <AuthenticatedShell Component={Component} pageProps={pageProps} />
+                    <PwaOfflineManager />
                 </AppProvider>
             </ThemeProvider>
         </div>

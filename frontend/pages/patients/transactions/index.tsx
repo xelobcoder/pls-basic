@@ -282,13 +282,24 @@ export default function TransactionsPage() {
 
 
 
+  const totalPayableSum = data.reduce((sum, b) => sum + Number(b.totalPayable || 0), 0)
+  const totalPaidSum = data.reduce((sum, b) => sum + Number(b.totalPaid || 0), 0)
+  const totalOutstandingSum = Math.max(0, totalPayableSum - totalPaidSum)
+  const pendingCount = data.filter(b => b.status !== 3 && Number(b.totalPayable || 0) - Number(b.totalPaid || 0) > 0).length
+
   return (
     <div className="pls-page-container">
       <div className="pls-page-header">
         <div className="pls-page-title-group">
+          <span
+            className="text-uppercase fw-semibold"
+            style={{ fontSize: 11, letterSpacing: '0.08em', color: 'var(--muted-foreground)' }}
+          >
+            Billing
+          </span>
           <h1 className="pls-page-title">
             <Receipt className="pls-page-title-icon" size={24} />
-            Billing & Transactions
+            Billing &amp; Transactions
           </h1>
           <p className="pls-page-subtitle">
             Track patient service bills, receive payments, issue thermal/A4 receipts, and process refunds.
@@ -296,13 +307,53 @@ export default function TransactionsPage() {
         </div>
       </div>
 
+      {/* KPI Row (Current Page Summary) */}
+      <div className="row g-3">
+        <div className="col-6 col-lg-3">
+          <div className="pps-stat-card">
+            <div className="pps-stat-label">Total Billed (Page)</div>
+            <div className="pps-stat-value" style={{ fontSize: 22 }}>
+              {currencyFormatter(totalPayableSum)}
+            </div>
+            <div className="pps-stat-sub">{data.length} transactions shown</div>
+          </div>
+        </div>
+        <div className="col-6 col-lg-3">
+          <div className="pps-stat-card">
+            <div className="pps-stat-label">Amount Collected</div>
+            <div className="pps-stat-value" style={{ fontSize: 22, color: '#15803d' }}>
+              {currencyFormatter(totalPaidSum)}
+            </div>
+            <div className="pps-stat-sub">Settled on current page</div>
+          </div>
+        </div>
+        <div className="col-6 col-lg-3">
+          <div className="pps-stat-card">
+            <div className="pps-stat-label">Outstanding Balance</div>
+            <div className="pps-stat-value" style={{ fontSize: 22, color: totalOutstandingSum > 0 ? '#b45309' : 'var(--foreground)' }}>
+              {currencyFormatter(totalOutstandingSum)}
+            </div>
+            <div className="pps-stat-sub">Awaiting payment</div>
+          </div>
+        </div>
+        <div className="col-6 col-lg-3">
+          <div className="pps-stat-card">
+            <div className="pps-stat-label">Pending Bills</div>
+            <div className="pps-stat-value" style={{ fontSize: 22, color: 'var(--theme-accent)' }}>
+              {pendingCount}
+            </div>
+            <div className="pps-stat-sub">Open invoices on page</div>
+          </div>
+        </div>
+      </div>
+
       <div className="pls-card">
         <div className="pls-toolbar">
-          <div className="pls-search-box">
-            <Search size={16} className="text-muted" />
+          <div className="pls-search-box" style={{ maxWidth: 360 }}>
+            <Search size={16} className="text-muted flex-shrink-0" />
             <input
               type="search"
-              placeholder="Search billing, patient ID, patient name..."
+              placeholder="Search billing, patient ID, or name..."
               value={searchInput}
               onChange={(e) => {
                 setPagination(prev => ({ ...prev, pageIndex: 0 }))
@@ -327,16 +378,14 @@ export default function TransactionsPage() {
           />
         </div>
 
-        <div className="p-3">
-          <DataTable
-            columns={columns}
-            data={data}
-            pageCount={totalPages}
-            pagination={{ pageIndex, pageSize }}
-            onPaginationChange={setPagination}
-            isLoading={loading}
-          />
-        </div>
+        <DataTable
+          columns={columns}
+          data={data}
+          pageCount={totalPages}
+          pagination={{ pageIndex, pageSize }}
+          onPaginationChange={setPagination}
+          isLoading={loading}
+        />
       </div>
 
       <ServicesDialog

@@ -37,6 +37,8 @@ export default function PatientsPage() {
     pageSize: 10,
   })
   const [data, setData] = useState<Patient[]>([])
+  const [totalPatients, setTotalPatients] = useState(0)
+  const [registeredToday, setRegisteredToday] = useState(0)
   const [totalPages, setTotalPages] = useState(0)
   const [isLoading, setIsLoading] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
@@ -63,6 +65,7 @@ export default function PatientsPage() {
       const response = await customFetch<{
         data: Patient[]
         total: number
+        registeredToday?: number
         page: number
         limit: number
       }>({
@@ -74,8 +77,10 @@ export default function PatientsPage() {
         }
       })
 
-      setData(response.data)
-      setTotalPages(Math.ceil(response.total / pageSize))
+      setData(response.data ?? [])
+      setTotalPatients(response.total ?? 0)
+      setRegisteredToday(response.registeredToday ?? 0)
+      setTotalPages(Math.ceil((response.total ?? 0) / pageSize))
     } catch {
       setData([])
     } finally {
@@ -227,21 +232,16 @@ export default function PatientsPage() {
   ]
 
 
-  if (isLoading) {
-    return (
-      <div className="d-flex justify-content-center align-items-center min-vh-50">
-        <div className="spinner-border text-primary" role="status">
-          <span className="visually-hidden">Loading...</span>
-        </div>
-      </div>
-    )
-  }
-
-
   return (
     <div className="pls-page-container patientsDirectoryPage">
       <div className="pls-page-header">
         <div className="pls-page-title-group">
+          <span
+            className="text-uppercase fw-semibold"
+            style={{ fontSize: 11, letterSpacing: '0.08em', color: 'var(--muted-foreground)' }}
+          >
+            Core / Directory
+          </span>
           <h1 className="pls-page-title">
             <Users className="pls-page-title-icon" size={24} />
             Patient Directory
@@ -252,10 +252,10 @@ export default function PatientsPage() {
         </div>
         <div className="pls-page-actions">
           <Button
-            variant="outline-primary"
+            variant="primary"
             size="sm"
             onClick={() => router.push('/client-registration')}
-            className="d-flex align-items-center gap-2"
+            className="d-flex align-items-center gap-2 px-3"
           >
             <UserPlus size={16} />
             Add New Patient
@@ -263,28 +263,59 @@ export default function PatientsPage() {
         </div>
       </div>
 
+      <div className="row g-3">
+        <div className="col-6 col-md-4">
+          <div className="pps-stat-card">
+            <div className="pps-stat-label">Total Registered Patients</div>
+            <div className="pps-stat-value" style={{ fontSize: 26 }}>
+              {totalPatients.toLocaleString()}
+            </div>
+            <div className="pps-stat-sub">All clients in system</div>
+          </div>
+        </div>
+        <div className="col-6 col-md-4">
+          <div className="pps-stat-card">
+            <div className="pps-stat-label">Registered Today</div>
+            <div className="pps-stat-value" style={{ fontSize: 26, color: '#15803d' }}>
+              {registeredToday.toLocaleString()}
+            </div>
+            <div className="pps-stat-sub">New intake today</div>
+          </div>
+        </div>
+        <div className="col-12 col-md-4">
+          <div className="pps-stat-card">
+            <div className="pps-stat-label">Showing on Page</div>
+            <div className="pps-stat-value" style={{ fontSize: 26, color: 'var(--theme-accent)' }}>
+              {data.length}
+            </div>
+            <div className="pps-stat-sub">Page {pageIndex + 1} of {Math.max(1, totalPages)}</div>
+          </div>
+        </div>
+      </div>
+
       <div className="pls-card">
         <div className="pls-toolbar">
-          <div className="pls-search-box">
-            <Search size={16} className="text-muted" />
+          <div className="pls-search-box" style={{ maxWidth: 360 }}>
+            <Search size={16} className="text-muted flex-shrink-0" />
             <input
-              type="text"
-              placeholder="Search by name, ID or phone..."
+              type="search"
+              placeholder="Search by name, ID, or phone..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
           </div>
+          <span className="small text-muted" style={{ fontVariantNumeric: 'tabular-nums' }}>
+            {isLoading ? 'Loading...' : `${data.length} patients on this page`}
+          </span>
         </div>
 
-        <div className="p-3">
-          <DataTable
-            columns={columns}
-            data={data}
-            pageCount={totalPages}
-            pagination={{ pageIndex, pageSize }}
-            onPaginationChange={setPagination}
-          />
-        </div>
+        <DataTable
+          columns={columns}
+          data={data}
+          pageCount={totalPages}
+          pagination={{ pageIndex, pageSize }}
+          onPaginationChange={setPagination}
+        />
       </div>
     </div>
   )

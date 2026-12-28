@@ -47,7 +47,7 @@ export function DashboardLayout({
 }: DashboardLayoutProps) {
     const { user, company } = useApp();
     const { isOpen, toggleSidebar } = useSidebar();
-    const { layout, fontFamily } = useLayoutPreference(user?.employeeid);
+    const { layout, fontFamily, primaryColor } = useLayoutPreference(user?.employeeid);
     const { theme, resolvedTheme, setTheme } = useTheme();
 
     const [mounted, setMounted] = useState(false);
@@ -73,7 +73,8 @@ export function DashboardLayout({
         document.documentElement.style.setProperty('--font-sans', family);
         document.documentElement.style.setProperty('--bs-body-font-family', family);
         document.documentElement.style.setProperty('--bs-font-sans-serif', family);
-    }, [fontFamily]);
+        document.documentElement.dataset.primaryColor = primaryColor === 'prime-green' ? 'prime-green' : 'ghana-blue';
+    }, [fontFamily, primaryColor]);
 
     const quickApps = useMemo(() => [
         { icon: House, label: 'Dashboard', href: '/' },

@@ -30,9 +30,16 @@ export const FONT_OPTIONS = [
      { value: 'fira-sans', label: 'Fira Sans', family: '"Fira Sans", "Segoe UI", sans-serif' },
      { value: 'lexend-deca', label: 'Lexend Deca', family: '"Lexend Deca", "Segoe UI", sans-serif' },
 ] as const;
+export const PRIMARY_COLOR_OPTIONS = [
+     { value: 'ghana-blue', label: 'GhanaRents Signal Blue (#0f52d6)' },
+     { value: 'prime-green', label: 'Prime Laboratory Green (#2e7d32)' },
+] as const;
+
+export type PrimaryColorPreference = typeof PRIMARY_COLOR_OPTIONS[number]['value'];
+
 export const REPORT_FONT_OPTIONS = [{ value: 'times-new-roman', label: 'Times New Roman', family: '"Times New Roman", Times, serif' }, ...FONT_OPTIONS];
-export interface AppearanceSettings { layout: LayoutPreference; fontFamily: string; reportFontFamily: string }
-export const DEFAULT_APPEARANCE: AppearanceSettings = { layout: 'portal', fontFamily: 'ubuntu', reportFontFamily: 'times-new-roman' };
+export interface AppearanceSettings { layout: LayoutPreference; fontFamily: string; reportFontFamily: string; primaryColor?: PrimaryColorPreference }
+export const DEFAULT_APPEARANCE: AppearanceSettings = { layout: 'portal', fontFamily: 'ubuntu', reportFontFamily: 'times-new-roman', primaryColor: 'ghana-blue' };
 export function resolveFontFamily(value: string, report = false): string {
      return (report ? REPORT_FONT_OPTIONS : FONT_OPTIONS).find(font => font.value === value)?.family || (report ? REPORT_FONT_OPTIONS[0].family : FONT_OPTIONS[0].family);
 }
@@ -51,7 +58,18 @@ export function useLayoutPreference(_employeeId?: number) {
           const hydrate = async () => {
                try {
                     const value = await customFetch<AppearanceSettings>({ path: '/appearance' });
-                    if (active) { setSettings(value); setError(''); }
+                    const normalized: AppearanceSettings = {
+                         ...DEFAULT_APPEARANCE,
+                         ...value,
+                         primaryColor: value.primaryColor === 'prime-green' ? 'prime-green' : 'ghana-blue',
+                    };
+                    if (active) {
+                         setSettings(normalized);
+                         setError('');
+                         if (typeof window !== 'undefined') {
+                              window.localStorage.setItem('primebasic-primary-color', normalized.primaryColor || 'ghana-blue');
+                         }
+                    }
                } catch (cause) {
                     if (active) setError(cause instanceof Error ? cause.message : 'Unable to load appearance settings');
                }
@@ -69,9 +87,16 @@ export function useLayoutPreference(_employeeId?: number) {
      async function saveAppearance(value: AppearanceSettings) {
           setIsSaving(true);
           try {
-               const saved = await customPut<AppearanceSettings>({ path: '/appearance', body: value });
+               const payload: AppearanceSettings = {
+                    ...value,
+                    primaryColor: value.primaryColor === 'prime-green' ? 'prime-green' : 'ghana-blue',
+               };
+               const saved = await customPut<AppearanceSettings>({ path: '/appearance', body: payload });
                setSettings(saved);
                setError('');
+               if (typeof window !== 'undefined') {
+                    window.localStorage.setItem('primebasic-primary-color', saved.primaryColor || 'ghana-blue');
+               }
                window.dispatchEvent(new Event(changeEvent));
           } catch (cause) {
                const message = cause instanceof Error ? cause.message : 'Unable to save appearance settings';
