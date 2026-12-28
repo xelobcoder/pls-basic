@@ -90,7 +90,7 @@ func main() {
 	authHandler := handlers.NewAuthHandler(roleRepo)
 	paymentHistoryHandler := handlers.NewPaymentHistoryHandler(paymentHistoryRepo)
 	app := fiber.New(fiber.Config{DisableStartupMessage: true})
-	origins := "http://localhost:3000,http://127.0.0.1:3000"
+	origins := "http://localhost:1111,http://127.0.0.1:1111"
 	if origin := os.Getenv("PLS_FRONTEND_ORIGIN"); origin != "" {
 		origins = origin
 	}
@@ -195,7 +195,7 @@ func main() {
 
 	address := os.Getenv("PLS_LISTEN")
 	if address == "" {
-		address = "127.0.0.1:8080"
+		address = "127.0.0.1:2222"
 	}
 	host, _, err := net.SplitHostPort(address)
 	if err != nil || net.ParseIP(host) == nil || !net.ParseIP(host).IsLoopback() {

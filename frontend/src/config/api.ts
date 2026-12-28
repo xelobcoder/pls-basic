@@ -5,12 +5,12 @@
 
 export const API_CONFIG = {
     host: process.env.NEXT_PUBLIC_API_HOST || 'http://localhost',
-    port: process.env.NEXT_PUBLIC_API_PORT || '8080',
+    port: process.env.NEXT_PUBLIC_API_PORT || '2222',
     basePath: process.env.NEXT_PUBLIC_API_BASE_PATH || '/api/v1',
 
     /**
      * Get the full base URL for API requests
-     * @returns {string} Full API base URL like http://localhost:8080/api/v1
+     * @returns {string} Full API base URL like http://localhost:2222/api/v1
      */
     getBaseURL: (): string => {
         return `${API_CONFIG.host}:${API_CONFIG.port}${API_CONFIG.basePath}`;

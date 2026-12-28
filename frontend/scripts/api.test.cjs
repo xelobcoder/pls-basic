@@ -22,7 +22,7 @@ test('API requests use same-origin cookie proxy with encoded filters', async () 
                return { ok: true, json: async () => ({}) };
           });
           await api.customFetch({ path: '/organizations', params: { page: 2, q: 'name & value' } });
-          const url = new URL(requests[0].url, 'http://localhost:3000');
+          const url = new URL(requests[0].url, 'http://localhost:1111');
           assert.equal(url.pathname, '/api/backend/organizations');
           assert.equal(url.searchParams.get('q'), 'name & value');
           assert.equal(url.searchParams.get('page'), '2');
