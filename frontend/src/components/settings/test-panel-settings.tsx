@@ -27,7 +27,10 @@ export default function TestPanelSettings() {
         const category = categories.find(c => c.id === row.original.category)
         return (
           <div>
-            <div className="fw-medium">{row.original.name}</div>
+            <div className="d-flex align-items-center gap-2">
+              <span className="fw-medium">{row.original.name}</span>
+              {row.original.isService ? <span className="pls-badge badge-muted">Service</span> : null}
+            </div>
             <div className="text-muted small">{category?.category || row.original.category}</div>
           </div>
         )

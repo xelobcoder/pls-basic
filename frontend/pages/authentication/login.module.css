@@ -8,8 +8,8 @@
 
 .primeGreenTheme .brandingSide {
   background:
-    radial-gradient(circle at 20% 20%, rgba(134, 239, 172, 0.16) 0%, transparent 45%),
-    linear-gradient(135deg, #2e7d32 0%, #1b5e20 100%);
+    linear-gradient(135deg, rgba(46, 125, 50, 0.90) 0%, rgba(27, 94, 32, 0.95) 100%),
+    url('/lab.jfif') center / cover no-repeat;
 }
 
 .primeGreenTheme .brandMark {

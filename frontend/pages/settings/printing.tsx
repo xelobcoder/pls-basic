@@ -9,17 +9,19 @@ import { SettingsPageShell } from '@/components/settings/SettingsPageShell'
 
 export default function PrintingSettingsPage() {
   const [receiptMode, setReceiptMode] = useState<ReceiptPrintMode>('thermal')
+  const [autoPrintAfterBilling, setAutoPrintAfterBilling] = useState<boolean>(true)
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     const preferences = getReceiptPreferences()
     setReceiptMode(preferences.mode)
+    setAutoPrintAfterBilling(preferences.autoPrintAfterBilling)
   }, [])
 
   function handleSave() {
     setSaving(true)
     try {
-      setReceiptPreferences({ mode: receiptMode })
+      setReceiptPreferences({ mode: receiptMode, autoPrintAfterBilling })
       toast.success('Printing preferences saved')
     } catch {
       toast.error('Failed to save printing preferences')
@@ -31,44 +33,83 @@ export default function PrintingSettingsPage() {
   function handleReset() {
     const preferences = getReceiptPreferences()
     setReceiptMode(preferences.mode)
+    setAutoPrintAfterBilling(preferences.autoPrintAfterBilling)
     toast.message('Preferences restored')
   }
 
   return (
     <SettingsPageShell
       title="Printing Preferences"
-      subtitle="Choose the default receipt paper format opened automatically after billing payments."
+      subtitle="Configure receipt printing behavior and default paper format after billing payments."
       icon={Printer}
     >
-      <div className="pls-form-surface">
-        <div className="pb-3 mb-3 border-bottom">
-          <h2 className="h5 fw-bold mb-1" style={{ color: '#111827' }}>Receipt Printing</h2>
+      <div className="pls-card">
+        <div className="px-4 py-3 border-bottom">
+          <h2 className="mb-1" style={{ fontSize: 15, fontWeight: 700 }}>Receipt Printing</h2>
           <p className="text-muted small mb-0">
-            Choose the default receipt style that will be opened automatically after successful billing.
+            Control whether receipts open automatically after billing and select your preferred receipt layout.
           </p>
         </div>
-        <Form>
-          <Form.Label className="fw-semibold">Default Receipt Type</Form.Label>
-          <div className="d-flex flex-column gap-2 mt-1">
-            <Form.Check
-              type="radio"
-              id="receipt-thermal"
-              name="receiptType"
-              checked={receiptMode === 'thermal'}
-              onChange={() => setReceiptMode('thermal')}
-              label="Thermal 80mm"
-            />
-            <Form.Check
-              type="radio"
-              id="receipt-a4"
-              name="receiptType"
-              checked={receiptMode === 'a4'}
-              onChange={() => setReceiptMode('a4')}
-              label="Standard A4"
-            />
+
+        <div className="p-4 d-flex flex-column gap-4">
+          <div>
+            <Form.Label className="fw-semibold">After Billing Completion</Form.Label>
+            <div className="d-flex flex-column gap-2 mt-1">
+              <Form.Check
+                type="radio"
+                id="receipt-auto-print-on"
+                name="autoPrintAfterBilling"
+                checked={autoPrintAfterBilling}
+                onChange={() => {
+                  setAutoPrintAfterBilling(true)
+                  setReceiptPreferences({ mode: receiptMode, autoPrintAfterBilling: true })
+                }}
+                label="Print receipt automatically after billing"
+              />
+              <Form.Check
+                type="radio"
+                id="receipt-auto-print-off"
+                name="autoPrintAfterBilling"
+                checked={!autoPrintAfterBilling}
+                onChange={() => {
+                  setAutoPrintAfterBilling(false)
+                  setReceiptPreferences({ mode: receiptMode, autoPrintAfterBilling: false })
+                }}
+                label="Do not print receipt automatically (bill only; manual print still available)"
+              />
+            </div>
           </div>
-        </Form>
-        <div className="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+
+          <div>
+            <Form.Label className="fw-semibold">Default Receipt Format</Form.Label>
+            <div className="d-flex flex-column gap-2 mt-1">
+              <Form.Check
+                type="radio"
+                id="receipt-thermal"
+                name="receiptType"
+                checked={receiptMode === 'thermal'}
+                onChange={() => {
+                  setReceiptMode('thermal')
+                  setReceiptPreferences({ mode: 'thermal', autoPrintAfterBilling })
+                }}
+                label="POS / Thermal 80mm"
+              />
+              <Form.Check
+                type="radio"
+                id="receipt-a4"
+                name="receiptType"
+                checked={receiptMode === 'a4'}
+                onChange={() => {
+                  setReceiptMode('a4')
+                  setReceiptPreferences({ mode: 'a4', autoPrintAfterBilling })
+                }}
+                label="Standard A4 Invoice Receipt"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="d-flex justify-content-end gap-2 px-4 py-3 border-top">
           <Button variant="outline-secondary" size="sm" onClick={handleReset}>
             Cancel
           </Button>

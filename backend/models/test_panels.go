@@ -7,7 +7,8 @@ type TestPanel struct {
 	TestID         string  `json:"testId" gorm:"column:test_id;uniqueIndex;not null;type:varchar(10)"`
 	Name           string  `json:"name" gorm:"not null"`
 	Category       uint    `json:"category" gorm:"index;foreignKey:Category;references:ID;constraint:OnUpdate:CASCADE"`
-	HasDrugs       bool    `json:"hasDrugs" gorm:"column:has_drugs;not null;default:false"`
+	HasDrugs        bool    `json:"hasDrugs" gorm:"column:has_drugs;not null;default:false"`
+	IsService       bool    `json:"isService" gorm:"column:is_service;not null;default:false"`
 	Price          float64 `json:"price" gorm:"column:price;not null;default:0;type:decimal(10,2)"`
 	CorporatePrice float64 `json:"corporatePrice" gorm:"column:corporate_price;not null;default:0;type:decimal(10,2)"`
 	NhisPrice      float64 `json:"nhisPrice" gorm:"column:nhis_price;not null;default:0;type:decimal(10,2)"`

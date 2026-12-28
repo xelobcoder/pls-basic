@@ -26,6 +26,10 @@ func NewTestPanelRepository(db *gorm.DB) *TestPanelRepository {
 	return &TestPanelRepository{db: db}
 }
 
+func (r *TestPanelRepository) DB() *gorm.DB {
+	return r.db
+}
+
 func (r *TestPanelRepository) GetByID(id string) (*models.TestPanel, error) {
 	var panel models.TestPanel
 	if err := r.db.Where("test_id = ?", id).First(&panel).Error; err != nil {

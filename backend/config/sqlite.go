@@ -145,10 +145,10 @@ func MigrateSQLite(db *gorm.DB) error {
 		if err := tx.Raw("SELECT MAX(version) FROM schema_migrations").Scan(&version).Error; err != nil {
 			return err
 		}
-		if version > 7 {
+		if version > 8 {
 			return fmt.Errorf("database schema is newer than this application; install the newer application")
 		}
-		if version == 7 {
+		if version == 8 {
 			return nil
 		}
 		if version == 0 {
@@ -262,6 +262,14 @@ func MigrateSQLite(db *gorm.DB) error {
 		}
 		if version < 7 {
 			if err := tx.Exec("INSERT INTO schema_migrations (version) VALUES (7)").Error; err != nil {
+				return err
+			}
+		}
+		if err := ensureSQLiteColumn(tx, "test_panels", "is_service", "INTEGER NOT NULL DEFAULT 0"); err != nil {
+			return fmt.Errorf("schema upgrade aborted while adding is_service: %w", err)
+		}
+		if version < 8 {
+			if err := tx.Exec("INSERT INTO schema_migrations (version) VALUES (8)").Error; err != nil {
 				return err
 			}
 		}

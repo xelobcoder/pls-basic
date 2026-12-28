@@ -7,9 +7,10 @@ import { currencyFormatter, formatDate } from "@/lib/utility"
 import { customFetch, customPut } from "@/lib/api"
 import { toast } from "sonner"
 import { ServicesDialog } from '@/components/patients/services-dialog'
-import { Eye, CreditCard, Edit, RefreshCw, MoreHorizontal, Receipt, Search } from "lucide-react"
+import { Eye, CreditCard, Edit, RefreshCw, MoreHorizontal, Receipt, Search, Printer } from "lucide-react"
 import { useRouter } from 'next/navigation'
 import DateFilterReusable from '@/components/DateFilterReusable'
+import { buildReceiptUrl } from '@/lib/receipt-preferences'
 
 interface Service {
   id: number
@@ -244,6 +245,10 @@ export default function TransactionsPage() {
               <Dropdown.Item onClick={() => setSelectedServices(billing.services)}>
                 <Eye size={16} className="me-2" />
                 View Services
+              </Dropdown.Item>
+              <Dropdown.Item onClick={() => window.open(buildReceiptUrl(billing.billingId), '_blank')}>
+                <Printer size={16} className="me-2" />
+                Print Receipt
               </Dropdown.Item>
               <Dropdown.Item onClick={() => router.push(`/patients/${billing.patientId}/billing/new-transaction?billingId=${billing.billingId}`)}>
                 <Edit size={16} className="me-2" />

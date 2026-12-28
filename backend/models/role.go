@@ -5,10 +5,12 @@ import "time"
 type RoleType string
 
 const (
-	Scientist RoleType = "scientist"
-	Admin     RoleType = "admin"
-	Manager   RoleType = "manager"
-	FrontDesk RoleType = "frontdesk"
+	Scientist  RoleType = "scientist"
+	Admin      RoleType = "admin"
+	Manager    RoleType = "manager"
+	FrontDesk  RoleType = "frontdesk"
+	SuperAdmin RoleType = "superadmin"
+	Developer  RoleType = "developer"
 )
 
 type ActionStatus int

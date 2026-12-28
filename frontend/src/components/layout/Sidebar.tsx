@@ -8,6 +8,7 @@ import {
   BarChart3,
   Building2,
   ClipboardList,
+  Database,
   DollarSign,
   FileCheck2,
   FlaskConical,
@@ -37,6 +38,8 @@ interface NavLinkItem {
   icon: LucideIcon
   exact?: boolean
   adminOnly?: boolean
+  managerOrAdminOnly?: boolean
+  superAdminOrDeveloperOnly?: boolean
 }
 
 interface NavGroup {
@@ -80,11 +83,12 @@ const navGroups: NavGroup[] = [
     items: [
       { name: 'Appearance & Backup', href: '/settings', icon: Palette, exact: true },
       { name: 'Test Panels', href: '/settings/test-panels', icon: FlaskConical },
+      { name: 'Master Catalogue', href: '/settings/master-catalogue', icon: Database, superAdminOrDeveloperOnly: true },
       { name: 'Bulk Pricing', href: '/settings/bulk-pricing', icon: DollarSign },
       { name: 'Test Categories', href: '/settings/test-categories', icon: Tags },
       { name: 'Drugs & Antibiotics', href: '/settings/drugs', icon: Pill },
-      { name: 'Users & Roles', href: '/settings/users', icon: UserCog },
-      { name: 'Activity Logs', href: '/settings/activity-logs', icon: Activity },
+      { name: 'Users & Roles', href: '/settings/users', icon: UserCog, managerOrAdminOnly: true },
+      { name: 'Activity Logs', href: '/settings/activity-logs', icon: Activity, managerOrAdminOnly: true },
       { name: 'Facility Profile', href: '/settings/facility-profile', icon: Building2 },
       { name: 'Report Settings', href: '/settings/report-settings', icon: FileCheck2, adminOnly: true },
       { name: 'Printing Preferences', href: '/settings/printing', icon: Printer },
@@ -118,17 +122,24 @@ export function Sidebar({
   const pathname = usePathname()
   const { isOpen } = useSidebar()
   const { company, user } = useApp()
-  const isAdmin = user?.role === 'admin'
+  const isAdmin = ['admin', 'superadmin', 'developer'].includes(user?.role || '')
+  const isManagerOrAdmin = ['admin', 'manager', 'superadmin', 'developer'].includes(user?.role || '')
+  const isSuperAdminOrDeveloper = user?.role === 'superadmin' || user?.role === 'developer'
 
   const visibleGroups = useMemo(
     () =>
       navGroups
         .map(group => ({
           ...group,
-          items: group.items.filter(item => !item.adminOnly || isAdmin),
+          items: group.items.filter(item => {
+            if (item.superAdminOrDeveloperOnly && !isSuperAdminOrDeveloper) return false
+            if (item.adminOnly && !isAdmin) return false
+            if (item.managerOrAdminOnly && !isManagerOrAdmin) return false
+            return true
+          }),
         }))
         .filter(group => group.items.length > 0),
-    [isAdmin]
+    [isAdmin, isManagerOrAdmin, isSuperAdminOrDeveloper]
   )
 
   const brandName = (company || '').trim() || 'Prime Lab'

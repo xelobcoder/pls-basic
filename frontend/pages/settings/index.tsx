@@ -65,7 +65,7 @@ export default function SettingsPage() {
       subtitle="Manage application layout, system typography, report font defaults, and verified SQLite database backups."
       icon={SettingsIcon}
       actions={
-        ['admin', 'manager'].includes(user?.role || '') ? (
+        ['admin', 'manager', 'superadmin', 'developer'].includes(user?.role || '') ? (
           <Button
             variant="outline-secondary"
             size="sm"
@@ -79,7 +79,7 @@ export default function SettingsPage() {
         ) : undefined
       }
     >
-      {user?.role === 'admin' ? (
+      {['admin', 'superadmin', 'developer'].includes(user?.role || '') ? (
         <div className="pls-card p-4">
           <div className="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
             <Palette size={18} style={{ color: 'var(--pps-primary)' }} />

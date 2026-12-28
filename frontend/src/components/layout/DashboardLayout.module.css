@@ -500,6 +500,26 @@
     --theme-sidebar-active: #2563eb;
 }
 
+:global(html[data-primary-color="prime-green"]) .portal,
+:global(html[data-primary-color="prime-green"]) .workspace,
+:global(html[data-primary-color="prime-green"]) .classical {
+    --theme-sidebar-bg: #143618;
+    --theme-sidebar-text: #e8f5e9;
+    --theme-sidebar-muted: #a5d6a7;
+    --theme-sidebar-hover: rgba(255, 255, 255, 0.08);
+    --theme-sidebar-active: #2e7d32;
+    --theme-sidebar-border: rgba(165, 214, 167, 0.16);
+    --theme-accent: #2e7d32;
+}
+
+:global(html.dark[data-primary-color="prime-green"]) .portal,
+:global(html.dark[data-primary-color="prime-green"]) .workspace,
+:global(html.dark[data-primary-color="prime-green"]) .classical {
+    --theme-sidebar-bg: #0c220f;
+    --theme-sidebar-border: #1b3b1e;
+    --theme-sidebar-active: #2e7d32;
+}
+
 .portal .contentWrapper {
     max-width: 1320px;
     padding: 22px 24px;

@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback } from "react"
 import { Button } from "react-bootstrap"
 import { customFetch, customPost, customPut } from "@/lib/api"
+import { useApp } from "@/context/AppContext"
 import { PrimeTable } from "@/components/prime-table/PrimeTable"
 import { ColumnDef } from "@tanstack/react-table"
-import { Plus, Pencil } from "lucide-react"
+import { Plus, Pencil, ShieldAlert } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
@@ -15,7 +16,9 @@ export enum RoleType {
   Scientist = "scientist",
   Admin = "admin",
   Manager = "manager",
-  FrontDesk = "frontdesk"
+  FrontDesk = "frontdesk",
+  SuperAdmin = "superadmin",
+  Developer = "developer"
 }
 
 export interface Role {
@@ -31,7 +34,7 @@ export interface Role {
 export const roleFormSchema = z.object({
   id: z.number().optional(),
   username: z.string().min(2, "Username must be at least 2 characters"),
-  role: z.enum(["scientist", "admin", "manager", "frontdesk"]),
+  role: z.enum(["scientist", "admin", "manager", "frontdesk", "superadmin", "developer"]),
   password: z
     .string()
     .refine(
@@ -42,6 +45,8 @@ export const roleFormSchema = z.object({
 })
 
 export default function UserSettings() {
+  const { user } = useApp()
+  const canManageUsers = ["admin", "manager", "superadmin", "developer"].includes(user?.role || "")
   const [roles, setRoles] = useState<Role[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
@@ -60,6 +65,10 @@ export default function UserSettings() {
   })
 
   const fetchRoles = useCallback(async () => {
+    if (!canManageUsers) {
+      setIsLoading(false)
+      return
+    }
     try {
       setIsLoading(true)
       const path = showAll ? '/roles/all' : '/roles'
@@ -70,7 +79,7 @@ export default function UserSettings() {
     } finally {
       setIsLoading(false)
     }
-  }, [showAll])
+  }, [showAll, canManageUsers])
 
   useEffect(() => {
     void fetchRoles()
@@ -113,6 +122,8 @@ export default function UserSettings() {
     [RoleType.Admin]: "Admin",
     [RoleType.Manager]: "Manager",
     [RoleType.FrontDesk]: "Front Desk",
+    [RoleType.SuperAdmin]: "Super Admin",
+    [RoleType.Developer]: "Developer",
   }
 
   const columns: ColumnDef<Role>[] = [
@@ -210,6 +221,18 @@ export default function UserSettings() {
     } finally {
       setIsLoading(false)
     }
+  }
+
+  if (!canManageUsers) {
+    return (
+      <div className="pls-card p-5 text-center">
+        <ShieldAlert size={36} className="text-muted mb-2 opacity-75" />
+        <h2 className="h6 fw-bold mb-1">Access Restricted</h2>
+        <p className="small text-muted mb-0">
+          Only administrators and managers can view or manage staff user accounts.
+        </p>
+      </div>
+    )
   }
 
   return (

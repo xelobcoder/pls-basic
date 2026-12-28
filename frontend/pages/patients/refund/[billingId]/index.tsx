@@ -51,6 +51,7 @@ export default function RefundPage() {
   const employeeid = useApp()?.user?.employeeid
   const [billing, setBilling] = useState<RefundBilling | null>(null)
   const [loading, setLoading] = useState(true)
+  const [submitting, setSubmitting] = useState(false)
   const [selectedServices, setSelectedServices] = useState<Set<number>>(new Set())
   const [refundAmounts, setRefundAmounts] = useState<Record<number, number>>({})
   const [refundComment, setRefundComment] = useState('')
@@ -115,13 +116,14 @@ export default function RefundPage() {
   }
 
   const handleRefund = async () => {
-    if (!billing || !employeeid || selectedServices.size === 0) return
+    if (!billing || !employeeid || selectedServices.size === 0 || submitting) return
 
     try {
+      setSubmitting(true)
       const refundData = Array.from(selectedServices).map(serviceId => {
         const paymentMode = payments[serviceId]?.paymentMode
         if (!paymentMode) {
-          throw new Error(`Please select a payment method for service ID ${serviceId}`)
+          throw new Error(`Please select a refund payment method for every selected service`)
         }
         return {
           serviceId,
@@ -131,7 +133,7 @@ export default function RefundPage() {
         }
       })
 
-      const result = await customPost<{ error: string }>({
+      const result = await customPost<{ error?: string }>({
         path: `/payment-modes/refund`,
         body: {
           billingId,
@@ -141,16 +143,19 @@ export default function RefundPage() {
         }
       })
 
-      const { error } = result
-      if (error) return toast.error(error)
+      if (result?.error) {
+        toast.error(result.error)
+        return
+      }
 
       toast.success('Refund processed successfully')
       setTimeout(() => {
-        window.location.reload();
-      }, 2000);
-    } catch {
-      toast.error('Failed to process refund')
-
+        window.location.reload()
+      }, 1200)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to process refund')
+    } finally {
+      setSubmitting(false)
     }
   }
 
@@ -164,29 +169,40 @@ export default function RefundPage() {
     }))
   }
 
-  if (loading) return <div className="p-4 text-center text-muted fs-5">Loading refund details...</div>
-  if (!billing) return <div className="p-4 text-center text-danger fw-bold">Billing not found</div>
+  if (loading) {
+    return (
+      <div className="pls-page-container">
+        <div className="pls-card p-5 text-center text-muted">
+          <span className="spinner-border spinner-border-sm text-primary me-2" /> Loading refund details...
+        </div>
+      </div>
+    )
+  }
+  if (!billing) {
+    return (
+      <div className="pls-page-container">
+        <div className="pls-card p-5 text-center text-danger fw-semibold">Billing record not found.</div>
+      </div>
+    )
+  }
 
   return (
-    <div className="py-4">
-      <div>
-        <RefundForm
-          billing={billing}
-          paymentModes={paymentModes}
-          selectedServices={selectedServices}
-          refundAmounts={refundAmounts}
-          payments={payments}
-          refundComment={refundComment}
-          totalRefund={getTotalRefund()}
-          employeeid={employeeid}
-          onServiceSelect={handleServiceSelect}
-          onRefundAmountChange={handleRefundAmountChange}
-          onPaymentModeChange={updatePayment}
-          onCommentChange={setRefundComment}
-          onRefund={handleRefund}
-        />
-      </div>
-    </div>
+    <RefundForm
+      billing={billing}
+      paymentModes={paymentModes}
+      selectedServices={selectedServices}
+      refundAmounts={refundAmounts}
+      payments={payments}
+      refundComment={refundComment}
+      totalRefund={getTotalRefund()}
+      employeeid={employeeid}
+      submitting={submitting}
+      onServiceSelect={handleServiceSelect}
+      onRefundAmountChange={handleRefundAmountChange}
+      onPaymentModeChange={updatePayment}
+      onCommentChange={setRefundComment}
+      onRefund={handleRefund}
+    />
   )
 }
 

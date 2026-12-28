@@ -10,6 +10,7 @@ const formSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
   category: z.number().min(1, "Category is required"),
   hasDrugs: z.boolean(),
+  isService: z.boolean(),
   price: z.number().min(0, "Price must be 0 or greater"),
   corporatePrice: z.number().min(0, "Corporate price must be 0 or greater"),
   nhisPrice: z.number().min(0, "NHIS price must be 0 or greater"),
@@ -59,6 +60,7 @@ export function TestPanelForm({
       name: initialPanel?.name || "",
       category: initialPanel?.category || 0,
       hasDrugs: initialPanel?.hasDrugs || false,
+      isService: initialPanel?.isService || false,
       price: initialPanel?.price || 0,
       corporatePrice: initialPanel?.corporatePrice || 0,
       nhisPrice: initialPanel?.nhisPrice || 0,
@@ -80,6 +82,7 @@ export function TestPanelForm({
       name: initialPanel.name,
       category: initialPanel.category,
       hasDrugs: initialPanel.hasDrugs,
+      isService: initialPanel.isService || false,
       price: initialPanel.price,
       corporatePrice: initialPanel.corporatePrice,
       nhisPrice: initialPanel.nhisPrice,
@@ -139,14 +142,23 @@ export function TestPanelForm({
                 </Form.Control.Feedback>
               </Form.Group>
             </div>
-            <div className="col-12">
+            <div className="col-12 d-flex flex-column gap-2">
               <Form.Check
                 type="checkbox"
-                id="hasDrugs"
-                label="This test includes antimicrobial susceptibility / drug sensitivity options"
-                checked={form.watch("hasDrugs")}
-                onChange={e => form.setValue("hasDrugs", e.target.checked)}
+                id="isService"
+                label="Non-lab service (consultation, procedure, or fee — billed without laboratory testing)"
+                checked={form.watch("isService")}
+                onChange={e => form.setValue("isService", e.target.checked)}
               />
+              {!form.watch("isService") && (
+                <Form.Check
+                  type="checkbox"
+                  id="hasDrugs"
+                  label="This test includes antimicrobial susceptibility / drug sensitivity options"
+                  checked={form.watch("hasDrugs")}
+                  onChange={e => form.setValue("hasDrugs", e.target.checked)}
+                />
+              )}
             </div>
           </div>
         </div>

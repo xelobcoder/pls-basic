@@ -64,6 +64,11 @@
     box-shadow: 0 3px 10px rgba(15, 82, 214, 0.28);
 }
 
+:global(html[data-primary-color="prime-green"]) .brandMark {
+    background: linear-gradient(135deg, #2e7d32 0%, #1b5e20 100%);
+    box-shadow: 0 3px 10px rgba(46, 125, 50, 0.32);
+}
+
 .sidebarBrandCopy {
     display: flex;
     flex-direction: column;
@@ -161,6 +166,10 @@
     color: #ffffff !important;
     font-weight: 600;
     box-shadow: 0 4px 12px rgba(15, 82, 214, 0.28);
+}
+
+:global(html[data-primary-color="prime-green"]) .navItemActive {
+    box-shadow: 0 4px 12px rgba(46, 125, 50, 0.32);
 }
 
 .classical .navItemActive {

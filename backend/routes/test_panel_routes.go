@@ -2,6 +2,8 @@ package routes
 
 import (
 	"primebasic/handlers"
+	"primebasic/middleware"
+	"primebasic/models"
 	"primebasic/repository"
 
 	"github.com/gofiber/fiber/v2"
@@ -13,6 +15,8 @@ func SetupTestPanelRoutes(router fiber.Router, db *gorm.DB) {
 	handler := handlers.NewTestPanelHandler(repo)
 
 	panelGroup := router.Group("/panels")
+	panelGroup.Get("/master-catalogue", middleware.RoleAuth(models.SuperAdmin, models.Developer), handler.GetMasterCatalogue)
+	panelGroup.Post("/master-catalogue/run", middleware.RoleAuth(models.SuperAdmin, models.Developer), handler.RunMasterCatalogue)
 	panelGroup.Post("/", handler.Create)
 	panelGroup.Get("/with-rules", handler.ListWithRules)
 	panelGroup.Get("/test/:testId/drugs", handler.GetDrugsByTestID)

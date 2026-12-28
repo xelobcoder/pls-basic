@@ -6,6 +6,7 @@ export interface TestPanel {
   name: string
   category: number
   hasDrugs: boolean
+  isService?: boolean
   price: number
   corporatePrice: number
   nhisPrice: number
@@ -32,6 +33,7 @@ export interface TestPanelRequest {
   name: string
   category: number
   hasDrugs: boolean
+  isService?: boolean
   price: number
   corporatePrice: number
   nhisPrice: number
@@ -51,6 +53,7 @@ export const testPanelSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
   category: z.number().min(1, "Category is required"),
   hasDrugs: z.boolean(),
+  isService: z.boolean().optional(),
   price: z.number().min(0, "Price must be positive"),
   corporatePrice: z.number().min(0, "Corporate price must be positive"),
   nhisPrice: z.number().min(0, "NHIS price must be positive"),

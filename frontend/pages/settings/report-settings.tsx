@@ -15,7 +15,7 @@ export default function ReportSettingsPage() {
       subtitle="Customize laboratory report header layouts, table styling, abnormal flags, watermarks, and disclaimers."
       icon={FileCheck2}
     >
-      {user?.role === 'admin' ? (
+      {['admin', 'superadmin', 'developer'].includes(user?.role || '') ? (
         <ReportSettingsPanel />
       ) : (
         <Alert variant="warning">Administrator access is required to modify report settings.</Alert>

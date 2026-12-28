@@ -16,7 +16,7 @@ import {
 import { toast } from "sonner"
 import { customFetch, customPost } from "@/lib/api"
 import { useApp } from "@/context/AppContext"
-import { buildReceiptUrl } from "@/lib/receipt-preferences"
+import { buildReceiptUrl, getReceiptPreferences } from "@/lib/receipt-preferences"
 import { dailyRequestUrl } from "@/lib/laboratory-workflow"
 import { PatientInfo } from "@/components/billing/patient-info"
 import { Cart } from "@/components/billing/cart"
@@ -387,7 +387,9 @@ export default function NewTransactionPage() {
         router.push(`/patients/payment/${createdBillingId}`)
       } else {
         toast.success("Transaction completed successfully")
-        window.open(buildReceiptUrl(createdBillingId, { autoPrint: true }), "_blank")
+        if (getReceiptPreferences().autoPrintAfterBilling) {
+          window.open(buildReceiptUrl(createdBillingId, { autoPrint: true }), "_blank")
+        }
         router.push(dailyRequestUrl(createdBillingId))
       }
 

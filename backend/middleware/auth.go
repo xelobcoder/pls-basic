@@ -57,12 +57,22 @@ func RoleAuth(allowedRoles ...models.RoleType) fiber.Handler {
 	return func(c *fiber.Ctx) error {
 		role, _ := c.Locals("role").(string)
 		isAllowed := false
+		includesAdmin := false
 
 		for _, allowedRole := range allowedRoles {
+			if allowedRole == models.Admin {
+				includesAdmin = true
+			}
 			if string(allowedRole) == role {
 				isAllowed = true
 				break
 			}
+		}
+
+		// SuperAdmin and Developer inherit Admin-gated capabilities, while routes
+		// explicitly restricted to SuperAdmin/Developer do not include Admin.
+		if !isAllowed && includesAdmin && (role == string(models.SuperAdmin) || role == string(models.Developer)) {
+			isAllowed = true
 		}
 
 		if !isAllowed {

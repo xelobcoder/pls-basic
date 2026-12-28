@@ -32,7 +32,7 @@ type DailyRequest struct {
 func (r *BillingRepository) DailyRequests(page, count int, filter DailyRequestFilter) ([]DailyRequest, int64, error) {
 	query := r.db.Model(&models.Billing{}).
 		Joins("LEFT JOIN clients ON clients.patient_id = billings.patient_id").
-		Where("EXISTS (SELECT 1 FROM services WHERE services.billing_id = billings.billing_id AND services.refunded = ?)", false)
+		Where("EXISTS (SELECT 1 FROM services LEFT JOIN test_panels ON test_panels.test_id = services.test_id WHERE services.billing_id = billings.billing_id AND services.refunded = ? AND COALESCE(test_panels.is_service, 0) = 0)", false)
 	if !filter.StartDate.IsZero() {
 		query = query.Where("billings.billing_date >= ?", filter.StartDate)
 	}

@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { Button } from 'react-bootstrap'
-import { Activity, RefreshCw, Search } from 'lucide-react'
+import { Activity, RefreshCw, Search, ShieldAlert } from 'lucide-react'
 import dayjs from 'dayjs'
 import { customFetch } from '@/lib/api'
+import { useApp } from '@/context/AppContext'
 import { toast } from 'sonner'
 import { SettingsPageShell } from '@/components/settings/SettingsPageShell'
 
@@ -47,6 +48,8 @@ function methodBadgeClass(method: string) {
 }
 
 export default function ActivityLogsPage() {
+  const { user } = useApp()
+  const canViewLogs = ['admin', 'manager', 'superadmin', 'developer'].includes(user?.role || '')
   const [logs, setLogs] = useState<ActivityLogItem[]>([])
   const [loading, setLoading] = useState(true)
   const [searchInput, setSearchInput] = useState('')
@@ -64,6 +67,10 @@ export default function ActivityLogsPage() {
   }, [searchInput])
 
   const loadLogs = useCallback(async () => {
+    if (!canViewLogs) {
+      setLoading(false)
+      return
+    }
     try {
       setLoading(true)
       const params: Record<string, string | number> = { page, pageSize: 20 }
@@ -81,11 +88,29 @@ export default function ActivityLogsPage() {
     } finally {
       setLoading(false)
     }
-  }, [page, debouncedQ, method])
+  }, [page, debouncedQ, method, canViewLogs])
 
   useEffect(() => {
     void loadLogs()
   }, [loadLogs])
+
+  if (!canViewLogs) {
+    return (
+      <SettingsPageShell
+        title="User Activity Logs"
+        subtitle="Audit trail of staff actions, record changes, API requests, and response statuses."
+        icon={Activity}
+      >
+        <div className="pls-card p-5 text-center">
+          <ShieldAlert size={36} className="text-muted mb-2 opacity-75" />
+          <h2 className="h6 fw-bold mb-1">Access Restricted</h2>
+          <p className="small text-muted mb-0">
+            Only administrators and managers can view system activity logs.
+          </p>
+        </div>
+      </SettingsPageShell>
+    )
+  }
 
   return (
     <SettingsPageShell

@@ -2,12 +2,14 @@ export type ReceiptPrintMode = 'thermal' | 'a4'
 
 export interface ReceiptPrintPreferences {
     mode: ReceiptPrintMode
+    autoPrintAfterBilling: boolean
 }
 
 const RECEIPT_PREFERENCES_KEY = 'primebasic-receipt-preferences'
 
 const defaultReceiptPreferences: ReceiptPrintPreferences = {
     mode: 'thermal',
+    autoPrintAfterBilling: true,
 }
 
 export function getReceiptPreferences(): ReceiptPrintPreferences {
@@ -22,11 +24,10 @@ export function getReceiptPreferences(): ReceiptPrintPreferences {
         }
 
         const parsed = JSON.parse(raw) as Partial<ReceiptPrintPreferences>
-        if (parsed.mode === 'thermal' || parsed.mode === 'a4') {
-            return { mode: parsed.mode }
+        return {
+            mode: parsed.mode === 'a4' ? 'a4' : 'thermal',
+            autoPrintAfterBilling: parsed.autoPrintAfterBilling !== false,
         }
-
-        return defaultReceiptPreferences
     } catch {
         return defaultReceiptPreferences
     }
