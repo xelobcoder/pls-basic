@@ -460,6 +460,17 @@ func applyRemoteItem(db *gorm.DB, item PullItem) error {
 	if err := json.Unmarshal(item.Payload, &row); err != nil {
 		return err
 	}
+	// Flatten any nested JSON objects/arrays into JSON strings so SQLite can bind them.
+	for k, v := range row {
+		switch v.(type) {
+		case map[string]any, []any:
+			if encoded, err := json.Marshal(v); err == nil {
+				row[k] = string(encoded)
+			} else {
+				delete(row, k)
+			}
+		}
+	}
 	// Check if record exists; upsert cleanly.
 	var count int64
 	if err := db.Table(item.EntityType).Where("id = ?", item.EntityID).Count(&count).Error; err != nil {
