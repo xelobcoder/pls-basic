@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"primebasic/models"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -415,6 +416,23 @@ func (e *Engine) pullRemote(ctx context.Context, cfg models.SyncConfig) (pulled,
 	if err := json.Unmarshal(respBody, &pullResp); err != nil {
 		return 0, 0, fmt.Errorf("invalid pull response: %w", err)
 	}
+
+	// Apply pulled records in dependency order (clients -> billings -> services -> test_results).
+	tableRank := make(map[string]int, len(TrackedTables))
+	for idx, t := range TrackedTables {
+		tableRank[t] = idx
+	}
+	sort.SliceStable(pullResp.Items, func(i, j int) bool {
+		ri, oki := tableRank[pullResp.Items[i].EntityType]
+		if !oki {
+			ri = 999
+		}
+		rj, okj := tableRank[pullResp.Items[j].EntityType]
+		if !okj {
+			rj = 999
+		}
+		return ri < rj
+	})
 
 	for _, item := range pullResp.Items {
 		if !trackedTableSet[item.EntityType] {

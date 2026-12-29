@@ -4,7 +4,8 @@ import { Billing, PaymentMode } from "@/components/billing/billing-types-payment
 import { PatientInfo } from "@/components/billing/patient-info"
 import { PaymentForm } from "@/components/payments/payment-form"
 import { PaymentHistory, PaymentStatus, PaymentHistoryResponse, PaymentItem } from "@/components/payments/payment-types"
-import { Button } from "react-bootstrap"
+import { Alert, Button, Spinner } from "react-bootstrap"
+import { ArrowLeft, ArrowRight, CheckCircle2, Clock, CreditCard, Printer } from "lucide-react"
 import { useApp } from "@/context/AppContext"
 import { customFetch, customPost } from "@/lib/api"
 import { currencyFormatter } from "@/lib/utility"
@@ -13,8 +14,6 @@ import { useState, useEffect } from "react"
 import { toast } from "sonner"
 import { buildReceiptUrl, getReceiptPreferences } from "@/lib/receipt-preferences"
 import { dailyRequestUrl } from '@/lib/laboratory-workflow'
-
-
 
 export default function PaymentPage() {
   const router = useRouter()
@@ -33,11 +32,9 @@ export default function PaymentPage() {
     return payments.reduce((sum, item) => sum + (Number(item.amount) || 0), 0)
   }
 
-
   const getRemainingAmount = (): number => {
     if (!billing) return 0
-    const currentPayment = getTotalPaid()
-    return verifiedRemainingAmount - currentPayment
+    return verifiedRemainingAmount - getTotalPaid()
   }
 
   const updatePayment = (index: number, field: keyof PaymentItem, value: string | number) => {
@@ -78,16 +75,17 @@ export default function PaymentPage() {
       })
       setPaymentHistory(response.payments)
       setPaymentStatus(response.paymentStatus)
-      setVerifiedRemainingAmount(response.paymentStatus.remainingAmount || 0);
+      setVerifiedRemainingAmount(response.paymentStatus.remainingAmount || 0)
+      setPayments([])
     } catch {
-      console.error('Failed to refresh payment data:', error)
+      console.error('Failed to refresh payment data')
     }
   }
 
   useEffect(() => {
     async function loadData() {
       try {
-        if (!billingId) return;
+        if (!billingId) return
         const [billingResponse, paymentModesResponse] = await Promise.all([
           customFetch<Billing>({ path: `/billings/billing/${billingId}` }),
           customFetch<PaymentMode[]>({ path: `/payment-modes` })
@@ -103,12 +101,12 @@ export default function PaymentPage() {
           })
           setPaymentHistory(response.payments)
           setPaymentStatus(response.paymentStatus)
-          setVerifiedRemainingAmount(response.paymentStatus.remainingAmount || 0);
+          setVerifiedRemainingAmount(response.paymentStatus.remainingAmount || 0)
         } else {
-          setVerifiedRemainingAmount(billingResponse.totalPayable || 0);
+          setVerifiedRemainingAmount(billingResponse.totalPayable || 0)
         }
       } catch {
-        setError('Failed to load data')
+        setError('Failed to load billing details')
         toast.error('Failed to load data')
       } finally {
         setLoading(false)
@@ -125,10 +123,10 @@ export default function PaymentPage() {
 
     const totalPaid = getTotalPaid()
     const remainingAmount = getRemainingAmount()
-    const projectedRemaining = Number((remainingAmount - totalPaid).toFixed(2))
+    const projectedRemaining = Number(remainingAmount.toFixed(2))
 
     if (totalPaid > verifiedRemainingAmount) {
-      toast.error(`Total payments cannot exceed the verified remaining amount (${currencyFormatter(remainingAmount)})`)
+      toast.error(`Total payments cannot exceed the verified remaining amount (${currencyFormatter(verifiedRemainingAmount)})`)
       return
     }
 
@@ -154,7 +152,6 @@ export default function PaymentPage() {
         }
       })
       toast.success('Payment successful')
-      console.log(paymentStatus)
       await refreshPaymentData()
 
       if (projectedRemaining <= 0 && billingId && getReceiptPreferences().autoPrintAfterBilling) {
@@ -165,11 +162,35 @@ export default function PaymentPage() {
     }
   }
 
+  if (loading) {
+    return (
+      <div className="pls-page-container">
+        <div className="pls-card p-5 text-center text-muted">
+          <Spinner animation="border" size="sm" className="me-2" />
+          Loading billing and payment details...
+        </div>
+      </div>
+    )
+  }
 
+  if (error || !billing) {
+    return (
+      <div className="pls-page-container">
+        <Alert variant={error ? "danger" : "secondary"} className="mb-3">
+          {error || 'Billing record not found.'}
+        </Alert>
+        <Button variant="outline-secondary" size="sm" onClick={() => router.push('/patients/transactions')}>
+          <ArrowLeft size={14} className="me-1" />
+          Back to Transactions
+        </Button>
+      </div>
+    )
+  }
 
-  if (loading) return <div className="p-3"><span className="small text-muted">Loading...</span></div>
-  if (error) return <div className="p-3 text-danger small">{error}</div>
-  if (!billing) return <div className="p-3 text-muted small">Billing not found</div>
+  const totalPayable = Number(billing.totalPayable || 0)
+  const paidSoFar = Math.max(0, totalPayable - verifiedRemainingAmount)
+  const isSettled = verifiedRemainingAmount <= 0 && totalPayable > 0
+  const isPartial = paidSoFar > 0 && verifiedRemainingAmount > 0
 
   const handlePrintReceipt = () => {
     if (!billingId) {
@@ -179,45 +200,117 @@ export default function PaymentPage() {
     window.open(buildReceiptUrl(String(billingId)), '_blank')
   }
 
-  const handleBackToTransactions = () => {
-    router.push('/patients/transactions')
-  }
-
   return (
-    <div className="p-3">
-      <div className="d-flex gap-2 mb-3">
-        <Button onClick={handlePrintReceipt} variant="outline-secondary" size="sm">
-          Print Receipt
-        </Button>
-        <Button onClick={handleBackToTransactions} variant="outline-secondary" size="sm">
-          Back
-        </Button>
-        <Button onClick={() => router.push(dailyRequestUrl(String(billingId)))} variant="primary" size="sm">Continue to Laboratory</Button>
-      </div>
-      <div>
-        <div className="mb-2">
-          <PatientInfo patientId={billing.patientId} />
+    <div className="pls-page-container">
+      {/* Header & Actions */}
+      <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <div>
+          <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
+            <h1 className="h4 fw-bold mb-0 d-flex align-items-center gap-2">
+              <CreditCard size={20} />
+              Payment &amp; Settlement
+            </h1>
+            <span className="badge bg-secondary-subtle text-secondary border border-secondary-subtle">
+              {String(billingId)}
+            </span>
+            {isSettled ? (
+              <span className="badge bg-success d-inline-flex align-items-center gap-1">
+                <CheckCircle2 size={12} /> Paid
+              </span>
+            ) : isPartial ? (
+              <span className="badge bg-warning text-dark d-inline-flex align-items-center gap-1">
+                <Clock size={12} /> Partial
+              </span>
+            ) : (
+              <span className="badge bg-danger d-inline-flex align-items-center gap-1">
+                <Clock size={12} /> Pending
+              </span>
+            )}
+          </div>
+          <div className="small text-muted">
+            Record payments, print receipt, or continue straight to laboratory requests.
+          </div>
         </div>
-        <div className="mb-3">
+
+        <div className="d-flex flex-wrap gap-2">
+          <Button onClick={() => router.push('/patients/transactions')} variant="outline-secondary" size="sm">
+            <ArrowLeft size={14} className="me-1" />
+            Back
+          </Button>
+          <Button onClick={handlePrintReceipt} variant="outline-primary" size="sm">
+            <Printer size={14} className="me-1" />
+            Print Receipt
+          </Button>
+          <Button onClick={() => router.push(dailyRequestUrl(String(billingId)))} variant="primary" size="sm">
+            Continue to Laboratory
+            <ArrowRight size={14} className="ms-1" />
+          </Button>
+        </div>
+      </div>
+
+      {/* KPI Summary Strip */}
+      <div className="row g-3 mb-3">
+        <div className="col-12 col-sm-4">
+          <div className="pls-card p-3 h-100">
+            <div className="small text-muted text-uppercase fw-semibold" style={{ fontSize: '0.72rem' }}>
+              Total Payable
+            </div>
+            <div className="h4 fw-bold mb-0 mt-1" style={{ fontVariantNumeric: 'tabular-nums' }}>
+              {currencyFormatter(totalPayable)}
+            </div>
+          </div>
+        </div>
+        <div className="col-12 col-sm-4">
+          <div className="pls-card p-3 h-100">
+            <div className="small text-muted text-uppercase fw-semibold" style={{ fontSize: '0.72rem' }}>
+              Paid So Far
+            </div>
+            <div className="h4 fw-bold mb-0 mt-1 text-success" style={{ fontVariantNumeric: 'tabular-nums' }}>
+              {currencyFormatter(paidSoFar)}
+            </div>
+          </div>
+        </div>
+        <div className="col-12 col-sm-4">
+          <div className="pls-card p-3 h-100">
+            <div className="small text-muted text-uppercase fw-semibold" style={{ fontSize: '0.72rem' }}>
+              Balance Due
+            </div>
+            <div
+              className={`h4 fw-bold mb-0 mt-1 ${verifiedRemainingAmount > 0 ? 'text-danger' : 'text-success'}`}
+              style={{ fontVariantNumeric: 'tabular-nums' }}
+            >
+              {currencyFormatter(verifiedRemainingAmount)}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main 2-Column Responsive Layout */}
+      <div className="row g-3 align-items-start">
+        <div className="col-12 col-lg-4 d-flex flex-column gap-3">
+          <PatientInfo patientId={billing.patientId} />
           <BillingInfo billing={billing} />
         </div>
-
-        <PaymentForm
-          paymentModes={paymentModes}
-          payments={payments}
-          paymentHistory={paymentHistory}
-          remainingAmount={getRemainingAmount()}
-          totalPaid={getTotalPaid()}
-          onAddPayment={addPaymentMethod}
-          onRemovePayment={removePaymentMethod}
-          onUpdatePayment={updatePayment}
-          onConfirmPayment={handlePayment}
-          isMobilePayment={isMobilePayment}
-          isPaymentDisabled={verifiedRemainingAmount > 0 ? false : true}
-          employeeid={employeeid}
-          isPartialPayment={true}
-          verifiedRemainingAmount={verifiedRemainingAmount}
-        />
+        <div className="col-12 col-lg-8">
+          <div className="pls-card p-3">
+            <PaymentForm
+              paymentModes={paymentModes}
+              payments={payments}
+              paymentHistory={paymentHistory}
+              remainingAmount={getRemainingAmount()}
+              totalPaid={getTotalPaid()}
+              onAddPayment={addPaymentMethod}
+              onRemovePayment={removePaymentMethod}
+              onUpdatePayment={updatePayment}
+              onConfirmPayment={handlePayment}
+              isMobilePayment={isMobilePayment}
+              isPaymentDisabled={verifiedRemainingAmount > 0 ? false : true}
+              employeeid={employeeid}
+              isPartialPayment={true}
+              verifiedRemainingAmount={verifiedRemainingAmount}
+            />
+          </div>
+        </div>
       </div>
     </div>
   )
