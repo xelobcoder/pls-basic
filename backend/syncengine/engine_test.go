@@ -172,3 +172,56 @@ func TestTwoWritersSameAutoIncrementIDNoCollision(t *testing.T) {
 		t.Fatalf("unexpected merged records: %+v", all)
 	}
 }
+
+func TestStaleBillingSnapshotDoesNotZeroTotals(t *testing.T) {
+	db, err := config.OpenSQLite(t.TempDir() + "/billing-sync.sqlite")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sqlDB, dbErr := db.DB(); dbErr == nil {
+		defer sqlDB.Close()
+	}
+	if err := config.MigrateSQLite(db); err != nil {
+		t.Fatal(err)
+	}
+	skipCtx := WithSkipOutbox(context.Background())
+
+	// Seed a patient, billing, service (70), and payment (70).
+	if err := db.WithContext(skipCtx).Create(&models.Client{PatientID: "PAT-99", FirstName: "Kojo", LastName: "Owusu", Gender: "male"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	bill := models.Billing{PatientID: "PAT-99", BillingDate: time.Now().UTC(), TotalPayable: 70, TotalPaid: 70}
+	if err := db.WithContext(skipCtx).Create(&bill).Error; err != nil {
+		t.Fatal(err)
+	}
+	_ = db.WithContext(skipCtx).Table("billings").Where("id = ?", bill.ID).Update("sync_id", "bill-uuid-99").Error
+	if err := db.WithContext(skipCtx).Create(&models.Service{PatientID: "PAT-99", BillingID: bill.BillingID, TestID: "1001", Price: 70}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.WithContext(skipCtx).Create(&models.PaymentMode{ID: 1, Name: "Cash"}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.WithContext(skipCtx).Create(&models.PaymentHistory{BillingID: bill.BillingID, TransactionType: "CREDIT", PaymentModeID: 1, Amount: 70}).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	// Simulate pulling a stale initial AfterCreate billing snapshot with total_payable=0, total_paid=0.
+	stale := PullItem{
+		EntityType: "billings",
+		EntityID:   "bill-uuid-99",
+		Operation:  "upsert",
+		Payload:    json.RawMessage(`{"sync_id":"bill-uuid-99","billing_id":"` + bill.BillingID + `","patient_id":"PAT-99","total_payable":0,"total_paid":0,"total_refunded":0}`),
+		UpdatedAt:  time.Now().UTC(),
+	}
+	if err := applyRemoteItem(db.WithContext(skipCtx), stale); err != nil {
+		t.Fatalf("applyRemoteItem failed: %v", err)
+	}
+
+	var refreshed models.Billing
+	if err := db.Where("billing_id = ?", bill.BillingID).First(&refreshed).Error; err != nil {
+		t.Fatal(err)
+	}
+	if refreshed.TotalPayable != 70 || refreshed.TotalPaid != 70 {
+		t.Fatalf("expected totals preserved at 70/70, got payable=%.2f paid=%.2f", refreshed.TotalPayable, refreshed.TotalPaid)
+	}
+}

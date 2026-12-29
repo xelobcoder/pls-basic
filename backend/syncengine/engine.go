@@ -585,6 +585,25 @@ func applyRemoteItem(db *gorm.DB, item PullItem) error {
 		}
 	}
 
+	// Never allow a stale remote billings snapshot (e.g. from initial AfterCreate) to overwrite
+	// locally computed totals when services or payments already exist for this billing_id.
+	var affectedBillingID string
+	switch item.EntityType {
+	case "billings":
+		if bid, ok := row["billing_id"].(string); ok {
+			affectedBillingID = strings.TrimSpace(bid)
+		}
+		// Never blindly overwrite totals on update; recompute them from services/payment_histories afterward.
+		delete(row, "total_paid")
+		delete(row, "total_payable")
+		delete(row, "total_refunded")
+	case "services", "payment_histories":
+		if bid, ok := row["billing_id"].(string); ok {
+			affectedBillingID = strings.TrimSpace(bid)
+		}
+	}
+
+	var applyErr error
 	if hasSyncIDCol && syncID != "" {
 		row["sync_id"] = syncID
 		var count int64
@@ -594,22 +613,80 @@ func applyRemoteItem(db *gorm.DB, item PullItem) error {
 		if count > 0 {
 			// Keep existing local auto-increment id intact when updating by sync_id.
 			delete(row, "id")
-			return db.Table(item.EntityType).Where("sync_id = ?", syncID).Updates(row).Error
+			applyErr = db.Table(item.EntityType).Where("sync_id = ?", syncID).Updates(row).Error
+		} else {
+			// New remote record: strip remote auto-increment id so SQLite assigns a conflict-free local id!
+			delete(row, "id")
+			applyErr = db.Table(item.EntityType).Create(row).Error
 		}
-		// New remote record: strip remote auto-increment id so SQLite assigns a conflict-free local id!
-		delete(row, "id")
-		return db.Table(item.EntityType).Create(row).Error
+	} else {
+		// Backward compatibility for legacy records without sync_id.
+		var count int64
+		if err := db.Table(item.EntityType).Where("id = ?", item.EntityID).Count(&count).Error; err != nil {
+			return err
+		}
+		if count > 0 {
+			applyErr = db.Table(item.EntityType).Where("id = ?", item.EntityID).Updates(row).Error
+		} else {
+			applyErr = db.Table(item.EntityType).Create(row).Error
+		}
+	}
+	if applyErr != nil {
+		return applyErr
 	}
 
-	// Backward compatibility for legacy records without sync_id.
-	var count int64
-	if err := db.Table(item.EntityType).Where("id = ?", item.EntityID).Count(&count).Error; err != nil {
-		return err
+	// Recompute authoritative billing totals whenever a billing, service, or payment is synced.
+	if affectedBillingID != "" {
+		recomputeBillingTotalsFromDB(db, affectedBillingID)
 	}
-	if count > 0 {
-		return db.Table(item.EntityType).Where("id = ?", item.EntityID).Updates(row).Error
+	return nil
+}
+
+func recomputeBillingTotalsFromDB(db *gorm.DB, billingID string) {
+	var billing models.Billing
+	if err := db.Where("billing_id = ?", billingID).First(&billing).Error; err != nil {
+		return
 	}
-	return db.Table(item.EntityType).Create(row).Error
+	var svcTotals struct {
+		TotalPayable  float64
+		TotalRefunded float64
+	}
+	db.Model(&models.Service{}).
+		Where("billing_id = ?", billingID).
+		Select("COALESCE(SUM(price), 0) as total_payable, COALESCE(SUM(refund_amount), 0) as total_refunded").
+		Scan(&svcTotals)
+
+	var payTotals struct {
+		TotalPaid     float64
+		TotalRefunded float64
+	}
+	db.Model(&models.PaymentHistory{}).
+		Where("billing_id = ?", billingID).
+		Select(`COALESCE(SUM(CASE WHEN transaction_type = 'DEBIT' THEN -amount ELSE amount END), 0) as total_paid,
+		        COALESCE(SUM(CASE WHEN transaction_type = 'DEBIT' THEN amount ELSE 0 END), 0) as total_refunded`).
+		Scan(&payTotals)
+
+	payable := svcTotals.TotalPayable - billing.TotalDiscount
+	if payable < 0 {
+		payable = 0
+	}
+	refunded := payTotals.TotalRefunded
+	if svcTotals.TotalRefunded > refunded {
+		refunded = svcTotals.TotalRefunded
+	}
+	updates := map[string]any{
+		"total_payable":  payable,
+		"total_paid":     payTotals.TotalPaid,
+		"total_refunded": refunded,
+	}
+	if billing.Status != models.BillingStatusTerminated {
+		if payable <= 0 || payTotals.TotalPaid >= payable-0.005 {
+			updates["status"] = models.BillingStatusCompleted
+		} else {
+			updates["status"] = models.BillingStatusInitiated
+		}
+	}
+	_ = db.Model(&models.Billing{}).Where("billing_id = ?", billingID).Updates(updates).Error
 }
 
 // QueueFullSnapshot enqueues all existing local records across TrackedTables for initial upload.
