@@ -46,6 +46,7 @@ func NewEngine(db *gorm.DB) *Engine {
 type SyncStatus struct {
 	Config        models.SyncConfig `json:"config"`
 	HasAPIKey     bool              `json:"hasApiKey"`
+	APIKeyPreview string            `json:"apiKeyPreview"`
 	PendingCount  int64             `json:"pendingCount"`
 	FailedCount   int64             `json:"failedCount"`
 	SyncedCount   int64             `json:"syncedCount"`
@@ -143,6 +144,11 @@ func (e *Engine) Status() (SyncStatus, error) {
 	var st SyncStatus
 	st.Config = cfg
 	st.HasAPIKey = cfg.APIKey != ""
+	if len(cfg.APIKey) >= 12 {
+		st.APIKeyPreview = cfg.APIKey[:12] + "..." + cfg.APIKey[len(cfg.APIKey)-4:]
+	} else if cfg.APIKey != "" {
+		st.APIKeyPreview = "****"
+	}
 	ctx := WithSkipOutbox(context.Background())
 	e.db.WithContext(ctx).Model(&models.SyncOutbox{}).Where("status = ?", "pending").Count(&st.PendingCount)
 	e.db.WithContext(ctx).Model(&models.SyncOutbox{}).Where("status = ?", "failed").Count(&st.FailedCount)
@@ -209,9 +215,14 @@ func (e *Engine) SyncNow(ctx context.Context) (SyncSummary, error) {
 		"updated_at": now,
 	}
 	if pushErr != nil {
-		summary.Status = "offline"
+		if strings.Contains(pushErr.Error(), "HTTP 401") || strings.Contains(pushErr.Error(), "HTTP 403") {
+			summary.Status = "error"
+			updates["last_status"] = "error"
+		} else {
+			summary.Status = "offline"
+			updates["last_status"] = "offline"
+		}
 		summary.Error = pushErr.Error()
-		updates["last_status"] = "offline"
 		updates["last_error"] = pushErr.Error()
 	} else if pullErr != nil {
 		summary.Status = "partial"

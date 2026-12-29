@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Alert, Button, Form, Spinner, Tab, Tabs } from 'react-bootstrap'
-import { AlertTriangle, CheckCircle2, Cloud, CloudOff, Database, RefreshCw, RotateCcw, Save } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Cloud, CloudOff, Database, Eye, EyeOff, RefreshCw, RotateCcw, Save } from 'lucide-react'
 import { toast } from 'sonner'
 import { customFetch, customPost, customPut } from '@/lib/api'
 import { useApp } from '@/context/AppContext'
@@ -22,6 +22,7 @@ interface SyncConfig {
 interface SyncStatusResponse {
   config: SyncConfig
   hasApiKey: boolean
+  apiKeyPreview?: string
   pendingCount: number
   failedCount: number
   syncedCount: number
@@ -69,6 +70,7 @@ export default function CloudSyncSettingsPage() {
   const [remoteUrl, setRemoteUrl] = useState('')
   const [facilityId, setFacilityId] = useState('')
   const [apiKey, setApiKey] = useState('')
+  const [showApiKey, setShowApiKey] = useState(false)
   const [intervalSeconds, setIntervalSeconds] = useState(60)
 
   const loadAll = useCallback(async () => {
@@ -261,15 +263,15 @@ export default function CloudSyncSettingsPage() {
                   onChange={(e) => setEnabled(e.target.checked)}
                 />
               </div>
-              <div className="col-md-5">
+              <div className="col-md-4">
                 <Form.Label className="small fw-semibold">Remote Sync API URL</Form.Label>
                 <Form.Control
-                  placeholder="https://cloud.example.com"
+                  placeholder="https://pls-basic-sync.primelabsys.com"
                   value={remoteUrl}
                   onChange={(e) => setRemoteUrl(e.target.value)}
                 />
               </div>
-              <div className="col-md-3">
+              <div className="col-md-2">
                 <Form.Label className="small fw-semibold">Facility ID</Form.Label>
                 <Form.Control
                   placeholder="e.g. FAC-001"
@@ -286,16 +288,26 @@ export default function CloudSyncSettingsPage() {
                   onChange={(e) => setIntervalSeconds(Number(e.target.value))}
                 />
               </div>
-              <div className="col-md-2">
+              <div className="col-md-4">
                 <Form.Label className="small fw-semibold">
-                  API Key {status?.hasApiKey ? <span className="text-success">(saved)</span> : null}
+                  API Key {status?.hasApiKey ? <span className="text-success">(saved: <code>{status.apiKeyPreview || 'configured'}</code>)</span> : null}
                 </Form.Label>
-                <Form.Control
-                  type="password"
-                  placeholder={status?.hasApiKey ? 'Unchanged' : 'Enter key'}
-                  value={apiKey}
-                  onChange={(e) => setApiKey(e.target.value)}
-                />
+                <div className="input-group">
+                  <Form.Control
+                    type={showApiKey ? 'text' : 'password'}
+                    placeholder={status?.hasApiKey ? 'Paste new key to replace' : 'Paste pls_sync_... key'}
+                    value={apiKey}
+                    onChange={(e) => setApiKey(e.target.value)}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline-secondary"
+                    onClick={() => setShowApiKey((v) => !v)}
+                    title={showApiKey ? 'Hide API key' : 'Show API key'}
+                  >
+                    {showApiKey ? <EyeOff size={14} /> : <Eye size={14} />}
+                  </Button>
+                </div>
               </div>
             </div>
             <div className="d-flex flex-wrap align-items-center gap-2 mt-3">
