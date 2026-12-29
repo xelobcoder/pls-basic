@@ -27,6 +27,10 @@ func TestOfflineOutboxPushPullAndConflict(t *testing.T) {
 	}
 
 	engine := NewEngine(db)
+	// Enable hybrid mode before testing offline outbox recording.
+	if _, err := engine.UpdateConfig(true, "", "secret-key", "FAC-001", 60); err != nil {
+		t.Fatal(err)
+	}
 
 	// 1. Offline write automatically records into sync_outbox inside the same transaction.
 	tmpl := models.UltrasoundTemplate{

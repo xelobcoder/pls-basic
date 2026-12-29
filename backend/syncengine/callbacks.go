@@ -7,11 +7,24 @@ import (
 	"log"
 	"reflect"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
+
+var syncEnabled atomic.Bool
+
+// SetSyncEnabled toggles whether database mutations are queued into sync_outbox (hybrid mode).
+func SetSyncEnabled(enabled bool) {
+	syncEnabled.Store(enabled)
+}
+
+// IsSyncEnabled reports whether hybrid outbox queueing is active.
+func IsSyncEnabled() bool {
+	return syncEnabled.Load()
+}
 
 type skipOutboxKey struct{}
 
@@ -77,6 +90,9 @@ func RegisterCallbacks(db *gorm.DB) error {
 }
 
 func recordMutation(tx *gorm.DB, operation string) {
+	if !syncEnabled.Load() {
+		return
+	}
 	if tx == nil || tx.Error != nil || tx.Statement == nil || tx.Statement.Schema == nil {
 		return
 	}

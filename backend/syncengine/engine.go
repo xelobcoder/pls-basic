@@ -32,11 +32,15 @@ type Engine struct {
 }
 
 func NewEngine(db *gorm.DB) *Engine {
-	return &Engine{
+	e := &Engine{
 		db:     db,
 		client: &http.Client{Timeout: 30 * time.Second},
 		wakeCh: make(chan struct{}, 1),
 	}
+	if cfg, err := e.GetConfig(); err == nil {
+		SetSyncEnabled(cfg.Enabled)
+	}
+	return e
 }
 
 type SyncStatus struct {
@@ -125,6 +129,9 @@ func (e *Engine) UpdateConfig(enabled bool, remoteURL, apiKey, facilityID string
 	}
 	cfg.UpdatedAt = time.Now().UTC()
 	err = e.db.WithContext(WithSkipOutbox(context.Background())).Save(&cfg).Error
+	if err == nil {
+		SetSyncEnabled(cfg.Enabled)
+	}
 	return cfg, err
 }
 

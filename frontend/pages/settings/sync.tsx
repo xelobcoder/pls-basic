@@ -256,7 +256,7 @@ export default function CloudSyncSettingsPage() {
                 <Form.Check
                   type="switch"
                   id="sync-enabled-switch"
-                  label="Enable automatic background synchronization when internet is available"
+                  label="Enable Hybrid Mode (queue local changes and sync automatically when online). Leave OFF for online-only installations."
                   checked={enabled}
                   onChange={(e) => setEnabled(e.target.checked)}
                 />
