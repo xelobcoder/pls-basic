@@ -29,6 +29,8 @@ func main() {
 	backup := flag.String("backup", "", "Create a verified SQLite backup at a new absolute path")
 	restore := flag.String("restore", "", "Restore a SQLite backup to a new database file")
 	destination := flag.String("destination", "", "New absolute database path for restore; never overwrites")
+	factoryReset := flag.Bool("factory-reset", false, "Clear all login credentials and operational data while preserving master catalogue tables")
+	confirmReset := flag.Bool("confirm", false, "Required confirmation flag for --factory-reset")
 	flag.Parse()
 	if *restore != "" {
 		if err := config.RestoreSQLite(*restore, *destination); err != nil {
@@ -48,6 +50,17 @@ func main() {
 			log.Fatal(err)
 		}
 		fmt.Println("Database backup created and verified.")
+		return
+	}
+	if *factoryReset {
+		backupPath, err := config.FactoryReset(db, *confirmReset)
+		if err != nil {
+			log.Fatal(err)
+		}
+		if backupPath != "" {
+			fmt.Printf("Verified backup created at: %s\n", backupPath)
+		}
+		fmt.Println("Factory reset complete. Master catalogue preserved. Restart the app to open first-run setup.")
 		return
 	}
 	if err := utils.InitializeSigningKey(db); err != nil {
