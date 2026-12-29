@@ -16,6 +16,7 @@ type DailyRequestFilter struct {
 	FilterType    string
 	Query         string
 	Sort          string
+	Department    string
 }
 
 type DailyRequest struct {
@@ -30,9 +31,19 @@ type DailyRequest struct {
 }
 
 func (r *BillingRepository) DailyRequests(page, count int, filter DailyRequestFilter) ([]DailyRequest, int64, error) {
+	dept := strings.ToLower(strings.TrimSpace(filter.Department))
+	serviceExistsClause := "EXISTS (SELECT 1 FROM services LEFT JOIN test_panels ON test_panels.test_id = services.test_id LEFT JOIN test_categories ON test_categories.ID = test_panels.category WHERE services.billing_id = billings.billing_id AND services.refunded = ? AND COALESCE(test_panels.is_service, 0) = 0"
+	switch dept {
+	case "lab":
+		serviceExistsClause += " AND LOWER(COALESCE(test_categories.CATEGORY, '')) NOT LIKE '%ultrasound%'"
+	case "imaging":
+		serviceExistsClause += " AND LOWER(COALESCE(test_categories.CATEGORY, '')) LIKE '%ultrasound%'"
+	}
+	serviceExistsClause += ")"
+
 	query := r.db.Model(&models.Billing{}).
 		Joins("LEFT JOIN clients ON clients.patient_id = billings.patient_id").
-		Where("EXISTS (SELECT 1 FROM services LEFT JOIN test_panels ON test_panels.test_id = services.test_id WHERE services.billing_id = billings.billing_id AND services.refunded = ? AND COALESCE(test_panels.is_service, 0) = 0)", false)
+		Where(serviceExistsClause, false)
 	if !filter.StartDate.IsZero() {
 		query = query.Where("billings.billing_date >= ?", filter.StartDate)
 	}
@@ -50,7 +61,15 @@ func (r *BillingRepository) DailyRequests(page, count int, filter DailyRequestFi
 		query = query.Where("billings.status = ?", models.BillingStatusTerminated)
 	}
 	if filter.ResultStatus != "" && filter.ResultStatus != "all" {
-		query = query.Where("EXISTS (SELECT 1 FROM services LEFT JOIN test_results ON test_results.serviceid = services.id WHERE services.billing_id = billings.billing_id AND services.refunded = ? AND COALESCE(test_results.status, 'pending') = ?)", false, filter.ResultStatus)
+		statusClause := "EXISTS (SELECT 1 FROM services LEFT JOIN test_panels ON test_panels.test_id = services.test_id LEFT JOIN test_categories ON test_categories.ID = test_panels.category LEFT JOIN test_results ON test_results.serviceid = services.id WHERE services.billing_id = billings.billing_id AND services.refunded = ? AND COALESCE(test_panels.is_service, 0) = 0 AND COALESCE(test_results.status, 'pending') = ?"
+		switch dept {
+		case "lab":
+			statusClause += " AND LOWER(COALESCE(test_categories.CATEGORY, '')) NOT LIKE '%ultrasound%'"
+		case "imaging":
+			statusClause += " AND LOWER(COALESCE(test_categories.CATEGORY, '')) LIKE '%ultrasound%'"
+		}
+		statusClause += ")"
+		query = query.Where(statusClause, false, filter.ResultStatus)
 	}
 	if filter.Query != "" {
 		term := "%" + strings.ToLower(filter.Query) + "%"
@@ -80,10 +99,18 @@ func (r *BillingRepository) DailyRequests(page, count int, filter DailyRequestFi
 	}
 	var bills []models.Billing
 	err := query.Select("billings.*").Preload("Client").Preload("Services", func(tx *gorm.DB) *gorm.DB {
-		return tx.Select("services.*, test_panels.name as panel_name, test_categories.CATEGORY as category_name, COALESCE(test_results.status, 'pending') as result_status").
+		q := tx.Select("services.*, test_panels.name as panel_name, test_categories.CATEGORY as category_name, COALESCE(test_results.status, 'pending') as result_status").
 			Joins("LEFT JOIN test_panels ON test_panels.test_id = services.test_id").
 			Joins("LEFT JOIN test_categories ON test_categories.ID = test_panels.category").
-			Joins("LEFT JOIN test_results ON test_results.serviceid = services.id").Where("services.refunded = ?", false).Order("services.id ASC")
+			Joins("LEFT JOIN test_results ON test_results.serviceid = services.id").
+			Where("services.refunded = ?", false)
+		switch dept {
+		case "lab":
+			q = q.Where("LOWER(COALESCE(test_categories.CATEGORY, '')) NOT LIKE '%ultrasound%'")
+		case "imaging":
+			q = q.Where("LOWER(COALESCE(test_categories.CATEGORY, '')) LIKE '%ultrasound%'")
+		}
+		return q.Order("services.id ASC")
 	}).Order(order).Offset((page - 1) * count).Limit(count).Find(&bills).Error
 	if err != nil {
 		return nil, 0, err

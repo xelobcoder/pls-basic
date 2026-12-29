@@ -120,8 +120,14 @@ func TestReportSettingsMigrationFromV4(t *testing.T) {
 		t.Fatal(err)
 	}
 	var version int
-	if err := db.Raw("SELECT MAX(version) FROM schema_migrations").Scan(&version).Error; err != nil || version != 9 {
+	if err := db.Raw("SELECT MAX(version) FROM schema_migrations").Scan(&version).Error; err != nil || version != 11 {
 		t.Fatalf("schema version=%d error=%v", version, err)
+	}
+	if !db.Migrator().HasTable("ultrasound_templates") {
+		t.Fatal("ultrasound_templates table was not created")
+	}
+	if !db.Migrator().HasTable("sync_outbox") {
+		t.Fatal("sync_outbox table was not created")
 	}
 	if !db.Migrator().HasTable("report_settings") {
 		t.Fatal("report settings table was not created")

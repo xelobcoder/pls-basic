@@ -6,10 +6,10 @@
     "test": "node --test scripts/*.test.cjs",
     "desktop:prepare": "node scripts/prepare-desktop.cjs",
     "desktop:build": "tauri build",
-    "start": "next start -p 1111",
+    "start": "next start -p 3000",
     "build": "next build --turbo",
     "lint": "next lint",
-    "dev": "next dev --turbo -p 1111",
+    "dev": "next dev --turbo -p 3000",
     "tauri:dev": "tauri dev",
     "clean:build": "rm -rf .next && rm -rf src-tauri/target"
   },

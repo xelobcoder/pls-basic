@@ -145,10 +145,10 @@ func MigrateSQLite(db *gorm.DB) error {
 		if err := tx.Raw("SELECT MAX(version) FROM schema_migrations").Scan(&version).Error; err != nil {
 			return err
 		}
-		if version > 9 {
+		if version > 11 {
 			return fmt.Errorf("database schema is newer than this application; install the newer application")
 		}
-		if version == 9 {
+		if version == 11 {
 			return nil
 		}
 		if version == 0 {
@@ -285,6 +285,29 @@ func MigrateSQLite(db *gorm.DB) error {
 		}
 		if version < 9 {
 			if err := tx.Exec("INSERT INTO schema_migrations (version) VALUES (9)").Error; err != nil {
+				return err
+			}
+		}
+		if err := tx.AutoMigrate(&models.UltrasoundTemplate{}); err != nil {
+			return fmt.Errorf("schema upgrade aborted while creating ultrasound_templates table: %w", err)
+		}
+		if version < 10 {
+			if err := tx.Exec("INSERT INTO schema_migrations (version) VALUES (10)").Error; err != nil {
+				return err
+			}
+		}
+		if err := tx.AutoMigrate(
+			&models.SyncConfig{},
+			&models.SyncOutbox{},
+			&models.SyncConflict{},
+		); err != nil {
+			return fmt.Errorf("schema upgrade aborted while creating sync tables: %w", err)
+		}
+		if err := tx.Exec("INSERT OR IGNORE INTO sync_config (id, enabled, interval_seconds, last_status, updated_at) VALUES (1, 0, 60, 'idle', CURRENT_TIMESTAMP)").Error; err != nil {
+			return err
+		}
+		if version < 11 {
+			if err := tx.Exec("INSERT INTO schema_migrations (version) VALUES (11)").Error; err != nil {
 				return err
 			}
 		}

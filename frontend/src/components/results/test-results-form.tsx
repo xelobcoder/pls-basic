@@ -4,6 +4,7 @@ import { useForm, SubmitHandler } from "react-hook-form"
 import { LinkedDrug, TestCreationRule, TestResults } from '@/components/results/types'
 import entryStyles from './test-results-form.module.css'
 import { Save, ArrowLeft, ShieldCheck } from 'lucide-react'
+import { RichTextEditor } from '@/components/editor/RichTextEditor'
 
 interface TestResultsFormProps {
 	testRules: TestCreationRule[]
@@ -407,7 +408,7 @@ export function TestResultsForm({
 	const handleEnterNavigation = (event: React.KeyboardEvent<HTMLFormElement>) => {
 		if (event.key !== 'Enter') return
 		const target = event.target as HTMLElement | null
-		if (!target || target.tagName === 'TEXTAREA' || target.tagName === 'BUTTON') return
+		if (!target || target.tagName === 'TEXTAREA' || target.tagName === 'BUTTON' || target.isContentEditable || target.closest('.ck-editor')) return
 		event.preventDefault()
 		const focusables = Array.from(
 			event.currentTarget.querySelectorAll<HTMLElement>(
@@ -456,12 +457,11 @@ export function TestResultsForm({
 								<input type="hidden" {...methods.register(`results.${index}.textReference`)} />
 								<input type="hidden" {...methods.register(`results.${index}.options`)} />
 								<input type="hidden" {...methods.register(`results.${index}.plain`)} />
-								<Form.Control
-									as="textarea"
-									rows={5}
-									id={`test-${rule.id}`}
+								<RichTextEditor
+									value={methods.watch(`results.${index}.value`) || ''}
+									onChange={(html) => methods.setValue(`results.${index}.value`, html, { shouldDirty: true })}
 									placeholder={`Enter findings for ${rule.name}...`}
-									{...methods.register(`results.${index}.value`)}
+									minHeight={180}
 								/>
 							</div>
 						))}

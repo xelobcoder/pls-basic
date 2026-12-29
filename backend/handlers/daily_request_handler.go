@@ -12,7 +12,7 @@ func (h *BillingHandler) DailyRequests(c *fiber.Ctx) error {
 	if page < 1 || count < 1 || count > 1000 {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Use page >= 1 and count between 1 and 1000"})
 	}
-	filter := repository.DailyRequestFilter{PaymentStatus: c.Query("paymentStatus", "all"), ResultStatus: c.Query("resultStatus", "all"), FilterType: c.Query("filterType"), Query: c.Query("q"), Sort: c.Query("sort")}
+	filter := repository.DailyRequestFilter{PaymentStatus: c.Query("paymentStatus", "all"), ResultStatus: c.Query("resultStatus", "all"), FilterType: c.Query("filterType"), Query: c.Query("q"), Sort: c.Query("sort"), Department: c.Query("department")}
 	for _, field := range []struct {
 		name        string
 		destination *time.Time

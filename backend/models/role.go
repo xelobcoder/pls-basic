@@ -8,8 +8,9 @@ const (
 	Scientist  RoleType = "scientist"
 	Admin      RoleType = "admin"
 	Manager    RoleType = "manager"
-	FrontDesk  RoleType = "frontdesk"
-	SuperAdmin RoleType = "superadmin"
+	FrontDesk   RoleType = "frontdesk"
+	Sonographer RoleType = "sonographer"
+	SuperAdmin  RoleType = "superadmin"
 	Developer  RoleType = "developer"
 )
 

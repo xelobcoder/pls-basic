@@ -131,9 +131,13 @@ function AuthenticatedShell({ Component, pageProps }: AuthenticatedShellProps) {
         return <Component {...pageProps} />;
     }
 
+    const hideSidebar =
+        router.pathname === '/operations/visit' ||
+        router.pathname === '/imaging/result/[serviceid]';
+
     return (
         <SidebarProvider>
-            <DashboardLayout showSidebar={router.pathname !== '/operations/visit'}>
+            <DashboardLayout showSidebar={!hideSidebar}>
                 <Component {...pageProps} />
             </DashboardLayout>
         </SidebarProvider>

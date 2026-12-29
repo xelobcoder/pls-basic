@@ -81,7 +81,7 @@ export default function Page() {
     let active = true
     setLoading(true)
     setError('')
-    customFetch<{ data: DailyRequest[]; total: number }>({ path: '/billings/daily-requests', params: { ...applied, ...pagination } })
+    customFetch<{ data: DailyRequest[]; total: number }>({ path: '/billings/daily-requests', params: { ...applied, ...pagination, department: 'lab' } })
       .then(response => {
         if (!active) return
         setRequests(response.data)

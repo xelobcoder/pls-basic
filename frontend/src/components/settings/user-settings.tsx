@@ -17,6 +17,7 @@ export enum RoleType {
   Admin = "admin",
   Manager = "manager",
   FrontDesk = "frontdesk",
+  Sonographer = "sonographer",
   SuperAdmin = "superadmin",
   Developer = "developer"
 }
@@ -34,7 +35,7 @@ export interface Role {
 export const roleFormSchema = z.object({
   id: z.number().optional(),
   username: z.string().min(2, "Username must be at least 2 characters"),
-  role: z.enum(["scientist", "admin", "manager", "frontdesk", "developer"]),
+  role: z.enum(["scientist", "admin", "manager", "frontdesk", "sonographer", "developer"]),
   password: z
     .string()
     .refine(
@@ -126,6 +127,7 @@ export default function UserSettings() {
     [RoleType.Admin]: "Admin",
     [RoleType.Manager]: "Manager",
     [RoleType.FrontDesk]: "Front Desk",
+    [RoleType.Sonographer]: "Sonographer",
     [RoleType.SuperAdmin]: "Super Admin",
     [RoleType.Developer]: "Developer",
   }

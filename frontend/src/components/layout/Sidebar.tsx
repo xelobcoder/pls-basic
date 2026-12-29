@@ -8,15 +8,18 @@ import {
   BarChart3,
   Building2,
   ClipboardList,
+  Cloud,
   Database,
   DollarSign,
   FileCheck2,
+  FileText,
   FlaskConical,
   Home,
   Palette,
   Pill,
   Printer,
   Receipt,
+  Scan,
   Settings,
   Stethoscope,
   Tags,
@@ -70,6 +73,14 @@ const navGroups: NavGroup[] = [
     ],
   },
   {
+    id: 'imaging',
+    name: 'Imaging',
+    items: [
+      { name: 'Imaging Queue', href: '/imaging', icon: Scan },
+      { name: 'Ultrasound Templates', href: '/imaging/templates', icon: FileText },
+    ],
+  },
+  {
     id: 'billing',
     name: 'Billing',
     items: [
@@ -92,6 +103,7 @@ const navGroups: NavGroup[] = [
       { name: 'Facility Profile', href: '/settings/facility-profile', icon: Building2 },
       { name: 'Report Settings', href: '/settings/report-settings', icon: FileCheck2, adminOnly: true },
       { name: 'Printing Preferences', href: '/settings/printing', icon: Printer },
+      { name: 'Cloud Sync', href: '/settings/sync', icon: Cloud, managerOrAdminOnly: true },
       { name: 'Settings', href: '/settings', icon: Settings, exact: true },
     ].filter((item, index, arr) => arr.findIndex(other => other.href === item.href) === index),
   },
@@ -108,6 +120,9 @@ function isItemActive(pathname: string | null, item: NavLinkItem): boolean {
   }
   if (item.href === '/operations') {
     return pathname === '/operations' || pathname.startsWith('/operations/')
+  }
+  if (item.href === '/imaging') {
+    return pathname === '/imaging' || pathname.startsWith('/imaging/result/')
   }
   return pathname === item.href || pathname.startsWith(`${item.href}/`)
 }

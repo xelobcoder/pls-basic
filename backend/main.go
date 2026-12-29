@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/subtle"
 	"flag"
 	"fmt"
@@ -15,6 +16,7 @@ import (
 	"primebasic/models"
 	"primebasic/repository"
 	"primebasic/routes"
+	"primebasic/syncengine"
 	"primebasic/utils"
 	"syscall"
 	"time"
@@ -156,6 +158,15 @@ func main() {
 	routes.SetupTestRuleRoutes(api, db)
 	routes.SetupTestRuleCategoryRoutes(api, db)
 	routes.SetupTestResultRoutes(api, db)
+	routes.SetupUltrasoundTemplateRoutes(api, db)
+	if err := syncengine.RegisterCallbacks(db); err != nil {
+		log.Fatal("Failed to register offline sync callbacks: ", err)
+	}
+	syncEngine := syncengine.NewEngine(db)
+	syncCtx, cancelSync := context.WithCancel(context.Background())
+	defer cancelSync()
+	syncEngine.Start(syncCtx)
+	routes.SetupSyncRoutes(api, db, syncEngine)
 	routes.SetupOrganizationRoutes(api, organizationHandler)
 	routes.SetupPractitionerRoutes(api, practitionerHandler)
 	routes.SetupBillingRoutes(api, billingHandler)
