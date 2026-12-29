@@ -5,6 +5,7 @@ import { ArrowUpRight, ChevronLeft, ChevronRight, RotateCcw, Search, Printer } f
 import { useRouter } from 'next/router'
 import dayjs from 'dayjs'
 import { customFetch } from '@/lib/api'
+import { openInAppOrTab } from '@/lib/navigation'
 import DateFilterReusable from '@/components/DateFilterReusable'
 
 interface Service {
@@ -122,7 +123,7 @@ export default function Page() {
     const visitUrl = billingIds.length === 1
       ? `/operations/visit?billingId=${encodeURIComponent(billingIds[0])}`
       : `/operations/visit?billingIds=${billingIds.map(id => encodeURIComponent(id)).join(',')}`
-    window.open(visitUrl, '_blank', 'noopener,noreferrer')
+    openInAppOrTab(visitUrl)
   }
 
   const stats = useMemo(() => {

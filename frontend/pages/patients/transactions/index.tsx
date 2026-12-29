@@ -11,6 +11,7 @@ import { Eye, CreditCard, Edit, RefreshCw, MoreHorizontal, Receipt, Search, Prin
 import { useRouter } from 'next/navigation'
 import DateFilterReusable from '@/components/DateFilterReusable'
 import { buildReceiptUrl } from '@/lib/receipt-preferences'
+import { openInAppOrTab } from '@/lib/navigation'
 
 interface Service {
   id: number
@@ -246,7 +247,7 @@ export default function TransactionsPage() {
                 <Eye size={16} className="me-2" />
                 View Services
               </Dropdown.Item>
-              <Dropdown.Item onClick={() => window.open(buildReceiptUrl(billing.billingId), '_blank')}>
+              <Dropdown.Item onClick={() => openInAppOrTab(buildReceiptUrl(billing.billingId))}>
                 <Printer size={16} className="me-2" />
                 Print Receipt
               </Dropdown.Item>

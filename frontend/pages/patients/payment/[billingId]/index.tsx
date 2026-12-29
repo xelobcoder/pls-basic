@@ -13,6 +13,7 @@ import { useRouter } from "next/router"
 import { useState, useEffect } from "react"
 import { toast } from "sonner"
 import { buildReceiptUrl, getReceiptPreferences } from "@/lib/receipt-preferences"
+import { openInAppOrTab } from "@/lib/navigation"
 import { dailyRequestUrl } from '@/lib/laboratory-workflow'
 
 export default function PaymentPage() {
@@ -155,7 +156,7 @@ export default function PaymentPage() {
       await refreshPaymentData()
 
       if (projectedRemaining <= 0 && billingId && getReceiptPreferences().autoPrintAfterBilling) {
-        window.open(buildReceiptUrl(String(billingId), { autoPrint: true }), '_blank')
+        openInAppOrTab(buildReceiptUrl(String(billingId), { autoPrint: true }))
       }
     } catch {
       toast.error('Failed to process payment')
@@ -197,7 +198,7 @@ export default function PaymentPage() {
       toast.error('No billing information available for printing')
       return
     }
-    window.open(buildReceiptUrl(String(billingId)), '_blank')
+    openInAppOrTab(buildReceiptUrl(String(billingId)))
   }
 
   return (
