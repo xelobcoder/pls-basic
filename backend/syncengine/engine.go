@@ -475,17 +475,17 @@ func (e *Engine) pullRemote(ctx context.Context, cfg models.SyncConfig) (pulled,
 	return pulled, conflicts, nil
 }
 
-func resolveLocalServiceID(db *gorm.DB, row map[string]any) {
+func resolveLocalServiceID(db *gorm.DB, row map[string]any) error {
 	patientID := strings.TrimSpace(fmt.Sprint(row["patientid"]))
 	testID := strings.TrimSpace(fmt.Sprint(row["testid"]))
 	if patientID == "" || patientID == "<nil>" || testID == "" || testID == "<nil>" {
-		return
+		return nil
 	}
 	if sid := row["serviceid"]; sid != nil {
 		var exact int64
 		db.Table("services").Where("id = ? AND patient_id = ? AND test_id = ?", sid, patientID, testID).Count(&exact)
 		if exact > 0 {
-			return
+			return nil
 		}
 	}
 	var match struct {
@@ -497,7 +497,9 @@ func resolveLocalServiceID(db *gorm.DB, row map[string]any) {
 		Order("id DESC").
 		First(&match).Error; err == nil && match.ID > 0 {
 		row["serviceid"] = match.ID
+		return nil
 	}
+	return fmt.Errorf("cannot apply result: ordered service for patient %s / test %s does not exist locally yet — run Sync Now to pull the service first", patientID, testID)
 }
 
 func tableColumnMap(db *gorm.DB, table string) (map[string]string, error) {
@@ -578,7 +580,9 @@ func applyRemoteItem(db *gorm.DB, item PullItem) error {
 	// Ensure test_results.serviceid matches a real local services row for the same patient_id + test_id
 	// (satisfies the SQLite result_service_identity_insert/update triggers across devices with different local IDs).
 	if item.EntityType == "test_results" {
-		resolveLocalServiceID(db, row)
+		if err := resolveLocalServiceID(db, row); err != nil {
+			return err
+		}
 	}
 
 	if hasSyncIDCol && syncID != "" {
