@@ -161,6 +161,24 @@ func main() {
 		}
 		return c.Download(backup, name)
 	})
+	api.Post("/maintenance/factory-reset", middleware.RoleAuth(models.SuperAdmin), func(c *fiber.Ctx) error {
+		var body struct {
+			Confirmation string `json:"confirmation"`
+		}
+		if err := c.BodyParser(&body); err != nil || body.Confirmation != "RESET" {
+			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Type RESET to confirm factory reset"})
+		}
+		backupPath, err := config.FactoryReset(db, true)
+		if err != nil {
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": err.Error()})
+		}
+		syncengine.SetSyncEnabled(false)
+		return c.JSON(fiber.Map{
+			"success":    true,
+			"backupPath": backupPath,
+			"message":    "Factory reset complete. Master catalogue preserved.",
+		})
+	})
 
 	routes.SetupClientRoutes(api, patientRepo, organizationRepo)
 	routes.SetupServiceRoutes(api, serviceRepo, billingHandler)
