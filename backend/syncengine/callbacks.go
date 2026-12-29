@@ -108,26 +108,59 @@ func recordMutation(tx *gorm.DB, operation string) {
 		return
 	}
 
-	entityID := extractPrimaryKey(tx)
-	if entityID == "" {
+	localPK := extractPrimaryKey(tx)
+	if localPK == "" {
 		return
 	}
 
-	payloadBytes, err := marshalStatementPayload(tx, operation)
+	pkCol := "id"
+	if len(tx.Statement.Schema.PrimaryFields) > 0 && tx.Statement.Schema.PrimaryFields[0].DBName != "" {
+		pkCol = tx.Statement.Schema.PrimaryFields[0].DBName
+	}
+
+	// Ensure this row has a globally unique sync_id UUID (prevents collisions between local and online writers).
+	syncID := ensureRowSyncID(tx, table, pkCol, localPK, operation)
+	if syncID == "" {
+		syncID = localPK
+	}
+
+	payloadBytes, err := marshalStatementPayload(tx, operation, syncID)
 	if err != nil {
 		return
 	}
 
-	idempotencyKey := fmt.Sprintf("%s:%s:%s:%s", table, entityID, operation, uuid.NewString())
+	idempotencyKey := fmt.Sprintf("%s:%s:%s:%s", table, syncID, operation, uuid.NewString())
 	now := time.Now().UTC()
 
 	// Insert directly into sync_outbox using the active transaction's ConnPool so it is atomic and cannot recurse.
 	const insertSQL = `INSERT INTO sync_outbox (idempotency_key, entity_type, entity_id, operation, payload, status, attempts, last_error, created_at) VALUES (?, ?, ?, ?, ?, 'pending', 0, '', ?)`
 	if tx.Statement.ConnPool != nil {
-		if _, err := tx.Statement.ConnPool.ExecContext(WithSkipOutbox(tx.Statement.Context), insertSQL, idempotencyKey, table, entityID, operation, string(payloadBytes), now); err != nil {
-			log.Printf("syncengine: failed to enqueue %s/%s: %v", table, entityID, err)
+		if _, err := tx.Statement.ConnPool.ExecContext(WithSkipOutbox(tx.Statement.Context), insertSQL, idempotencyKey, table, syncID, operation, string(payloadBytes), now); err != nil {
+			log.Printf("syncengine: failed to enqueue %s/%s: %v", table, syncID, err)
 		}
 	}
+}
+
+func ensureRowSyncID(tx *gorm.DB, table, pkCol, localPK, operation string) string {
+	if tx.Statement.ConnPool == nil {
+		return ""
+	}
+	ctx := WithSkipOutbox(tx.Statement.Context)
+	var existing string
+	row := tx.Statement.ConnPool.QueryRowContext(ctx, fmt.Sprintf("SELECT sync_id FROM %s WHERE %s = ? LIMIT 1", table, pkCol), localPK)
+	if err := row.Scan(&existing); err == nil && strings.TrimSpace(existing) != "" {
+		return strings.TrimSpace(existing)
+	}
+	if operation == "delete" {
+		return ""
+	}
+	newID := uuid.NewString()
+	_, err := tx.Statement.ConnPool.ExecContext(ctx, fmt.Sprintf("UPDATE %s SET sync_id = ? WHERE %s = ? AND (sync_id IS NULL OR sync_id = '')", table, pkCol), newID, localPK)
+	if err != nil {
+		log.Printf("syncengine: failed setting sync_id on %s/%s: %v", table, localPK, err)
+		return ""
+	}
+	return newID
 }
 
 func extractPrimaryKey(tx *gorm.DB) string {
@@ -156,12 +189,24 @@ func extractPrimaryKey(tx *gorm.DB) string {
 	return fmt.Sprint(val)
 }
 
-func marshalStatementPayload(tx *gorm.DB, operation string) ([]byte, error) {
+func marshalStatementPayload(tx *gorm.DB, operation, syncID string) ([]byte, error) {
 	if operation == "delete" {
-		return json.Marshal(map[string]any{"id": extractPrimaryKey(tx), "deleted": true})
+		return json.Marshal(map[string]any{"sync_id": syncID, "deleted": true})
 	}
-	if tx.Statement.Dest == nil {
-		return json.Marshal(map[string]any{"id": extractPrimaryKey(tx)})
+	var m map[string]any
+	if tx.Statement.Dest != nil {
+		raw, err := json.Marshal(tx.Statement.Dest)
+		if err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal(raw, &m); err != nil {
+			m = map[string]any{}
+		}
+	} else {
+		m = map[string]any{}
 	}
-	return json.Marshal(tx.Statement.Dest)
+	if syncID != "" {
+		m["sync_id"] = syncID
+	}
+	return json.Marshal(m)
 }

@@ -117,3 +117,58 @@ func TestOfflineOutboxPushPullAndConflict(t *testing.T) {
 		t.Fatalf("expected 1 synced item, got %d", st.SyncedCount)
 	}
 }
+
+func TestTwoWritersSameAutoIncrementIDNoCollision(t *testing.T) {
+	db, err := config.OpenSQLite(t.TempDir() + "/twowriter.sqlite")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sqlDB, dbErr := db.DB(); dbErr == nil {
+		defer sqlDB.Close()
+	}
+	if err := config.MigrateSQLite(db); err != nil {
+		t.Fatal(err)
+	}
+	if err := RegisterCallbacks(db); err != nil {
+		t.Fatal(err)
+	}
+
+	engine := NewEngine(db)
+	if _, err := engine.UpdateConfig(true, "", "secret-key", "FAC-001", 60); err != nil {
+		t.Fatal(err)
+	}
+
+	// Local creates template with auto-increment id = 1.
+	local := models.UltrasoundTemplate{
+		TestID:  "100222",
+		Title:   "Local Pelvic Template",
+		Content: "<p>Created offline locally</p>",
+	}
+	if err := db.Create(&local).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	// Online ALSO created a DIFFERENT template with auto-increment id = 1, different sync_id.
+	remoteItem := PullItem{
+		EntityType: "ultrasound_templates",
+		EntityID:   "remote-uuid-0001",
+		Operation:  "upsert",
+		Payload:    json.RawMessage(`{"id":1,"sync_id":"remote-uuid-0001","test_id":"100223","title":"Online Abdominal Template","content":"<p>Created online</p>"}`),
+		UpdatedAt:  time.Now().UTC(),
+	}
+
+	if err := applyRemoteItem(db.WithContext(WithSkipOutbox(context.Background())), remoteItem); err != nil {
+		t.Fatalf("applyRemoteItem failed: %v", err)
+	}
+
+	var all []models.UltrasoundTemplate
+	if err := db.Order("id ASC").Find(&all).Error; err != nil {
+		t.Fatal(err)
+	}
+	if len(all) != 2 {
+		t.Fatalf("expected BOTH local and online records to survive (2 total), got %d: %+v", len(all), all)
+	}
+	if all[0].Title != "Local Pelvic Template" || all[1].Title != "Online Abdominal Template" {
+		t.Fatalf("unexpected merged records: %+v", all)
+	}
+}

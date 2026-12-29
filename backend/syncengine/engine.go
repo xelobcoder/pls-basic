@@ -422,13 +422,18 @@ func (e *Engine) pullRemote(ctx context.Context, cfg models.SyncConfig) (pulled,
 		}
 		// Conflict guard: never silently overwrite a locally validated test result.
 		if item.EntityType == "test_results" && item.Operation == "upsert" {
+			syncID := extractSyncIDFromPayload(item.Payload, item.EntityID)
 			var existing models.TestResult
-			if qErr := e.db.WithContext(skipCtx).Where("id = ?", item.EntityID).First(&existing).Error; qErr == nil && existing.Status == "validated" {
+			qErr := e.db.WithContext(skipCtx).Where("sync_id = ?", syncID).First(&existing).Error
+			if errors.Is(qErr, gorm.ErrRecordNotFound) {
+				qErr = e.db.WithContext(skipCtx).Where("id = ?", item.EntityID).First(&existing).Error
+			}
+			if qErr == nil && existing.Status == "validated" {
 				localJSON, _ := json.Marshal(existing)
 				conflicts++
 				_ = e.db.WithContext(skipCtx).Create(&models.SyncConflict{
 					EntityType:    item.EntityType,
-					EntityID:      item.EntityID,
+					EntityID:      syncID,
 					LocalPayload:  string(localJSON),
 					RemotePayload: string(item.Payload),
 					Reason:        "Remote update skipped because local result is already validated",
@@ -452,6 +457,31 @@ func (e *Engine) pullRemote(ctx context.Context, cfg models.SyncConfig) (pulled,
 	return pulled, conflicts, nil
 }
 
+func resolveLocalServiceID(db *gorm.DB, row map[string]any) {
+	patientID := strings.TrimSpace(fmt.Sprint(row["patientid"]))
+	testID := strings.TrimSpace(fmt.Sprint(row["testid"]))
+	if patientID == "" || patientID == "<nil>" || testID == "" || testID == "<nil>" {
+		return
+	}
+	if sid := row["serviceid"]; sid != nil {
+		var exact int64
+		db.Table("services").Where("id = ? AND patient_id = ? AND test_id = ?", sid, patientID, testID).Count(&exact)
+		if exact > 0 {
+			return
+		}
+	}
+	var match struct {
+		ID uint `gorm:"column:id"`
+	}
+	if err := db.Table("services").
+		Select("id").
+		Where("patient_id = ? AND test_id = ?", patientID, testID).
+		Order("id DESC").
+		First(&match).Error; err == nil && match.ID > 0 {
+		row["serviceid"] = match.ID
+	}
+}
+
 func tableColumnMap(db *gorm.DB, table string) (map[string]string, error) {
 	var cols []struct {
 		Name string `gorm:"column:name"`
@@ -468,19 +498,41 @@ func tableColumnMap(db *gorm.DB, table string) (map[string]string, error) {
 	return out, nil
 }
 
+func extractSyncIDFromPayload(raw json.RawMessage, fallback string) string {
+	var m map[string]any
+	if err := json.Unmarshal(raw, &m); err == nil {
+		for _, k := range []string{"sync_id", "syncId", "SyncID"} {
+			if v, ok := m[k].(string); ok && strings.TrimSpace(v) != "" {
+				return strings.TrimSpace(v)
+			}
+		}
+	}
+	return strings.TrimSpace(fallback)
+}
+
 func applyRemoteItem(db *gorm.DB, item PullItem) error {
 	if !trackedTableSet[item.EntityType] {
 		return fmt.Errorf("untracked table: %s", item.EntityType)
 	}
-	if item.Operation == "delete" {
-		return db.Table(item.EntityType).Where("id = ?", item.EntityID).Delete(map[string]any{}).Error
-	}
-	var rawRow map[string]any
-	if err := json.Unmarshal(item.Payload, &rawRow); err != nil {
-		return err
-	}
 	colMap, err := tableColumnMap(db, item.EntityType)
 	if err != nil {
+		return err
+	}
+	_, hasSyncIDCol := colMap["syncid"]
+	syncID := extractSyncIDFromPayload(item.Payload, "")
+	if syncID == "" && hasSyncIDCol && strings.Contains(item.EntityID, "-") {
+		syncID = strings.TrimSpace(item.EntityID)
+	}
+
+	if item.Operation == "delete" {
+		if hasSyncIDCol && syncID != "" {
+			return db.Table(item.EntityType).Where("sync_id = ?", syncID).Delete(map[string]any{}).Error
+		}
+		return db.Table(item.EntityType).Where("id = ?", item.EntityID).Delete(map[string]any{}).Error
+	}
+
+	var rawRow map[string]any
+	if err := json.Unmarshal(item.Payload, &rawRow); err != nil {
 		return err
 	}
 	// Map camelCase / snake_case JSON keys to actual SQLite columns, drop unknown keys (relations),
@@ -504,7 +556,30 @@ func applyRemoteItem(db *gorm.DB, item PullItem) error {
 	if len(row) == 0 {
 		return nil
 	}
-	// Check if record exists; upsert cleanly.
+
+	// Ensure test_results.serviceid matches a real local services row for the same patient_id + test_id
+	// (satisfies the SQLite result_service_identity_insert/update triggers across devices with different local IDs).
+	if item.EntityType == "test_results" {
+		resolveLocalServiceID(db, row)
+	}
+
+	if hasSyncIDCol && syncID != "" {
+		row["sync_id"] = syncID
+		var count int64
+		if err := db.Table(item.EntityType).Where("sync_id = ?", syncID).Count(&count).Error; err != nil {
+			return err
+		}
+		if count > 0 {
+			// Keep existing local auto-increment id intact when updating by sync_id.
+			delete(row, "id")
+			return db.Table(item.EntityType).Where("sync_id = ?", syncID).Updates(row).Error
+		}
+		// New remote record: strip remote auto-increment id so SQLite assigns a conflict-free local id!
+		delete(row, "id")
+		return db.Table(item.EntityType).Create(row).Error
+	}
+
+	// Backward compatibility for legacy records without sync_id.
 	var count int64
 	if err := db.Table(item.EntityType).Where("id = ?", item.EntityID).Count(&count).Error; err != nil {
 		return err
@@ -523,13 +598,29 @@ func (e *Engine) QueueFullSnapshot() (int, error) {
 		if !e.db.Migrator().HasTable(table) {
 			continue
 		}
+		colMap, _ := tableColumnMap(e.db.WithContext(skipCtx), table)
+		_, hasSyncID := colMap["syncid"]
+
 		var rows []map[string]any
 		if err := e.db.WithContext(skipCtx).Table(table).Find(&rows).Error; err != nil {
 			continue
 		}
 		for _, row := range rows {
-			idVal := extractMapID(row)
-			if idVal == "" {
+			entityID := ""
+			if hasSyncID {
+				if sid, ok := row["sync_id"].(string); ok && strings.TrimSpace(sid) != "" {
+					entityID = strings.TrimSpace(sid)
+				} else if localID := extractMapID(row); localID != "" {
+					newSID := uuid.NewString()
+					_ = e.db.WithContext(skipCtx).Table(table).Where("id = ?", localID).Update("sync_id", newSID).Error
+					row["sync_id"] = newSID
+					entityID = newSID
+				}
+			}
+			if entityID == "" {
+				entityID = extractMapID(row)
+			}
+			if entityID == "" {
 				continue
 			}
 			payload, err := json.Marshal(row)
@@ -537,9 +628,9 @@ func (e *Engine) QueueFullSnapshot() (int, error) {
 				continue
 			}
 			entry := models.SyncOutbox{
-				IdempotencyKey: fmt.Sprintf("snapshot:%s:%s:%s", table, idVal, uuid.NewString()),
+				IdempotencyKey: fmt.Sprintf("snapshot:%s:%s:%s", table, entityID, uuid.NewString()),
 				EntityType:     table,
-				EntityID:       idVal,
+				EntityID:       entityID,
 				Operation:      "upsert",
 				Payload:        string(payload),
 				Status:         "pending",

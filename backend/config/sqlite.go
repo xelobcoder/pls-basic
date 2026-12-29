@@ -145,10 +145,10 @@ func MigrateSQLite(db *gorm.DB) error {
 		if err := tx.Raw("SELECT MAX(version) FROM schema_migrations").Scan(&version).Error; err != nil {
 			return err
 		}
-		if version > 11 {
+		if version > 12 {
 			return fmt.Errorf("database schema is newer than this application; install the newer application")
 		}
-		if version == 11 {
+		if version == 12 {
 			return nil
 		}
 		if version == 0 {
@@ -308,6 +308,42 @@ func MigrateSQLite(db *gorm.DB) error {
 		}
 		if version < 11 {
 			if err := tx.Exec("INSERT INTO schema_migrations (version) VALUES (11)").Error; err != nil {
+				return err
+			}
+		}
+		syncTables := []string{
+			"facillity",
+			"organizations",
+			"practitioners",
+			"test_categories",
+			"test_panels",
+			"testcreationrules",
+			"ultrasound_templates",
+			"clients",
+			"billings",
+			"services",
+			"payment_history",
+			"test_results",
+			"test_result_comments",
+		}
+		const sqliteUUIDExpr = "lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)),2) || '-' || substr('89ab',abs(random()) % 4 + 1, 1) || substr(hex(randomblob(2)),2) || '-' || hex(randomblob(6)))"
+		for _, tbl := range syncTables {
+			if !tx.Migrator().HasTable(tbl) {
+				continue
+			}
+			if err := ensureSQLiteColumn(tx, tbl, "sync_id", "TEXT NOT NULL DEFAULT ''"); err != nil {
+				return fmt.Errorf("schema upgrade aborted while adding sync_id to %s: %w", tbl, err)
+			}
+			if err := tx.Exec(fmt.Sprintf("UPDATE %s SET sync_id = %s WHERE sync_id IS NULL OR sync_id = ''", tbl, sqliteUUIDExpr)).Error; err != nil {
+				return fmt.Errorf("schema upgrade aborted while backfilling sync_id for %s: %w", tbl, err)
+			}
+			idx := fmt.Sprintf("CREATE UNIQUE INDEX IF NOT EXISTS idx_%s_sync_id ON %s(sync_id) WHERE sync_id IS NOT NULL AND sync_id != ''", tbl, tbl)
+			if err := tx.Exec(idx).Error; err != nil {
+				return fmt.Errorf("schema upgrade aborted while indexing sync_id for %s: %w", tbl, err)
+			}
+		}
+		if version < 12 {
+			if err := tx.Exec("INSERT INTO schema_migrations (version) VALUES (12)").Error; err != nil {
 				return err
 			}
 		}

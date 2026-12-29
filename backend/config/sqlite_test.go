@@ -120,7 +120,7 @@ func TestReportSettingsMigrationFromV4(t *testing.T) {
 		t.Fatal(err)
 	}
 	var version int
-	if err := db.Raw("SELECT MAX(version) FROM schema_migrations").Scan(&version).Error; err != nil || version != 11 {
+	if err := db.Raw("SELECT MAX(version) FROM schema_migrations").Scan(&version).Error; err != nil || version != 12 {
 		t.Fatalf("schema version=%d error=%v", version, err)
 	}
 	if !db.Migrator().HasTable("ultrasound_templates") {
