@@ -110,47 +110,52 @@ function BreakNameHeader({
   const location = [companyInfo.address, companyInfo.street].filter(Boolean).join(', ')
 
   return (
-    <header className={styles.header}>
-      <div className={styles.logoSection}>
-        {logourl ? (
-          <div className={styles.logoBox}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={logourl} alt="Laboratory logo" className={styles.logo} crossOrigin="anonymous" onError={hideBrokenLogo} />
-          </div>
-        ) : null}
-        <div className={styles.headerBrandText}>
-          <div
-            className={styles.labNameLarge}
-            style={{
-              fontSize: `${settings.companyInfo.namefontsize && settings.companyInfo.namefontsize >= 16 ? settings.companyInfo.namefontsize : 22}px`,
-              color: settings.companyInfo.color || '#0f172a',
-              fontFamily: settings.companyInfo.fontFamily,
-            }}
-          >
-            {largeName}
-          </div>
-          {subName ? (
+    <header className={`${styles.letterheadShell} ${styles.header}`}>
+      <div className={styles.letterheadAccentBar} aria-hidden="true" />
+      <div className={styles.letterheadInner}>
+        <div className={styles.logoSection}>
+          {logourl ? (
+            <div className={styles.logoBox}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={logourl} alt="Laboratory logo" className={styles.logo} crossOrigin="anonymous" onError={hideBrokenLogo} />
+            </div>
+          ) : null}
+          <div className={styles.headerBrandText}>
             <div
-              className={styles.labNameSub}
+              className={styles.labNameLarge}
               style={{
-                fontSize: `${settings.companyInfo.subnameFontSize || 12}px`,
-                color: settings.companyInfo.subnameColor || '#334155',
+                fontSize: `${settings.companyInfo.namefontsize && settings.companyInfo.namefontsize >= 16 ? settings.companyInfo.namefontsize : 22}px`,
+                color: settings.companyInfo.color || '#0b3c7c',
                 fontFamily: settings.companyInfo.fontFamily,
               }}
             >
-              {subName}
+              {largeName}
             </div>
-          ) : null}
-          {companyInfo.additionalInfo ? (
-            <div className={styles.companyTagline}>{companyInfo.additionalInfo}</div>
-          ) : null}
+            {subName ? (
+              <div
+                className={styles.labNameSub}
+                style={{
+                  fontSize: `${settings.companyInfo.subnameFontSize || 11.5}px`,
+                  color: settings.companyInfo.subnameColor || '#0f766e',
+                  fontFamily: settings.companyInfo.fontFamily,
+                }}
+              >
+                {subName}
+              </div>
+            ) : null}
+            {companyInfo.additionalInfo ? (
+              <div className={styles.companyTagline}>{companyInfo.additionalInfo}</div>
+            ) : null}
+          </div>
         </div>
-      </div>
-      <div className={styles.labContactHeader}>
-        {location ? <div>{location}</div> : null}
-        {phone ? <div><strong>Tel:</strong> {phone}</div> : null}
-        {email ? <div><strong>Email:</strong> {email}</div> : null}
-        {companyInfo.website ? <div>{companyInfo.website}</div> : null}
+        {location || phone || email || companyInfo.website ? (
+          <div className={styles.labContactHeader}>
+            {location ? <div className={styles.contactRow}><span className={styles.contactTag}>ADDR</span><span>{location}</span></div> : null}
+            {phone ? <div className={styles.contactRow}><span className={styles.contactTag}>TEL</span><span>{phone}</span></div> : null}
+            {email ? <div className={styles.contactRow}><span className={styles.contactTag}>MAIL</span><span>{email}</span></div> : null}
+            {companyInfo.website ? <div className={styles.contactRow}><span className={styles.contactTag}>WEB</span><span>{companyInfo.website}</span></div> : null}
+          </div>
+        ) : null}
       </div>
     </header>
   )
@@ -165,44 +170,47 @@ function DefaultHeader({
   settings: ReportSettings
   logourl?: string | null
 }) {
-  const phone = [companyInfo.phonenumber, companyInfo.alternativenumber].filter(Boolean).join(' || ')
+  const phone = [companyInfo.phonenumber, companyInfo.alternativenumber].filter(Boolean).join(' / ')
   const email = companyInfo.email || companyInfo.prNum
   const location = [companyInfo.address, companyInfo.street].filter(Boolean).join(', ')
 
   return (
-    <header
-      className={styles.companyInfoResult}
-      style={!logourl ? { gridTemplateColumns: '1fr' } : undefined}
-    >
-      {logourl ? (
-        <div className={styles.logoBox}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={logourl} alt="Laboratory logo" className={styles.companyLogo} crossOrigin="anonymous" onError={hideBrokenLogo} />
+    <header className={`${styles.letterheadShell} ${styles.companyInfoResult}`}>
+      <div className={styles.letterheadAccentBar} aria-hidden="true" />
+      <div className={styles.letterheadInner}>
+        <div className={styles.defaultBrandGroup}>
+          {logourl ? (
+            <div className={styles.logoBox}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={logourl} alt="Laboratory logo" className={styles.companyLogo} crossOrigin="anonymous" onError={hideBrokenLogo} />
+            </div>
+          ) : null}
+          <div className={styles.headerBrandText}>
+            <div
+              className={styles.companyName}
+              style={{
+                fontSize: `${settings.companyInfo.namefontsize && settings.companyInfo.namefontsize >= 16 ? settings.companyInfo.namefontsize : 21}px`,
+                color: settings.companyInfo.color || '#0b3c7c',
+                fontFamily: settings.companyInfo.fontFamily,
+              }}
+            >
+              {companyInfo.name}
+            </div>
+            {companyInfo.additionalInfo ? (
+              <div className={styles.companyTagline}>{companyInfo.additionalInfo}</div>
+            ) : (
+              <div className={styles.companySubtitle}>Clinical Diagnostics &amp; Medical Laboratory</div>
+            )}
+          </div>
         </div>
-      ) : null}
-      <div className={styles.headerBrandText}>
-        <div
-          className={styles.companyName}
-          style={{
-            fontSize: `${settings.companyInfo.namefontsize && settings.companyInfo.namefontsize >= 16 ? settings.companyInfo.namefontsize : 22}px`,
-            color: settings.companyInfo.color || '#0f172a',
-            fontFamily: settings.companyInfo.fontFamily,
-          }}
-        >
-          {companyInfo.name}
-        </div>
-        {companyInfo.additionalInfo ? (
-          <div className={styles.companyAddress}>{companyInfo.additionalInfo}</div>
-        ) : null}
-        {location ? <div className={styles.companyAddress}>{location}</div> : null}
-        {phone || email ? (
-          <div className={styles.companyAddress}>
-            {phone ? `Tel: ${phone}` : ''}
-            {phone && email ? '  •  ' : ''}
-            {email ? `Email: ${email}` : ''}
+        {location || phone || email || companyInfo.website ? (
+          <div className={styles.labContactHeader}>
+            {location ? <div className={styles.contactRow}><span className={styles.contactTag}>ADDR</span><span>{location}</span></div> : null}
+            {phone ? <div className={styles.contactRow}><span className={styles.contactTag}>TEL</span><span>{phone}</span></div> : null}
+            {email ? <div className={styles.contactRow}><span className={styles.contactTag}>MAIL</span><span>{email}</span></div> : null}
+            {companyInfo.website ? <div className={styles.contactRow}><span className={styles.contactTag}>WEB</span><span>{companyInfo.website}</span></div> : null}
           </div>
         ) : null}
-        {companyInfo.website ? <div className={styles.companyAddress}>{companyInfo.website}</div> : null}
       </div>
     </header>
   )
@@ -224,11 +232,9 @@ function DondeeHeader({
   const location = [companyInfo.address, companyInfo.street].filter(Boolean).join(', ')
 
   return (
-    <header className={styles.dondeeHeader}>
-      <div
-        className={styles.dondeeRow}
-        style={!logourl ? { gridTemplateColumns: 'minmax(0, 1fr) auto' } : undefined}
-      >
+    <header className={`${styles.letterheadShell} ${styles.dondeeHeader}`}>
+      <div className={styles.letterheadAccentBar} aria-hidden="true" />
+      <div className={styles.dondeeRow} style={!logourl ? { gridTemplateColumns: 'minmax(0, 1fr) auto' } : undefined}>
         {logourl ? (
           <div className={styles.logoBox}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -243,7 +249,7 @@ function DondeeHeader({
             className={styles.dondeeName}
             style={{
               fontSize: `${settings.companyInfo.namefontsize && settings.companyInfo.namefontsize >= 16 ? settings.companyInfo.namefontsize : 22}px`,
-              color: settings.companyInfo.color || '#0f172a',
+              color: settings.companyInfo.color || '#0b3c7c',
               fontFamily: settings.companyInfo.fontFamily,
             }}
           >
@@ -251,14 +257,18 @@ function DondeeHeader({
           </div>
           {companyInfo.additionalInfo ? (
             <div className={styles.companyTagline}>{companyInfo.additionalInfo}</div>
-          ) : null}
+          ) : (
+            <div className={styles.companySubtitle}>Clinical Diagnostics &amp; Medical Laboratory</div>
+          )}
         </div>
-        <div className={styles.dondeeAddress}>
-          {location ? <div className={styles.dondeeAddressValue}>{location}</div> : null}
-          {phone ? <div><strong>Tel:</strong> {phone}</div> : null}
-          {email ? <div><strong>Email:</strong> {email}</div> : null}
-          {companyInfo.website ? <div>{companyInfo.website}</div> : null}
-        </div>
+        {location || phone || email || companyInfo.website ? (
+          <div className={styles.labContactHeader}>
+            {location ? <div className={styles.contactRow}><span className={styles.contactTag}>ADDR</span><span>{location}</span></div> : null}
+            {phone ? <div className={styles.contactRow}><span className={styles.contactTag}>TEL</span><span>{phone}</span></div> : null}
+            {email ? <div className={styles.contactRow}><span className={styles.contactTag}>MAIL</span><span>{email}</span></div> : null}
+            {companyInfo.website ? <div className={styles.contactRow}><span className={styles.contactTag}>WEB</span><span>{companyInfo.website}</span></div> : null}
+          </div>
+        ) : null}
       </div>
     </header>
   )
@@ -303,7 +313,6 @@ function FullWidthHeader({
         </div>
       </div>
       <div className={styles.fullWidthDivider} />
-      {companyInfo.additionalInfo ? <div className={styles.fullWidthAddress}>{companyInfo.additionalInfo}</div> : null}
       {companyInfo.address ? <div className={styles.fullWidthAddress}>{companyInfo.address}</div> : null}
       {companyInfo.street ? <div className={styles.fullWidthAddress}>{companyInfo.street}</div> : null}
       {phone || email ? (

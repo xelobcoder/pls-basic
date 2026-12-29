@@ -38,9 +38,8 @@ func (h *PaymentHistoryHandler) CreateBulkPayments(c *fiber.Ctx) error {
     }
 
     if err := h.repo.CreateBulkPayments(&req); err != nil {
-        return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+        return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
             "error": err.Error(),
-            "details": "Failed to create payments. Please check payment mode IDs.",
         })
     }
 

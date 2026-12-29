@@ -24,35 +24,46 @@ func (PaymentHistory) TableName() string {
 }
 
 func (p *PaymentHistory) AfterCreate(tx *gorm.DB) error {
+	return recomputeBillingPaymentTotals(tx, p.BillingID)
+}
+
+func (p *PaymentHistory) AfterDelete(tx *gorm.DB) error {
+	return recomputeBillingPaymentTotals(tx, p.BillingID)
+}
+
+func recomputeBillingPaymentTotals(tx *gorm.DB, billingID string) error {
 	var billing Billing
-	if err := tx.Where("billing_id = ?", p.BillingID).First(&billing).Error; err != nil {
+	if err := tx.Where("billing_id = ?", billingID).First(&billing).Error; err != nil {
 		return err
 	}
 
-	var amountUpdate float64
-	if p.TransactionType == "DEBIT" {
-		amountUpdate = -p.Amount
-	} else {
-		amountUpdate = p.Amount
+	var totals struct {
+		TotalPaid     float64
+		TotalRefunded float64
+	}
+	if err := tx.Model(&PaymentHistory{}).
+		Where("billing_id = ?", billingID).
+		Select(`COALESCE(SUM(CASE WHEN transaction_type = 'DEBIT' THEN -amount ELSE amount END), 0) as total_paid,
+		        COALESCE(SUM(CASE WHEN transaction_type = 'DEBIT' THEN amount ELSE 0 END), 0) as total_refunded`).
+		Scan(&totals).Error; err != nil {
+		return err
 	}
 
 	updates := map[string]interface{}{
-		"total_paid": gorm.Expr("total_paid + ?", amountUpdate),
+		"total_paid":     math.Round(totals.TotalPaid*100) / 100,
+		"total_refunded": math.Round(totals.TotalRefunded*100) / 100,
 	}
 
-	if p.TransactionType == "DEBIT" {
-		updates["total_refunded"] = gorm.Expr("total_refunded + ?", p.Amount)
-	}
-
-	newTotalPaid := billing.TotalPaid + amountUpdate
-	outstanding := billing.TotalPayable - newTotalPaid
-	if billing.TotalPayable <= 0 || outstanding <= 0 || math.Abs(outstanding) < 0.000001 {
-		updates["status"] = BillingStatusCompleted
-	} else if outstanding > 0 {
-		updates["status"] = BillingStatusInitiated
+	outstanding := billing.TotalPayable - totals.TotalPaid
+	if billing.Status != BillingStatusTerminated {
+		if billing.TotalPayable <= 0 || outstanding <= 0 || math.Abs(outstanding) < 0.005 {
+			updates["status"] = BillingStatusCompleted
+		} else {
+			updates["status"] = BillingStatusInitiated
+		}
 	}
 
 	return tx.Model(&Billing{}).
-		Where("billing_id = ?", p.BillingID).
+		Where("billing_id = ?", billingID).
 		Updates(updates).Error
 }

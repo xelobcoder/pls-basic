@@ -322,7 +322,7 @@ func MigrateSQLite(db *gorm.DB) error {
 			"clients",
 			"billings",
 			"services",
-			"payment_history",
+			"payment_histories",
 			"test_results",
 			"test_result_comments",
 		}

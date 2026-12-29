@@ -31,41 +31,73 @@ func NewPaymentHistoryRepository(db *gorm.DB) *PaymentHistoryRepository {
 }
 
 func (r *PaymentHistoryRepository) CreateBulkPayments(req *PaymentUpdateRequest) error {
-    return r.db.Transaction(func(tx *gorm.DB) error {
-        for i, payment := range req.Payments {
-            // Convert PaymentMode string to uint
-            if modeID, err := strconv.ParseUint(payment.PaymentMode, 10, 32); err == nil {
-                req.Payments[i].PaymentModeID = uint(modeID)
-            } else {
-                return fmt.Errorf("invalid payment mode: %s", payment.PaymentMode)
-            }
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		var billing models.Billing
+		if err := tx.Where("billing_id = ?", req.BillingID).First(&billing).Error; err != nil {
+			return fmt.Errorf("billing not found: %s", req.BillingID)
+		}
+		if billing.Status == models.BillingStatusTerminated {
+			return fmt.Errorf("cannot record payment on a cancelled/terminated billing")
+		}
 
-            transactionCode := payment.TransactionCode
-            if transactionCode == "" {
-                transactionCode = fmt.Sprintf("PAY-%s", time.Now().Format("20060102150405"))
-            }
+		// Compute verified totals inside the transaction to prevent double-payment / overpayment.
+		if err := billing.LoadTotals(tx); err != nil {
+			return err
+		}
+		var creditTotal float64
+		for _, payment := range req.Payments {
+			if payment.Amount <= 0 {
+				return fmt.Errorf("payment amount must be greater than 0")
+			}
+			txType := payment.TransactionType
+			if txType == "" {
+				txType = "CREDIT"
+			}
+			if txType == "CREDIT" {
+				creditTotal += payment.Amount
+			}
+		}
+		remaining := billing.TotalPayable - billing.TotalPaid
+		if creditTotal > 0 && creditTotal > remaining+0.005 {
+			return fmt.Errorf("payment total (%.2f) exceeds remaining balance (%.2f)", creditTotal, remaining)
+		}
 
-            transactionType := payment.TransactionType
-            if transactionType == "" {
-                transactionType = "CREDIT"
-            }
+		for i, payment := range req.Payments {
+			// Convert PaymentMode string to uint
+			if payment.PaymentModeID == 0 {
+				if modeID, err := strconv.ParseUint(payment.PaymentMode, 10, 32); err == nil {
+					req.Payments[i].PaymentModeID = uint(modeID)
+				} else {
+					return fmt.Errorf("invalid payment mode: %s", payment.PaymentMode)
+				}
+			}
 
-            paymentHistory := models.PaymentHistory{
-                BillingID:       req.BillingID,
-                TransactionType: transactionType,
-                PaymentModeID:   payment.PaymentModeID,
-                Amount:          payment.Amount,
-                TransactionCode: transactionCode,
-                CreatedBy:       req.BilledBy,
-                CreatedAt:       time.Now(),
-            }
+			transactionCode := payment.TransactionCode
+			if transactionCode == "" {
+				transactionCode = fmt.Sprintf("PAY-%s", time.Now().Format("20060102150405"))
+			}
 
-            if err := tx.Create(&paymentHistory).Error; err != nil {
-                return err
-            }
-        }
-        return nil
-    })
+			transactionType := payment.TransactionType
+			if transactionType == "" {
+				transactionType = "CREDIT"
+			}
+
+			paymentHistory := models.PaymentHistory{
+				BillingID:       req.BillingID,
+				TransactionType: transactionType,
+				PaymentModeID:   req.Payments[i].PaymentModeID,
+				Amount:          payment.Amount,
+				TransactionCode: transactionCode,
+				CreatedBy:       req.BilledBy,
+				CreatedAt:       time.Now(),
+			}
+
+			if err := tx.Create(&paymentHistory).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 func (r *PaymentHistoryRepository) UpdateBulkPayments(billingID string, req *PaymentUpdateRequest) error {

@@ -23,6 +23,7 @@ export default function PaymentPage() {
   const [billing, setBilling] = useState<Billing | null>(null)
   const [paymentModes, setPaymentModes] = useState<PaymentMode[]>([])
   const [loading, setLoading] = useState(true)
+  const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string>('')
   const [payments, setPayments] = useState<PaymentItem[]>([])
   const [paymentHistory, setPaymentHistory] = useState<PaymentHistory[]>([])
@@ -117,6 +118,7 @@ export default function PaymentPage() {
   }, [billingId])
 
   const handlePayment = async () => {
+    if (submitting) return
     if (!billing || !employeeid) {
       toast.error('Missing required information')
       return
@@ -143,6 +145,7 @@ export default function PaymentPage() {
       return
     }
 
+    setSubmitting(true)
     try {
       await customPost({
         path: `/payment-history/bulk`,
@@ -158,8 +161,10 @@ export default function PaymentPage() {
       if (projectedRemaining <= 0 && billingId && getReceiptPreferences().autoPrintAfterBilling) {
         openInAppOrTab(buildReceiptUrl(String(billingId), { autoPrint: true }))
       }
-    } catch {
-      toast.error('Failed to process payment')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Failed to process payment')
+    } finally {
+      setSubmitting(false)
     }
   }
 
@@ -305,7 +310,7 @@ export default function PaymentPage() {
               onUpdatePayment={updatePayment}
               onConfirmPayment={handlePayment}
               isMobilePayment={isMobilePayment}
-              isPaymentDisabled={verifiedRemainingAmount > 0 ? false : true}
+              isPaymentDisabled={submitting || verifiedRemainingAmount <= 0}
               employeeid={employeeid}
               isPartialPayment={true}
               verifiedRemainingAmount={verifiedRemainingAmount}

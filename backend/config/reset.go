@@ -16,7 +16,7 @@ var operationalTables = []string{
 	"test_results",
 	"test_ascensions",
 	"services",
-	"payment_history",
+	"payment_histories",
 	"billing_audits",
 	"billing_daily_summaries",
 	"billings",

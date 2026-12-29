@@ -56,7 +56,7 @@ var TrackedTables = []string{
 	"clients",
 	"billings",
 	"services",
-	"payment_history",
+	"payment_histories",
 	"test_results",
 	"test_result_comments",
 }
