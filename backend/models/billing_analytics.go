@@ -351,7 +351,9 @@ func computeBillingAnalytics(db *gorm.DB, startDate, endDate time.Time) (*Billin
 	}
 
 	dailyMap := make(map[string]*DailyRevenue)
-	for _, b := range billings {
+	for i := range billings {
+		_ = billings[i].LoadTotals(db)
+		b := billings[i]
 		analytics.TransactionCount++
 		analytics.TotalRevenue += b.TotalPayable
 		analytics.TotalRefunds += b.TotalRefunded
@@ -418,7 +420,9 @@ func GetLaboratoryOverviewAnalytics(db *gorm.DB, startDate, endDate time.Time) (
 
 	patientSet := make(map[string]struct{})
 	billingIDs := make([]string, 0, len(billings))
-	for _, b := range billings {
+	for i := range billings {
+		_ = billings[i].LoadTotals(db)
+		b := billings[i]
 		billingIDs = append(billingIDs, b.BillingID)
 		if strings.TrimSpace(b.PatientID) != "" {
 			patientSet[b.PatientID] = struct{}{}
