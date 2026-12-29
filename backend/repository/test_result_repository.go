@@ -115,6 +115,13 @@ func (r *TestResultRepository) List(page, pageSize int) ([]models.TestResult, in
 	return results, total, err
 }
 
+func timestampsMatch(a, b time.Time) bool {
+	if a.IsZero() || b.IsZero() {
+		return false
+	}
+	return a.UTC().Truncate(time.Millisecond).Equal(b.UTC().Truncate(time.Millisecond))
+}
+
 func (r *TestResultRepository) Update(result *models.TestResult) error {
 	return r.db.Transaction(func(tx *gorm.DB) error {
 		var existing models.TestResult
@@ -122,15 +129,14 @@ func (r *TestResultRepository) Update(result *models.TestResult) error {
 			return err
 		}
 
-		if result.UpdatedAt.IsZero() || !result.UpdatedAt.Equal(existing.UpdatedAt) {
+		if !timestampsMatch(result.UpdatedAt, existing.UpdatedAt) {
 			return ErrResultConflict
 		}
-		expected := result.UpdatedAt
 		result.CreatedAt = existing.CreatedAt
 		result.UpdatedAt = time.Now().UTC()
 		result.ValidatedAt = nil
 		result.ValidatedBy = nil
-		update := tx.Model(&models.TestResult{}).Where("id = ? AND updated_at = ?", result.ID, expected).Updates(map[string]interface{}{
+		update := tx.Model(&models.TestResult{}).Where("id = ?", existing.ID).Updates(map[string]interface{}{
 			"results": result.Results, "status": "completed", "resultentryby": result.ResultEntryBy,
 			"test_creation_rule_ids": result.TestCreationRuleIDs, "validatedby": nil, "validatedat": nil, "updated_at": result.UpdatedAt,
 		})
@@ -166,18 +172,29 @@ func (r *TestResultRepository) Validate(id uint, validatedBy uint, expected time
 	if expected.IsZero() {
 		return ErrResultConflict
 	}
-	update := r.db.Model(&models.TestResult{}).Where("serviceid = ? AND status = ? AND updated_at = ?", id, "completed", expected).Updates(map[string]interface{}{
-		"validatedby": validatedBy,
-		"validatedat": time.Now().UTC(),
-		"status":      "validated",
+	return r.db.Transaction(func(tx *gorm.DB) error {
+		var existing models.TestResult
+		if err := tx.Where("serviceid = ?", id).First(&existing).Error; err != nil {
+			return ErrResultConflict
+		}
+		if existing.Status != "completed" || !timestampsMatch(expected, existing.UpdatedAt) {
+			return ErrResultConflict
+		}
+		now := time.Now().UTC()
+		update := tx.Model(&models.TestResult{}).Where("id = ? AND status = ?", existing.ID, "completed").Updates(map[string]interface{}{
+			"validatedby": validatedBy,
+			"validatedat": now,
+			"status":      "validated",
+			"updated_at":  now,
+		})
+		if update.Error != nil {
+			return update.Error
+		}
+		if update.RowsAffected != 1 {
+			return ErrResultConflict
+		}
+		return nil
 	})
-	if update.Error != nil {
-		return update.Error
-	}
-	if update.RowsAffected != 1 {
-		return ErrResultConflict
-	}
-	return nil
 }
 
 func (r *TestResultRepository) Delete(id uint) error {
