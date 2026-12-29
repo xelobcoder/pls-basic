@@ -12,6 +12,7 @@ import {
      type ReportSettings,
      type ResultEntrySettings,
 } from '@/hooks/useReportSettings'
+import { REPORT_FONT_OPTIONS } from '@/hooks/useLayoutPreference'
 
 type NestedSection = 'companyInfo' | 'patientInfo' | 'testBody' | 'comments'
 
@@ -44,6 +45,25 @@ function SwitchField({ id, label, checked, onChange }: { id: string; label: stri
                     checked={checked}
                     onChange={event => onChange(event.target.checked)}
                />
+          </Form.Group>
+     )
+}
+
+function FontFamilySelect({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+     const hasExactMatch = REPORT_FONT_OPTIONS.some(font => font.family === value)
+     return (
+          <Form.Group>
+               <Form.Label className="small fw-semibold">{label}</Form.Label>
+               <Form.Select value={value} onChange={event => onChange(event.target.value)}>
+                    {!hasExactMatch && value ? (
+                         <option value={value}>{value.split(',')[0].replace(/['"]/g, '')} (Current)</option>
+                    ) : null}
+                    {REPORT_FONT_OPTIONS.map(font => (
+                         <option key={font.value} value={font.family}>
+                              {font.label}
+                         </option>
+                    ))}
+               </Form.Select>
           </Form.Group>
      )
 }
@@ -103,10 +123,9 @@ export default function ReportSettingsPanel() {
                     </Card.Header>
                     <Card.Body>
                          <div className="row g-3">
-                              <Form.Group className="col-md-6">
-                                   <Form.Label className="small fw-semibold">Report Font Family</Form.Label>
-                                   <Form.Control value={draft.fontfamily} onChange={event => setField('fontfamily', event.target.value)} placeholder="Lexend Deca, Helvetica, Arial, sans-serif" />
-                              </Form.Group>
+                              <div className="col-md-6">
+                                   <FontFamilySelect label="Report Font Family" value={draft.fontfamily} onChange={value => setField('fontfamily', value)} />
+                              </div>
                               <Form.Group className="col-md-3">
                                    <Form.Label className="small fw-semibold">Company Header Layout</Form.Label>
                                    <Form.Select value={draft.companyInfo.headerType} onChange={event => setNested('companyInfo', 'headerType', event.target.value)}>
@@ -118,14 +137,12 @@ export default function ReportSettingsPanel() {
                               <div className="col-md-3 d-flex align-items-center">
                                    <SwitchField id="company-breakname" label="Split facility name" checked={draft.companyInfo.breakname} onChange={value => setNested('companyInfo', 'breakname', value)} />
                               </div>
-                              <Form.Group className="col-md-6">
-                                   <Form.Label className="small fw-semibold">Company Font Family</Form.Label>
-                                   <Form.Control value={draft.companyInfo.fontFamily} onChange={event => setNested('companyInfo', 'fontFamily', event.target.value)} />
-                              </Form.Group>
-                              <Form.Group className="col-md-6">
-                                   <Form.Label className="small fw-semibold">Patient Information Font</Form.Label>
-                                   <Form.Control value={draft.patientInfo.fontFamily} onChange={event => setNested('patientInfo', 'fontFamily', event.target.value)} />
-                              </Form.Group>
+                              <div className="col-md-6">
+                                   <FontFamilySelect label="Company Font Family" value={draft.companyInfo.fontFamily} onChange={value => setNested('companyInfo', 'fontFamily', value)} />
+                              </div>
+                              <div className="col-md-6">
+                                   <FontFamilySelect label="Patient Information Font" value={draft.patientInfo.fontFamily} onChange={value => setNested('patientInfo', 'fontFamily', value)} />
+                              </div>
                               <Form.Group className="col-md-3">
                                    <Form.Label className="small fw-semibold">Company Name Size (px)</Form.Label>
                                    <Form.Control type="number" min={8} max={40} value={draft.companyInfo.namefontsize} onChange={event => setNested('companyInfo', 'namefontsize', Number(event.target.value))} />
@@ -180,10 +197,9 @@ export default function ReportSettingsPanel() {
                     </Card.Header>
                     <Card.Body>
                          <div className="row g-3">
-                              <Form.Group className="col-md-4">
-                                   <Form.Label className="small fw-semibold">Body Font Family</Form.Label>
-                                   <Form.Control value={draft.testBody.fontFamily} onChange={event => setNested('testBody', 'fontFamily', event.target.value)} />
-                              </Form.Group>
+                              <div className="col-md-4">
+                                   <FontFamilySelect label="Body Font Family" value={draft.testBody.fontFamily} onChange={value => setNested('testBody', 'fontFamily', value)} />
+                              </div>
                               <Form.Group className="col-md-4">
                                    <Form.Label className="small fw-semibold">Body Font Size (px)</Form.Label>
                                    <Form.Control type="number" min={8} max={30} value={draft.testBody.fontSize} onChange={event => setNested('testBody', 'fontSize', Number(event.target.value))} />
@@ -238,10 +254,9 @@ export default function ReportSettingsPanel() {
                     </Card.Header>
                     <Card.Body>
                          <div className="row g-3">
-                              <Form.Group className="col-md-4">
-                                   <Form.Label className="small fw-semibold">Font Family</Form.Label>
-                                   <Form.Control value={draft.comments.fontFamily} onChange={event => setNested('comments', 'fontFamily', event.target.value)} />
-                              </Form.Group>
+                              <div className="col-md-4">
+                                   <FontFamilySelect label="Font Family" value={draft.comments.fontFamily} onChange={value => setNested('comments', 'fontFamily', value)} />
+                              </div>
                               <Form.Group className="col-md-2">
                                    <Form.Label className="small fw-semibold">Font Size (px)</Form.Label>
                                    <Form.Control type="number" min={8} max={30} value={draft.comments.fontSize} onChange={event => setNested('comments', 'fontSize', Number(event.target.value))} />

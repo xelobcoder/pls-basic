@@ -212,10 +212,12 @@ function DondeeHeader({
   companyInfo,
   settings,
   logourl,
+  onLogoError,
 }: {
   companyInfo: LaboratoryReportCompanyInfo
   settings: ReportSettings
   logourl?: string | null
+  onLogoError?: () => void
 }) {
   const phone = [companyInfo.phonenumber, companyInfo.alternativenumber].filter(Boolean).join(' / ')
   const email = companyInfo.email || companyInfo.prNum
@@ -223,14 +225,20 @@ function DondeeHeader({
 
   return (
     <header className={styles.dondeeHeader}>
-      <div className={styles.dondeeRow}>
+      <div
+        className={styles.dondeeRow}
+        style={!logourl ? { gridTemplateColumns: 'minmax(0, 1fr) auto' } : undefined}
+      >
         {logourl ? (
           <div className={styles.logoBox}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={logourl} alt="Laboratory logo" className={styles.dondeeLogo} crossOrigin="anonymous" onError={hideBrokenLogo} />
+            <img src={logourl} alt="Laboratory logo" className={styles.dondeeLogo} crossOrigin="anonymous" onError={onLogoError ?? hideBrokenLogo} />
           </div>
         ) : null}
-        <div className={styles.dondeeCenter}>
+        <div
+          className={styles.dondeeCenter}
+          style={!logourl ? { alignItems: 'flex-start', textAlign: 'left' } : undefined}
+        >
           <div
             className={styles.dondeeName}
             style={{
@@ -347,20 +355,26 @@ export function CompanyHeader({
   logourl?: string | null
   fallbackCompanyInfo?: Partial<LaboratoryReportCompanyInfo> | null
 }) {
+  const [logoFailed, setLogoFailed] = useState(false)
+  useEffect(() => {
+    setLogoFailed(false)
+  }, [logourl])
+
   const effectiveCompany = resolveEffectiveCompanyInfo(companyInfo, fallbackCompanyInfo)
   if (!effectiveCompany) return null
+  const effectiveLogo = logourl && !logoFailed ? logourl : null
   const nameParts = (effectiveCompany.name || '').trim().split(/\s+/).filter(Boolean)
   const headerType = settings.companyInfo.headerType || 'default'
   if (headerType === 'default' && settings.companyInfo.breakname && nameParts.length > 1) {
-    return <BreakNameHeader companyInfo={effectiveCompany} settings={settings} logourl={logourl} />
+    return <BreakNameHeader companyInfo={effectiveCompany} settings={settings} logourl={effectiveLogo} />
   }
   if (headerType === 'dondee') {
-    return <DondeeHeader companyInfo={effectiveCompany} settings={settings} logourl={logourl} />
+    return <DondeeHeader companyInfo={effectiveCompany} settings={settings} logourl={effectiveLogo} onLogoError={() => setLogoFailed(true)} />
   }
   if (headerType === 'fullwidth') {
-    return <FullWidthHeader companyInfo={effectiveCompany} settings={settings} logourl={logourl} />
+    return <FullWidthHeader companyInfo={effectiveCompany} settings={settings} logourl={effectiveLogo} />
   }
-  return <DefaultHeader companyInfo={effectiveCompany} settings={settings} logourl={logourl} />
+  return <DefaultHeader companyInfo={effectiveCompany} settings={settings} logourl={effectiveLogo} />
 }
 
 export function PatientInformation({

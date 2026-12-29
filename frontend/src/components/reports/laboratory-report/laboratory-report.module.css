@@ -483,8 +483,65 @@
 .richContent {
   font-size: 12px;
   line-height: 1.45;
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.richContent :global(p) {
+  margin: 0 0 6px;
+}
+
+.richContent :global(p:last-child) {
+  margin-bottom: 0;
+}
+
+.richContent :global(ul),
+.richContent :global(ol) {
+  margin: 4px 0 6px;
+  padding-left: 20px;
+}
+
+.richContent :global(table) {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 8px 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  white-space: normal;
+  table-layout: auto;
+  break-inside: auto;
+}
+
+.richContent :global(thead) {
+  display: table-header-group;
+}
+
+.richContent :global(tr) {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.richContent :global(th),
+.richContent :global(td) {
+  border: 1px solid #cbd5e1;
+  padding: 6px 10px;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word;
+}
+
+.richContent :global(th) {
+  background-color: #f1f5f9;
+  color: #0f172a;
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.richContent :global(tbody tr:nth-child(even) td) {
+  background-color: #f8fafc;
 }
 
 /* Signature and barcode */
