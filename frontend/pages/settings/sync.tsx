@@ -65,6 +65,8 @@ export default function CloudSyncSettingsPage() {
   const [savingConfig, setSavingConfig] = useState(false)
   const [syncing, setSyncing] = useState(false)
   const [snapshotting, setSnapshotting] = useState(false)
+  const [resolvingId, setResolvingId] = useState<number | null>(null)
+  const [conflictNotice, setConflictNotice] = useState('')
 
   const [enabled, setEnabled] = useState(false)
   const [remoteUrl, setRemoteUrl] = useState('')
@@ -184,12 +186,27 @@ export default function CloudSyncSettingsPage() {
   }
 
   const handleResolveConflict = async (id: number, resolution: 'keep_local' | 'keep_remote') => {
+    setResolvingId(id)
+    setConflictNotice('')
     try {
-      await customPost({ path: `/sync/conflicts/${id}/resolve`, body: { resolution } })
+      const res = await customPost<{ success?: boolean; message?: string }>({
+        path: `/sync/conflicts/${id}/resolve`,
+        body: { resolution },
+      })
+      if (res?.success === false) {
+        const msg = res.message || 'Could not resolve this conflict yet.'
+        setConflictNotice(msg)
+        toast.warning(msg)
+        return
+      }
       toast.success(resolution === 'keep_local' ? 'Kept local record and queued for push' : 'Applied remote record')
       await loadAll()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Unable to resolve conflict')
+      const msg = error instanceof Error ? error.message : 'Unable to resolve conflict'
+      setConflictNotice(msg)
+      toast.warning(msg)
+    } finally {
+      setResolvingId(null)
     }
   }
 
@@ -434,6 +451,15 @@ export default function CloudSyncSettingsPage() {
                 </span>
               }
             >
+              {conflictNotice ? (
+                <Alert variant="warning" dismissible onClose={() => setConflictNotice('')} className="d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 small mb-3">
+                  <span><strong>Action needed:</strong> {conflictNotice}</span>
+                  <Button size="sm" variant="outline-dark" onClick={handleSyncNow} disabled={syncing}>
+                    {syncing ? <Spinner animation="border" size="sm" className="me-1" /> : null}
+                    Sync Now
+                  </Button>
+                </Alert>
+              ) : null}
               {conflicts.length === 0 ? (
                 <div className="text-muted small py-3 d-flex align-items-center gap-2">
                   <CheckCircle2 size={16} className="text-success" />
@@ -449,10 +475,12 @@ export default function CloudSyncSettingsPage() {
                           <div className="small text-muted">{conflict.reason}</div>
                         </div>
                         <div className="d-flex gap-2">
-                          <Button size="sm" variant="outline-primary" onClick={() => handleResolveConflict(conflict.id, 'keep_local')}>
+                          <Button size="sm" variant="outline-primary" disabled={resolvingId === conflict.id} onClick={() => handleResolveConflict(conflict.id, 'keep_local')}>
+                            {resolvingId === conflict.id ? <Spinner animation="border" size="sm" className="me-1" /> : null}
                             Keep Local
                           </Button>
-                          <Button size="sm" variant="outline-secondary" onClick={() => handleResolveConflict(conflict.id, 'keep_remote')}>
+                          <Button size="sm" variant="outline-secondary" disabled={resolvingId === conflict.id} onClick={() => handleResolveConflict(conflict.id, 'keep_remote')}>
+                            {resolvingId === conflict.id ? <Spinner animation="border" size="sm" className="me-1" /> : null}
                             Keep Remote
                           </Button>
                         </div>
