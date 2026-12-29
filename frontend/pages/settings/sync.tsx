@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Alert, Button, Form, Spinner, Tab, Tabs } from 'react-bootstrap'
-import { AlertTriangle, CheckCircle2, Cloud, CloudOff, Database, Eye, EyeOff, RefreshCw, RotateCcw, Save } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Cloud, CloudOff, Copy, Database, Eye, EyeOff, RefreshCw, RotateCcw, Save } from 'lucide-react'
 import { toast } from 'sonner'
 import { customFetch, customPost, customPut } from '@/lib/api'
 import { useApp } from '@/context/AppContext'
@@ -101,6 +101,20 @@ export default function CloudSyncSettingsPage() {
   useEffect(() => {
     void loadAll()
   }, [loadAll])
+
+  const handleCopySavedKey = async () => {
+    try {
+      const res = await customFetch<{ apiKey: string }>({ path: '/sync/api-key' })
+      if (!res.apiKey) {
+        toast.warning('No API key is saved yet.')
+        return
+      }
+      await navigator.clipboard.writeText(res.apiKey)
+      toast.success('Saved API key copied to clipboard')
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Unable to copy API key')
+    }
+  }
 
   const handleSaveConfig = async (event: FormEvent) => {
     event.preventDefault()
@@ -307,6 +321,16 @@ export default function CloudSyncSettingsPage() {
                   >
                     {showApiKey ? <EyeOff size={14} /> : <Eye size={14} />}
                   </Button>
+                  {status?.hasApiKey ? (
+                    <Button
+                      type="button"
+                      variant="outline-primary"
+                      onClick={handleCopySavedKey}
+                      title="Copy saved API key"
+                    >
+                      <Copy size={14} />
+                    </Button>
+                  ) : null}
                 </div>
               </div>
             </div>

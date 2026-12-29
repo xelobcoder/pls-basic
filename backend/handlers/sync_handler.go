@@ -26,6 +26,14 @@ func (h *SyncHandler) Status(c *fiber.Ctx) error {
 	return c.JSON(status)
 }
 
+func (h *SyncHandler) RevealAPIKey(c *fiber.Ctx) error {
+	cfg, err := h.engine.GetConfig()
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Unable to load API key"})
+	}
+	return c.JSON(fiber.Map{"apiKey": cfg.APIKey})
+}
+
 func (h *SyncHandler) UpdateConfig(c *fiber.Ctx) error {
 	var body struct {
 		Enabled         bool   `json:"enabled"`
