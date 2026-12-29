@@ -179,8 +179,10 @@ func (c *ConsistencyChecker) Stop() {
 func normalizeAnalyticsRange(startDate, endDate time.Time) (time.Time, time.Time) {
 	loc := startDate.Location()
 	start := time.Date(startDate.Year(), startDate.Month(), startDate.Day(), 0, 0, 0, 0, loc)
-	end := time.Date(endDate.Year(), endDate.Month(), endDate.Day(), 23, 59, 59, 999999999, loc)
-	return start, end
+	// Exclusive upper bound (start of next day) so SQLite string comparisons include all
+	// timestamps on endDate regardless of 'T' vs space separator or fractional seconds.
+	endExclusive := time.Date(endDate.Year(), endDate.Month(), endDate.Day(), 0, 0, 0, 0, loc).AddDate(0, 0, 1)
+	return start, endExclusive
 }
 
 func (c *ConsistencyChecker) checkConsistency() {
@@ -204,7 +206,7 @@ func (c *ConsistencyChecker) checkConsistency() {
             COALESCE(SUM(total_discount), 0) as discounts,
             COUNT(*) as transactions
         `).
-		Where("billing_date BETWEEN ? AND ?", startDate, endDate).
+		Where("billing_date >= ? AND billing_date < ?", startDate, endDate).
 		Group("DATE(billing_date)").
 		Order("date").
 		Find(&actualTotals).Error
@@ -287,7 +289,7 @@ func GetServiceAnalytics(db *gorm.DB, startDate, endDate time.Time, limit int) (
 	err := db.Model(&Service{}).
 		Joins("JOIN billings ON billings.billing_id = services.billing_id").
 		Joins("LEFT JOIN test_panels ON test_panels.test_id = services.test_id").
-		Where("billings.billing_date BETWEEN ? AND ?", start, end).
+		Where("billings.billing_date >= ? AND billings.billing_date < ?", start, end).
 		Select(`
 			services.test_id,
 			COALESCE(NULLIF(services.panel_name, ''), test_panels.name, services.test_id) as panel_name,
@@ -346,7 +348,7 @@ func computeBillingAnalytics(db *gorm.DB, startDate, endDate time.Time) (*Billin
 	analytics.EndDate = endDate
 
 	var billings []Billing
-	if err := db.Where("billing_date BETWEEN ? AND ?", startDate, endDate).Order("billing_date ASC").Find(&billings).Error; err != nil {
+	if err := db.Where("billing_date >= ? AND billing_date < ?", startDate, endDate).Order("billing_date ASC").Find(&billings).Error; err != nil {
 		return nil, err
 	}
 
@@ -404,7 +406,7 @@ func GetLaboratoryOverviewAnalytics(db *gorm.DB, startDate, endDate time.Time) (
 	}
 
 	var billings []Billing
-	if err := db.Where("billing_date BETWEEN ? AND ?", start, end).Order("billing_date ASC").Find(&billings).Error; err != nil {
+	if err := db.Where("billing_date >= ? AND billing_date < ?", start, end).Order("billing_date ASC").Find(&billings).Error; err != nil {
 		return nil, err
 	}
 
@@ -480,7 +482,7 @@ func GetLaboratoryOverviewAnalytics(db *gorm.DB, startDate, endDate time.Time) (
 
 	// Payment mode breakdown from payment_histories within range
 	var paymentHistories []PaymentHistory
-	if err := db.Where("created_at BETWEEN ? AND ? AND transaction_type = ?", start, end, "CREDIT").Find(&paymentHistories).Error; err == nil {
+	if err := db.Where("created_at >= ? AND created_at < ? AND transaction_type = ?", start, end, "CREDIT").Find(&paymentHistories).Error; err == nil {
 		var modes []PaymentMode
 		_ = db.Find(&modes).Error
 		modeNames := make(map[uint]string, len(modes))

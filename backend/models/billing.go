@@ -82,6 +82,38 @@ func (b *Billing) LoadTotals(tx *gorm.DB) error {
 	return nil
 }
 
+// ReconcileBillingTotals repairs cached billing totals from authoritative services & payment_histories rows.
+func ReconcileBillingTotals(db *gorm.DB) error {
+	var billings []Billing
+	if err := db.Find(&billings).Error; err != nil {
+		return err
+	}
+	for i := range billings {
+		b := &billings[i]
+		if err := b.LoadTotals(db); err != nil {
+			continue
+		}
+		if b.TotalPayable < 0 {
+			b.TotalPayable = 0
+		}
+		updates := map[string]interface{}{
+			"total_payable":  b.TotalPayable,
+			"total_paid":     b.TotalPaid,
+			"total_refunded": b.TotalRefunded,
+		}
+		if b.Status != BillingStatusTerminated {
+			if b.TotalPayable <= 0 || b.TotalPaid >= b.TotalPayable-0.005 {
+				updates["status"] = BillingStatusCompleted
+			} else {
+				updates["status"] = BillingStatusInitiated
+			}
+		}
+		_ = db.Model(&Billing{}).Where("id = ?", b.ID).Updates(updates).Error
+	}
+	InvalidateAnalyticsCache()
+	return nil
+}
+
 func (b *Billing) LoadPaymentModes(tx *gorm.DB) error {
 	if b.PaymentModes == "" {
 		return nil

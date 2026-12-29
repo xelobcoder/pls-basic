@@ -133,13 +133,31 @@ func HandleCreateService(c *fiber.Ctx, repo *repository.ServiceRepository, billi
 		createdServices = append(createdServices, request.Services[i])
 	}
 
-	// Update billing with discount and total amounts
-	billing.TotalDiscount = request.Discount
-	billing.TotalPayable = request.Total
+	// Update billing discount/tier and recompute authoritative totals from all services & payments.
+	if request.BillingID != "" {
+		billing.TotalDiscount += request.Discount
+	} else {
+		billing.TotalDiscount = request.Discount
+	}
 	if request.PricingTier != "" {
 		billing.PricingTier = request.PricingTier
 	}
-	if err := tx.Save(billing).Error; err != nil {
+	if err := billing.LoadTotals(tx); err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error":   "Failed to compute billing totals",
+			"details": err.Error(),
+		})
+	}
+	if billing.TotalPayable < 0 {
+		billing.TotalPayable = 0
+	}
+	if err := tx.Model(billing).Updates(map[string]interface{}{
+		"total_discount": billing.TotalDiscount,
+		"total_payable":  billing.TotalPayable,
+		"total_paid":     billing.TotalPaid,
+		"total_refunded": billing.TotalRefunded,
+		"pricing_tier":   billing.PricingTier,
+	}).Error; err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error":   "Failed to update billing",
 			"details": err.Error(),

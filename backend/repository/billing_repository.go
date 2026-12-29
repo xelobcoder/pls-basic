@@ -98,7 +98,7 @@ func (r *BillingRepository) List(page, pageSize int, startDate, endDate time.Tim
 		query = query.Where("billing_date >= ?", startDate)
 	}
 	if !endDate.IsZero() {
-		query = query.Where("billing_date <= ?", endDate)
+		query = query.Where("billing_date < ?", endDate.AddDate(0, 0, 1))
 	}
 	if q != "" {
 		searchTerm := "%" + strings.ToLower(q) + "%"
@@ -222,7 +222,7 @@ func (r *BillingRepository) GetByClientID(clientID string, page, pageSize int, s
 		query = query.Where("billing_date >= ?", startDate)
 	}
 	if !endDate.IsZero() {
-		query = query.Where("billing_date <= ?", endDate)
+		query = query.Where("billing_date < ?", endDate.AddDate(0, 0, 1))
 	}
 
 	query.Count(&total)
