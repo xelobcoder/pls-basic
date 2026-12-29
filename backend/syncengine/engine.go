@@ -452,24 +452,57 @@ func (e *Engine) pullRemote(ctx context.Context, cfg models.SyncConfig) (pulled,
 	return pulled, conflicts, nil
 }
 
+func tableColumnMap(db *gorm.DB, table string) (map[string]string, error) {
+	var cols []struct {
+		Name string `gorm:"column:name"`
+	}
+	if err := db.Raw(fmt.Sprintf("PRAGMA table_info('%s')", table)).Scan(&cols).Error; err != nil {
+		return nil, err
+	}
+	out := make(map[string]string, len(cols)*2)
+	for _, col := range cols {
+		lower := strings.ToLower(col.Name)
+		out[lower] = col.Name
+		out[strings.ReplaceAll(lower, "_", "")] = col.Name
+	}
+	return out, nil
+}
+
 func applyRemoteItem(db *gorm.DB, item PullItem) error {
+	if !trackedTableSet[item.EntityType] {
+		return fmt.Errorf("untracked table: %s", item.EntityType)
+	}
 	if item.Operation == "delete" {
 		return db.Table(item.EntityType).Where("id = ?", item.EntityID).Delete(map[string]any{}).Error
 	}
-	var row map[string]any
-	if err := json.Unmarshal(item.Payload, &row); err != nil {
+	var rawRow map[string]any
+	if err := json.Unmarshal(item.Payload, &rawRow); err != nil {
 		return err
 	}
-	// Flatten any nested JSON objects/arrays into JSON strings so SQLite can bind them.
-	for k, v := range row {
+	colMap, err := tableColumnMap(db, item.EntityType)
+	if err != nil {
+		return err
+	}
+	// Map camelCase / snake_case JSON keys to actual SQLite columns, drop unknown keys (relations),
+	// and flatten nested JSON objects/arrays into JSON strings so SQLite can bind them.
+	row := make(map[string]any, len(rawRow))
+	for k, v := range rawRow {
+		norm := strings.ReplaceAll(strings.ToLower(k), "_", "")
+		sqlCol, ok := colMap[norm]
+		if !ok {
+			continue
+		}
 		switch v.(type) {
 		case map[string]any, []any:
 			if encoded, err := json.Marshal(v); err == nil {
-				row[k] = string(encoded)
-			} else {
-				delete(row, k)
+				row[sqlCol] = string(encoded)
 			}
+		default:
+			row[sqlCol] = v
 		}
+	}
+	if len(row) == 0 {
+		return nil
 	}
 	// Check if record exists; upsert cleanly.
 	var count int64
