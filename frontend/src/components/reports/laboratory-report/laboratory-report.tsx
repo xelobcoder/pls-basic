@@ -106,54 +106,52 @@ function BreakNameHeader({
   const largeName = nameParts[0] || companyInfo.name || ''
   const subName = nameParts.slice(1).join(' ')
   const email = companyInfo.email || companyInfo.prNum
-  const phone = [companyInfo.phonenumber, companyInfo.alternativenumber].filter(Boolean).join(' / ')
-  const location = [companyInfo.address, companyInfo.street].filter(Boolean).join(', ')
+  const phones = [companyInfo.phonenumber, companyInfo.alternativenumber].filter(Boolean).join(' || ')
+  const fontFamily = settings.companyInfo.fontFamily || settings.fontfamily || 'inherit'
 
   return (
-    <header className={`${styles.letterheadShell} ${styles.header}`}>
-      <div className={styles.letterheadAccentBar} aria-hidden="true" />
-      <div className={styles.letterheadInner}>
-        <div className={styles.logoSection}>
-          {logourl ? (
-            <div className={styles.logoBox}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={logourl} alt="Laboratory logo" className={styles.logo} crossOrigin="anonymous" onError={hideBrokenLogo} />
-            </div>
-          ) : null}
-          <div className={styles.headerBrandText}>
+    <header className={styles.header}>
+      <div className={styles.logoSection}>
+        {logourl ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img src={logourl} alt="Lab Logo" className={styles.logo} crossOrigin="anonymous" onError={hideBrokenLogo} />
+        ) : null}
+        <div className={styles.headerBrandText}>
+          <div
+            className={styles.labNameLarge}
+            style={{
+              fontSize: `${settings.companyInfo.namefontsize || 22}px`,
+              color: settings.companyInfo.color || '#000000',
+              fontFamily,
+            }}
+          >
+            {largeName}
+          </div>
+          {subName ? (
             <div
-              className={styles.labNameLarge}
+              className={styles.labNameSub}
               style={{
-                fontSize: `${settings.companyInfo.namefontsize && settings.companyInfo.namefontsize >= 16 ? settings.companyInfo.namefontsize : 22}px`,
-                color: settings.companyInfo.color || '#0b3c7c',
-                fontFamily: settings.companyInfo.fontFamily,
+                fontSize: `${settings.companyInfo.subnameFontSize || 12}px`,
+                color: settings.companyInfo.subnameColor || '#1e293b',
+                fontFamily,
               }}
             >
-              {largeName}
+              {subName}
             </div>
-            {subName ? (
-              <div
-                className={styles.labNameSub}
-                style={{
-                  fontSize: `${settings.companyInfo.subnameFontSize || 11.5}px`,
-                  color: settings.companyInfo.subnameColor || '#0f766e',
-                  fontFamily: settings.companyInfo.fontFamily,
-                }}
-              >
-                {subName}
-              </div>
-            ) : null}
-            {companyInfo.additionalInfo ? (
-              <div className={styles.companyTagline}>{companyInfo.additionalInfo}</div>
-            ) : null}
-          </div>
+          ) : null}
         </div>
-        {location || phone || email || companyInfo.website ? (
-          <div className={styles.labContactHeader}>
-            {location ? <div className={styles.contactRow}><span className={styles.contactTag}>ADDR</span><span>{location}</span></div> : null}
-            {phone ? <div className={styles.contactRow}><span className={styles.contactTag}>TEL</span><span>{phone}</span></div> : null}
-            {email ? <div className={styles.contactRow}><span className={styles.contactTag}>MAIL</span><span>{email}</span></div> : null}
-            {companyInfo.website ? <div className={styles.contactRow}><span className={styles.contactTag}>WEB</span><span>{companyInfo.website}</span></div> : null}
+      </div>
+      <div className={styles.labContactHeader}>
+        {companyInfo.address ? <div>{companyInfo.address}</div> : null}
+        {companyInfo.street &&
+        companyInfo.street.trim().toLowerCase() !== (email || '').trim().toLowerCase() &&
+        companyInfo.street.trim().toLowerCase() !== (companyInfo.address || '').trim().toLowerCase() ? (
+          <div>{companyInfo.street}</div>
+        ) : null}
+        {phones || email ? (
+          <div className={styles.breakContactLine}>
+            {phones ? <span>Phone No: {phones}</span> : null}
+            {email ? <span>Email: {email}</span> : null}
           </div>
         ) : null}
       </div>
@@ -170,45 +168,60 @@ function DefaultHeader({
   settings: ReportSettings
   logourl?: string | null
 }) {
-  const phone = [companyInfo.phonenumber, companyInfo.alternativenumber].filter(Boolean).join(' / ')
+  const phones = [companyInfo.phonenumber, companyInfo.alternativenumber].filter(Boolean).join(' || ')
   const email = companyInfo.email || companyInfo.prNum
-  const location = [companyInfo.address, companyInfo.street].filter(Boolean).join(', ')
+  const effectiveSize = settings.companyInfo.namefontsize && settings.companyInfo.namefontsize >= 18 ? settings.companyInfo.namefontsize : 25
+  const fontSize = `${effectiveSize}px`
+  const fontColor = settings.companyInfo.color || '#4169e1'
+  const fontFamily = settings.companyInfo.fontFamily || settings.fontfamily || 'Candara, Calibri, Segoe, "Segoe UI", Optima, Arial, sans-serif'
 
   return (
-    <header className={`${styles.letterheadShell} ${styles.companyInfoResult}`}>
-      <div className={styles.letterheadAccentBar} aria-hidden="true" />
-      <div className={styles.letterheadInner}>
-        <div className={styles.defaultBrandGroup}>
-          {logourl ? (
-            <div className={styles.logoBox}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={logourl} alt="Laboratory logo" className={styles.companyLogo} crossOrigin="anonymous" onError={hideBrokenLogo} />
-            </div>
-          ) : null}
-          <div className={styles.headerBrandText}>
-            <div
-              className={styles.companyName}
-              style={{
-                fontSize: `${settings.companyInfo.namefontsize && settings.companyInfo.namefontsize >= 16 ? settings.companyInfo.namefontsize : 21}px`,
-                color: settings.companyInfo.color || '#0b3c7c',
-                fontFamily: settings.companyInfo.fontFamily,
-              }}
-            >
-              {companyInfo.name}
-            </div>
-            {companyInfo.additionalInfo ? (
-              <div className={styles.companyTagline}>{companyInfo.additionalInfo}</div>
-            ) : (
-              <div className={styles.companySubtitle}>Clinical Diagnostics &amp; Medical Laboratory</div>
-            )}
-          </div>
+    <header
+      className={styles.companyInfoResult}
+      style={!logourl ? { gridTemplateColumns: '1fr' } : undefined}
+    >
+      {logourl ? (
+        <div className={styles.logoBox}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={logourl}
+            alt="Company Logo"
+            className={styles.companyLogo}
+            width={100}
+            height={70}
+            crossOrigin="anonymous"
+            onError={hideBrokenLogo}
+          />
         </div>
-        {location || phone || email || companyInfo.website ? (
-          <div className={styles.labContactHeader}>
-            {location ? <div className={styles.contactRow}><span className={styles.contactTag}>ADDR</span><span>{location}</span></div> : null}
-            {phone ? <div className={styles.contactRow}><span className={styles.contactTag}>TEL</span><span>{phone}</span></div> : null}
-            {email ? <div className={styles.contactRow}><span className={styles.contactTag}>MAIL</span><span>{email}</span></div> : null}
-            {companyInfo.website ? <div className={styles.contactRow}><span className={styles.contactTag}>WEB</span><span>{companyInfo.website}</span></div> : null}
+      ) : null}
+      <div className={styles.headerBrandText}>
+        <div
+          className={styles.companyName}
+          style={{
+            fontSize,
+            color: fontColor,
+            fontWeight: 'bold',
+            letterSpacing: '1.5px',
+            textTransform: 'uppercase',
+            fontFamily,
+          }}
+        >
+          {companyInfo.name}
+        </div>
+        {companyInfo.additionalInfo ? <div className={styles.companyAddress}>{companyInfo.additionalInfo}</div> : null}
+        {companyInfo.address && !(companyInfo.additionalInfo || '').toLowerCase().includes(companyInfo.address.trim().toLowerCase()) ? (
+          <div className={styles.companyAddress}>{companyInfo.address}</div>
+        ) : null}
+        {companyInfo.street &&
+        companyInfo.street.trim().toLowerCase() !== (email || '').trim().toLowerCase() &&
+        companyInfo.street.trim().toLowerCase() !== (companyInfo.address || '').trim().toLowerCase() ? (
+          <div className={styles.companyAddress}>{companyInfo.street}</div>
+        ) : null}
+        {(phones || email) && !(companyInfo.additionalInfo || '').toLowerCase().includes('tel:') ? (
+          <div className={styles.companyAddress}>
+            {phones ? `Tel: ${phones}` : ''}
+            {phones && email ? '   ' : ''}
+            {email ? `Email:${email}` : ''}
           </div>
         ) : null}
       </div>
@@ -227,48 +240,61 @@ function DondeeHeader({
   logourl?: string | null
   onLogoError?: () => void
 }) {
-  const phone = [companyInfo.phonenumber, companyInfo.alternativenumber].filter(Boolean).join(' / ')
   const email = companyInfo.email || companyInfo.prNum
-  const location = [companyInfo.address, companyInfo.street].filter(Boolean).join(', ')
+  const fontSize = settings.companyInfo.namefontsize ? `${settings.companyInfo.namefontsize}px` : '25px'
+  const fontColor = settings.companyInfo.color || '#000000'
+  const fontFamily = settings.companyInfo.fontFamily || settings.fontfamily || 'Arial Black, Arial, sans-serif'
 
   return (
-    <header className={`${styles.letterheadShell} ${styles.dondeeHeader}`}>
-      <div className={styles.letterheadAccentBar} aria-hidden="true" />
-      <div className={styles.dondeeRow} style={!logourl ? { gridTemplateColumns: 'minmax(0, 1fr) auto' } : undefined}>
+    <header className={styles.dondeeHeader}>
+      <div
+        className={styles.dondeeRow}
+        style={!logourl ? { gridTemplateColumns: 'minmax(0, 1fr) auto' } : undefined}
+      >
         {logourl ? (
           <div className={styles.logoBox}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={logourl} alt="Laboratory logo" className={styles.dondeeLogo} crossOrigin="anonymous" onError={onLogoError ?? hideBrokenLogo} />
+            <img
+              src={logourl}
+              alt="Company Logo"
+              className={styles.dondeeLogo}
+              width={120}
+              height={100}
+              crossOrigin="anonymous"
+              onError={onLogoError ?? hideBrokenLogo}
+            />
           </div>
         ) : null}
         <div
           className={styles.dondeeCenter}
-          style={!logourl ? { alignItems: 'flex-start', textAlign: 'left' } : undefined}
+          style={!logourl ? { justifyContent: 'flex-start', textAlign: 'left' } : undefined}
         >
           <div
             className={styles.dondeeName}
             style={{
-              fontSize: `${settings.companyInfo.namefontsize && settings.companyInfo.namefontsize >= 16 ? settings.companyInfo.namefontsize : 22}px`,
-              color: settings.companyInfo.color || '#0b3c7c',
-              fontFamily: settings.companyInfo.fontFamily,
+              fontSize,
+              color: fontColor,
+              fontFamily,
             }}
           >
             {companyInfo.name}
           </div>
-          {companyInfo.additionalInfo ? (
-            <div className={styles.companyTagline}>{companyInfo.additionalInfo}</div>
-          ) : (
-            <div className={styles.companySubtitle}>Clinical Diagnostics &amp; Medical Laboratory</div>
-          )}
         </div>
-        {location || phone || email || companyInfo.website ? (
-          <div className={styles.labContactHeader}>
-            {location ? <div className={styles.contactRow}><span className={styles.contactTag}>ADDR</span><span>{location}</span></div> : null}
-            {phone ? <div className={styles.contactRow}><span className={styles.contactTag}>TEL</span><span>{phone}</span></div> : null}
-            {email ? <div className={styles.contactRow}><span className={styles.contactTag}>MAIL</span><span>{email}</span></div> : null}
-            {companyInfo.website ? <div className={styles.contactRow}><span className={styles.contactTag}>WEB</span><span>{companyInfo.website}</span></div> : null}
-          </div>
-        ) : null}
+        <div className={styles.dondeeAddress}>
+          {companyInfo.address ? <div className={styles.dondeeAddressValue}>{companyInfo.address}</div> : null}
+          {companyInfo.street &&
+          companyInfo.street.trim().toLowerCase() !== (email || '').trim().toLowerCase() &&
+          companyInfo.street.trim().toLowerCase() !== (companyInfo.address || '').trim().toLowerCase() ? (
+            <div>{companyInfo.street}</div>
+          ) : null}
+          {companyInfo.phonenumber || companyInfo.alternativenumber ? (
+            <div>
+              <strong>Tel:</strong> {companyInfo.phonenumber}
+              {companyInfo.alternativenumber ? ` | ${companyInfo.alternativenumber}` : ''}
+            </div>
+          ) : null}
+          {email ? <div><strong>Email:</strong> {email}</div> : null}
+        </div>
       </div>
     </header>
   )
@@ -283,49 +309,68 @@ function FullWidthHeader({
   settings: ReportSettings
   logourl?: string | null
 }) {
-  const phone = [companyInfo.phonenumber, companyInfo.alternativenumber].filter(Boolean).join(' / ')
   const email = companyInfo.email || companyInfo.prNum
-  const location = [companyInfo.address, companyInfo.street].filter(Boolean).join(', ')
+  const fontSize = settings.companyInfo.namefontsize ? `${settings.companyInfo.namefontsize}px` : '30px'
+  const fontColor = settings.companyInfo.color || '#000000'
+  const fontFamily = settings.companyInfo.fontFamily || settings.fontfamily || 'Arial Black, Arial, sans-serif'
 
   return (
     <header className={styles.fullWidthHeader}>
       <div className={styles.fullWidthTopRow}>
         {logourl ? (
-          <div className={styles.logoBox}>
+          <div className={styles.fullWidthLogoWrap}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={logourl} alt="Laboratory logo" className={styles.companyLogo} crossOrigin="anonymous" onError={hideBrokenLogo} />
+            <img
+              src={logourl}
+              alt="Company Logo"
+              className={styles.fullWidthLogo}
+              crossOrigin="anonymous"
+              onError={hideBrokenLogo}
+            />
           </div>
         ) : null}
-        <div className={styles.fullWidthTitleBlock}>
-          <div
-            className={styles.fullWidthName}
-            style={{
-              fontSize: `${settings.companyInfo.namefontsize && settings.companyInfo.namefontsize >= 16 ? settings.companyInfo.namefontsize : 24}px`,
-              color: settings.companyInfo.color || '#0f172a',
-              fontFamily: settings.companyInfo.fontFamily,
-            }}
-          >
-            {companyInfo.name}
-          </div>
-          {companyInfo.additionalInfo ? (
-            <div className={styles.companyTagline}>{companyInfo.additionalInfo}</div>
-          ) : null}
+        <div
+          className={styles.fullWidthName}
+          style={{
+            fontSize,
+            color: fontColor,
+            fontFamily,
+          }}
+        >
+          {companyInfo.name}
         </div>
       </div>
       <div className={styles.fullWidthDivider} />
-      {companyInfo.address ? <div className={styles.fullWidthAddress}>{companyInfo.address}</div> : null}
-      {companyInfo.street ? <div className={styles.fullWidthAddress}>{companyInfo.street}</div> : null}
-      {phone || email ? (
-        <div className={styles.fullWidthContact}>
-          {phone ? (
+      {companyInfo.additionalInfo ? (
+        <div className={styles.fullWidthAdditional} style={{ fontFamily }}>
+          {companyInfo.additionalInfo}
+        </div>
+      ) : null}
+      {companyInfo.address && !(companyInfo.additionalInfo || '').toLowerCase().includes(companyInfo.address.trim().toLowerCase()) ? (
+        <div className={styles.fullWidthAddress} style={{ fontFamily }}>
+          {companyInfo.address}
+        </div>
+      ) : null}
+      {companyInfo.street &&
+      companyInfo.street.trim().toLowerCase() !== (email || '').trim().toLowerCase() &&
+      companyInfo.street.trim().toLowerCase() !== (companyInfo.address || '').trim().toLowerCase() ? (
+        <div className={styles.fullWidthAddress} style={{ fontFamily }}>
+          {companyInfo.street}
+        </div>
+      ) : null}
+      {(companyInfo.phonenumber || companyInfo.alternativenumber || email) &&
+      !(companyInfo.additionalInfo || '').toLowerCase().includes('tel:') ? (
+        <div className={styles.fullWidthContact} style={{ fontFamily }}>
+          {companyInfo.phonenumber ? (
             <>
-              <span style={{ fontWeight: 700 }}>Tel:</span> {phone}
+              <strong>Tel:</strong> {companyInfo.phonenumber}
             </>
           ) : null}
+          {companyInfo.alternativenumber ? <span> • {companyInfo.alternativenumber}</span> : null}
           {email ? (
             <span>
-              {phone ? ' • ' : ''}
-              <span style={{ fontWeight: 700 }}>Email:</span> {email}
+              {companyInfo.phonenumber || companyInfo.alternativenumber ? ' • ' : ''}
+              <strong>Email:</strong> {email}
             </span>
           ) : null}
         </div>
@@ -531,13 +576,7 @@ function SignatureBlock({
   return (
     <div
       data-signature-block
-      className={[
-        styles.signatureBlock,
-        showBarcode ? styles.signatureBlockWithBarcode : '',
-        'report-container',
-      ]
-        .filter(Boolean)
-        .join(' ')}
+      className={[styles.signatureBlock, 'report-container'].join(' ')}
     >
       {settings.useIndividualValidations ? (
         <div className={styles.signatureMeta}>
@@ -562,24 +601,20 @@ function SignatureBlock({
             </div>
           ))}
         </div>
-      ) : (
-        <div className={styles.signatureMeta} />
-      )}
+      ) : null}
       {showBarcode && barcodeValue ? (
         <div className={styles.barcodeRow}>
           <div className={styles.barcodeCard}>
             <Barcode
               value={String(barcodeValue)}
               format="CODE128"
-              height={36}
-              width={1.15}
-              fontSize={9}
-              font="monospace"
-              textMargin={2}
-              displayValue={true}
-              margin={5}
+              height={40}
+              width={1.5}
+              fontSize={12}
+              displayValue={false}
+              margin={4}
               background="#ffffff"
-              lineColor="#0f172a"
+              lineColor="#000000"
             />
           </div>
         </div>
@@ -787,25 +822,33 @@ function ReportFooterMeta({
   resolved: ReportSettings
 }) {
   return (
-    <>
-      {data.generalValidation ? (
+    <div className={styles.reportFooterMeta}>
+      {data.generalValidation && resolved.useGeneraralValidation ? (
         <div className={styles.generalValidation}>
-          <span>{resolved.useGeneraralValidation ? 'Verified By:' : 'Printed By:'}</span>
+          <span>Verified By:</span>
           <span className={styles.generalValidationName}>{data.generalValidation.username}</span>
         </div>
       ) : null}
-      {resolved.showEndOfResult ? <span className={styles.endOfReport}>******End of Report ******</span> : null}
-      {resolved.includeLimitations ? (
-        <div className={`${styles.disclaimer} report-container`} data-disclaimer>
-          <span className={styles.disclaimerLabel}>PLEASE NOTE:</span>{' '}
-          <span>
-            {resolved.limitations ||
-              'This modality has its own limitations and the impression should be considered only as a professional opinion and correlated with clinical and other relevant patient data.'}
-          </span>
+      {data.generalValidation && !resolved.useGeneraralValidation ? (
+        <div className={styles.printedByRow}>
+          <span>Printed By:</span>
+          <span>{data.generalValidation.username}</span>
+          <span>{dayjs().format('YYYY-MM-DD HH:mm:ss')}</span>
         </div>
       ) : null}
-      <div className={`${styles.versionFooter} pdf-hide-footer`}>Prime Laboratory System Basic</div>
-    </>
+      {resolved.showEndOfResult || resolved.includeLimitations ? (
+        <span className={styles.endOfReport}>******End of Report ******</span>
+      ) : null}
+      {resolved.includeLimitations ? (
+        <div className={`${styles.disclaimer} report-container`} data-disclaimer>
+          <div className={styles.disclaimerLabel}>PLEASE NOTE:</div>
+          <div>
+            {resolved.limitations ||
+              'A definitive clinical diagnosis requires careful consideration of all relevant clinical and diagnostic data.'}
+          </div>
+        </div>
+      ) : null}
+    </div>
   )
 }
 

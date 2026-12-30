@@ -13,6 +13,7 @@ const formSchema = z.object({
   address: z.string().min(5, "Enter a valid address"),
   street: z.string().optional(),
   phone: z.string().min(10, "Enter a valid phone number"),
+  alternativeNumber: z.string().optional(),
   email: z.string().email("Invalid email address").or(z.literal('')).optional(),
   website: z.string().url("Invalid website URL").or(z.literal('')).optional(),
   additionalInfo: z.string().optional(),
@@ -30,6 +31,7 @@ export default function FacillityProfile() {
       address: "",
       street: "",
       phone: "",
+      alternativeNumber: "",
       email: "",
       website: "",
       additionalInfo: "",
@@ -59,6 +61,7 @@ export default function FacillityProfile() {
             Address: string
             Street: string
             Phone: string
+            AlternativeNumber?: string
             Email: string
             Website: string
             AdditionalInfo: string
@@ -83,6 +86,7 @@ export default function FacillityProfile() {
             address: facility.Address,
             street: facility.Street || "",
             phone: facility.Phone,
+            alternativeNumber: facility.AlternativeNumber || "",
             email: facility.Email,
             website: facility.Website,
             additionalInfo: facility.AdditionalInfo || "",
@@ -108,12 +112,13 @@ export default function FacillityProfile() {
       formData.append('address', values.address);
       if (values.street) formData.append('street', values.street);
       formData.append('phone', values.phone);
+      formData.append('alternativeNumber', values.alternativeNumber || '');
       if (values.email) formData.append('email', values.email);
       if (values.website) formData.append('website', values.website);
       if (values.additionalInfo) formData.append('additionalInfo', values.additionalInfo);
       if (values.image) formData.append('image', values.image);
 
-      const response = await customPostMultipart<{ status: string, data: any[] }>({
+      const response = await customPostMultipart<{ status: string, data: any }>({
         path: '/facilities',
         body: formData,
         headers: {
@@ -123,8 +128,8 @@ export default function FacillityProfile() {
 
       if (response?.status && response.status == "success") {
         toast.success('Facility profile updated successfully');
-        if (response.data && response.data.length > 0) {
-          const facility = response.data[0];
+        const facility = Array.isArray(response.data) ? response.data[0] : response.data;
+        if (facility) {
           if (facility.FacilityName) {
             setCompany(facility.FacilityName);
           }
@@ -133,6 +138,7 @@ export default function FacillityProfile() {
             address: facility.Address,
             street: facility.Street || '',
             phone: facility.Phone,
+            alternativeNumber: facility.AlternativeNumber || '',
             email: facility.Email || '',
             website: facility.Website || '',
             additionalInfo: facility.AdditionalInfo || '',
@@ -200,14 +206,24 @@ export default function FacillityProfile() {
                 <Form.Label>Phone</Form.Label>
                 <Form.Control
                   {...form.register("phone")}
-                  placeholder="(555) 123-4567"
+                  placeholder="024 123 4567"
                   isInvalid={!!form.formState.errors.phone}
                 />
                 <Form.Control.Feedback type="invalid">
                   {form.formState.errors.phone?.message as string}
                 </Form.Control.Feedback>
               </Form.Group>
-            </div>          <div className="col-md-6">
+            </div>
+            <div className="col-md-6">
+              <Form.Group>
+                <Form.Label>Alternative / Office Phone (Optional)</Form.Label>
+                <Form.Control
+                  {...form.register("alternativeNumber")}
+                  placeholder="030 123 4567"
+                />
+              </Form.Group>
+            </div>
+            <div className="col-md-6">
               <Form.Group>
                 <Form.Label>Email (Optional)</Form.Label>
                 <Form.Control
@@ -222,7 +238,7 @@ export default function FacillityProfile() {
               </Form.Group>
             </div>
 
-            <div className="col-12">
+            <div className="col-md-6">
               <Form.Group>
                 <Form.Label>Website (Optional)</Form.Label>
                 <Form.Control

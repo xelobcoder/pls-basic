@@ -120,7 +120,7 @@ func TestReportSettingsMigrationFromV4(t *testing.T) {
 		t.Fatal(err)
 	}
 	var version int
-	if err := db.Raw("SELECT MAX(version) FROM schema_migrations").Scan(&version).Error; err != nil || version != 12 {
+	if err := db.Raw("SELECT MAX(version) FROM schema_migrations").Scan(&version).Error; err != nil || version != 13 {
 		t.Fatalf("schema version=%d error=%v", version, err)
 	}
 	if !db.Migrator().HasTable("ultrasound_templates") {
@@ -143,6 +143,7 @@ func TestReportSettingsMigrationFromV4(t *testing.T) {
 		{"test_panels", "literature"},
 		{"facillity", "street"},
 		{"facillity", "additional_info"},
+		{"facillity", "alternative_number"},
 	} {
 		var count int64
 		query := "SELECT COUNT(*) FROM pragma_table_info('" + check.table + "') WHERE name = ?"

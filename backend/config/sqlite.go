@@ -145,10 +145,10 @@ func MigrateSQLite(db *gorm.DB) error {
 		if err := tx.Raw("SELECT MAX(version) FROM schema_migrations").Scan(&version).Error; err != nil {
 			return err
 		}
-		if version > 12 {
+		if version > 13 {
 			return fmt.Errorf("database schema is newer than this application; install the newer application")
 		}
-		if version == 12 {
+		if version == 13 {
 			return nil
 		}
 		if version == 0 {
@@ -344,6 +344,14 @@ func MigrateSQLite(db *gorm.DB) error {
 		}
 		if version < 12 {
 			if err := tx.Exec("INSERT INTO schema_migrations (version) VALUES (12)").Error; err != nil {
+				return err
+			}
+		}
+		if err := ensureSQLiteColumn(tx, "facillity", "alternative_number", "TEXT DEFAULT ''"); err != nil {
+			return fmt.Errorf("schema upgrade aborted while adding alternative_number: %w", err)
+		}
+		if version < 13 {
+			if err := tx.Exec("INSERT INTO schema_migrations (version) VALUES (13)").Error; err != nil {
 				return err
 			}
 		}

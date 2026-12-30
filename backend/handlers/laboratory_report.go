@@ -306,14 +306,15 @@ func buildCompanyInfo(facility *models.Facility) interface{} {
 		return nil
 	}
 	return reportCompanyInfo{
-		Name:           facility.FacilityName,
-		Address:        facility.Address,
-		Street:         facility.Street,
-		PhoneNumber:    facility.Phone,
-		Email:          facility.Email,
-		PrNum:          facility.Email,
-		AdditionalInfo: facility.AdditionalInfo,
-		Website:        facility.Website,
+		Name:              facility.FacilityName,
+		Address:           facility.Address,
+		Street:            facility.Street,
+		PhoneNumber:       facility.Phone,
+		AlternativeNumber: facility.AlternativeNumber,
+		Email:             facility.Email,
+		PrNum:             facility.Email,
+		AdditionalInfo:    facility.AdditionalInfo,
+		Website:           facility.Website,
 	}
 }
 

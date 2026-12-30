@@ -7,7 +7,6 @@ import { ArrowLeft, Download, Eye, EyeOff, Printer } from 'lucide-react'
 import { customFetch } from '@/lib/api'
 import { toast } from 'sonner'
 import { useApp } from '@/context/AppContext'
-import { resolveFontFamily, useLayoutPreference } from '@/hooks/useLayoutPreference'
 import { mergeReportSettings, type ReportSettings } from '@/hooks/useReportSettings'
 import { CombinedLaboratoryReport, LaboratoryReport } from './laboratory-report/laboratory-report'
 import type { LaboratoryReportCompanyInfo, LaboratoryReportData } from './laboratory-report/types'
@@ -135,6 +134,7 @@ interface FacilityRecord {
     Address?: string
     Street?: string
     Phone?: string
+    AlternativeNumber?: string
     Email?: string
     Website?: string
     AdditionalInfo?: string
@@ -143,8 +143,7 @@ interface FacilityRecord {
 
 export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [], serviceIds = [] }: FormalLabReportProps) {
     const router = useRouter()
-    const { user, company } = useApp()
-    const { settings: appearance } = useLayoutPreference(user?.employeeid)
+    const { company } = useApp()
     const [reports, setReports] = useState<ReportResponse[]>([])
     const [loading, setLoading] = useState(true)
     const [facilityFallback, setFacilityFallback] = useState<Partial<LaboratoryReportCompanyInfo> | null>(null)
@@ -154,6 +153,16 @@ export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [],
     const [pdfPreview, setPdfPreview] = useState<{ url: string; filename: string } | null>(null)
     const [internallySelectedServiceIds, setInternallySelectedServiceIds] = useState<number[]>([])
     const reportContainerRef = useRef<HTMLDivElement | null>(null)
+    const pdfIframeRef = useRef<HTMLIFrameElement | null>(null)
+
+    useEffect(() => {
+        if (!showPdfPreview) return
+        const prevOverflow = document.body.style.overflow
+        document.body.style.overflow = 'hidden'
+        return () => {
+            document.body.style.overflow = prevOverflow
+        }
+    }, [showPdfPreview])
 
     useEffect(() => {
         if (reports.length > 0) {
@@ -336,6 +345,7 @@ export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [],
                         address: first.Address || '',
                         street: first.Street || '',
                         phonenumber: first.Phone || '',
+                        alternativenumber: first.AlternativeNumber || '',
                         email: first.Email || '',
                         prNum: first.Email || '',
                         website: first.Website || '',
@@ -364,24 +374,243 @@ export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [],
         return <div className={styles.emptyState}>No report data available.</div>
     }
 
-    const allSelected = reports.length > 0 && internallySelectedServiceIds.length === reports.length
     const isMulti = reports.length > 1
     const baseSettings = reports[0]?.report?.resultsettings ?? reports[0]?.reportSettings
-    const appearanceReportFont = resolveFontFamily(appearance.reportFontFamily, true)
     const primarySettings: Partial<ReportSettings> | null | undefined = baseSettings
-        ? {
-            ...mergeReportSettings(baseSettings),
-            fontfamily:
-                !baseSettings.fontfamily || baseSettings.fontfamily === 'Lexend Deca, Helvetica, Arial, sans-serif'
-                    ? appearanceReportFont
-                    : baseSettings.fontfamily,
-        }
-        : baseSettings
+        ? mergeReportSettings(baseSettings)
+        : undefined
     const fallbackCompanyInfo: Partial<LaboratoryReportCompanyInfo> | null =
         facilityFallback || (company ? { name: company } : null)
 
+    if (showPdfPreview && pdfPreview) {
+        return (
+            <div
+                style={{
+                    position: 'fixed',
+                    inset: 0,
+                    zIndex: 9999,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    background: '#525659',
+                }}
+            >
+                <div
+                    style={{
+                        height: 52,
+                        flexShrink: 0,
+                        background: '#1f2937',
+                        borderBottom: '1px solid #374151',
+                        padding: '0 16px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 12,
+                    }}
+                >
+                    <button
+                        type="button"
+                        onClick={() => setShowPdfPreview(false)}
+                        style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 6,
+                            background: '#374151',
+                            color: '#ffffff',
+                            border: '1px solid #4b5563',
+                            borderRadius: 4,
+                            padding: '6px 14px',
+                            fontWeight: 600,
+                            fontSize: 13,
+                            cursor: 'pointer',
+                        }}
+                    >
+                        <ArrowLeft size={14} />
+                        <span>Back to Report</span>
+                    </button>
+                    <div
+                        style={{
+                            color: '#d1d5db',
+                            fontSize: 13,
+                            fontWeight: 500,
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                        }}
+                    >
+                        {pdfPreview.filename}
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                try {
+                                    pdfIframeRef.current?.contentWindow?.focus()
+                                    pdfIframeRef.current?.contentWindow?.print()
+                                } catch {
+                                    window.open(pdfPreview.url, '_blank', 'noopener,noreferrer')
+                                }
+                            }}
+                            style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 6,
+                                background: '#28a745',
+                                color: '#ffffff',
+                                border: 'none',
+                                borderRadius: 4,
+                                padding: '6px 14px',
+                                fontWeight: 600,
+                                fontSize: 13,
+                                cursor: 'pointer',
+                            }}
+                        >
+                            <Printer size={14} />
+                            <span>Print PDF</span>
+                        </button>
+                        <a
+                            href={pdfPreview.url}
+                            download={pdfPreview.filename}
+                            style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 6,
+                                background: '#4169e1',
+                                color: '#ffffff',
+                                border: 'none',
+                                borderRadius: 4,
+                                padding: '6px 14px',
+                                fontWeight: 600,
+                                fontSize: 13,
+                                textDecoration: 'none',
+                            }}
+                        >
+                            <Download size={14} />
+                            <span>Download PDF</span>
+                        </a>
+                    </div>
+                </div>
+                <div style={{ flex: 1, minHeight: 0, width: '100%', overflow: 'hidden' }}>
+                    <iframe
+                        ref={pdfIframeRef}
+                        src={`${pdfPreview.url}#toolbar=1&navpanes=0&scrollbar=1&view=FitH`}
+                        title="Laboratory Report PDF Preview"
+                        style={{
+                            width: '100%',
+                            height: '100%',
+                            border: 'none',
+                            display: 'block',
+                            background: '#525659',
+                        }}
+                        onLoad={event => {
+                            try {
+                                event.currentTarget.focus()
+                                event.currentTarget.contentWindow?.focus()
+                            } catch {
+                                // ignore cross-context focus errors
+                            }
+                        }}
+                    />
+                </div>
+            </div>
+        )
+    }
+
+    if (isMulti) {
+        return (
+            <div className={styles.multiLayout}>
+                <aside className={styles.multiSidebar}>
+                    <button
+                        type="button"
+                        onClick={() => router.back()}
+                        className={styles.sidebarBackButton}
+                    >
+                        <ArrowLeft size={14} />
+                        <span>Back</span>
+                    </button>
+                    <h4 className={styles.sidebarHeading}>Select Tests</h4>
+                    <div className={styles.sidebarTestList}>
+                        {reports.map(report => {
+                            const isSelected = internallySelectedServiceIds.includes(report.service.id)
+                            return (
+                                <label
+                                    key={report.service.id}
+                                    className={[
+                                        styles.sidebarTestItem,
+                                        isSelected ? styles.sidebarTestItemSelected : '',
+                                    ].filter(Boolean).join(' ')}
+                                >
+                                    <input
+                                        type="checkbox"
+                                        checked={isSelected}
+                                        onChange={() => toggleInternalSelect(report.service.id)}
+                                        style={{ cursor: 'pointer' }}
+                                    />
+                                    <span>{report.service.panelName || report.service.testId}</span>
+                                </label>
+                            )
+                        })}
+                    </div>
+                    <div className={styles.sidebarActions}>
+                        <button
+                            type="button"
+                            onClick={() => setInternallySelectedServiceIds(reports.map(report => report.service.id))}
+                            className={styles.sidebarSelectAllBtn}
+                        >
+                            Select All
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setInternallySelectedServiceIds([])}
+                            className={styles.sidebarDeselectAllBtn}
+                        >
+                            Deselect All
+                        </button>
+                        <button
+                            type="button"
+                            onClick={triggerPrint}
+                            disabled={validReports.length === 0}
+                            className={styles.sidebarPrintBtn}
+                        >
+                            Print
+                        </button>
+                        <button
+                            type="button"
+                            onClick={handleTogglePdfPreview}
+                            disabled={isExporting || validReports.length === 0}
+                            className={styles.sidebarPdfBtn}
+                        >
+                            {isExporting ? 'Generating PDF...' : 'PDF PRINTING'}
+                        </button>
+                        <div className={styles.shortcutCard}>
+                            <div className={styles.shortcutCardTitle}>Keyboard Shortcuts:</div>
+                            <div className="d-flex flex-column gap-1">
+                                <div><kbd>Ctrl+P</kbd> Print report</div>
+                                <div><kbd>Ctrl+S</kbd> Download PDF</div>
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+
+                <div className={styles.reportWrapper} ref={reportContainerRef}>
+                    {validReports.length === 0 ? (
+                        <div className={styles.emptyState}>Select at least one test from the sidebar to preview the combined report.</div>
+                    ) : (
+                        <CombinedLaboratoryReport
+                            reports={validReports.map(r => ({
+                                ...(r.report as LaboratoryReportData),
+                                logourl: r.report?.logourl || facilityLogoFallback || undefined,
+                            }))}
+                            settings={primarySettings}
+                            fallbackCompanyInfo={fallbackCompanyInfo}
+                        />
+                    )}
+                </div>
+            </div>
+        )
+    }
+
     return (
-        <div>
+        <div style={{ background: '#ffffff', minHeight: '100vh' }}>
             <div className={styles.toolbar}>
                 <Button variant="outline-secondary" size="sm" onClick={() => router.back()} className="me-auto">
                     <ArrowLeft size={14} className="me-1" />
@@ -401,96 +630,20 @@ export function FormalLabReport({ serviceId, billingId, selectedServiceIds = [],
                 </Button>
             </div>
 
-            {showPdfPreview && pdfPreview ? (
-                <div className={styles.pdfPreviewFrame}>
-                    <iframe
-                        src={`${pdfPreview.url}#toolbar=1&navpanes=1&scrollbar=1`}
-                        title="Laboratory Report PDF Preview"
-                        style={{ width: '100%', height: '100%', border: 'none' }}
+            <div className={styles.reportWrapper} ref={reportContainerRef}>
+                {validReports.length === 0 ? (
+                    <div className={styles.emptyState}>No report data available.</div>
+                ) : (
+                    <LaboratoryReport
+                        data={{
+                            ...(validReports[0].report as LaboratoryReportData),
+                            logourl: validReports[0].report?.logourl || facilityLogoFallback || undefined,
+                        }}
+                        settings={primarySettings ?? validReports[0].report?.resultsettings ?? validReports[0].reportSettings}
+                        fallbackCompanyInfo={fallbackCompanyInfo}
                     />
-                </div>
-            ) : isMulti ? (
-                <div className={styles.multiLayout}>
-                    <aside className={styles.multiSidebar}>
-                        <div className="d-flex justify-content-between align-items-center mb-2">
-                            <h6 className="mb-0 fw-bold text-uppercase" style={{ fontSize: '0.8rem', letterSpacing: 1 }}>
-                                Select Tests ({internallySelectedServiceIds.length}/{reports.length})
-                            </h6>
-                        </div>
-                        <div className="d-flex flex-column gap-2 mb-3">
-                            {reports.map(report => {
-                                const isSelected = internallySelectedServiceIds.includes(report.service.id)
-                                return (
-                                    <label
-                                        key={report.service.id}
-                                        className={`d-flex align-items-center gap-2 px-2 py-2 rounded border ${isSelected ? 'border-primary bg-primary bg-opacity-10 fw-semibold' : 'border-secondary-subtle'}`}
-                                        style={{ cursor: 'pointer', fontSize: '0.85rem' }}
-                                    >
-                                        <input
-                                            type="checkbox"
-                                            checked={isSelected}
-                                            onChange={() => toggleInternalSelect(report.service.id)}
-                                            className="form-check-input mt-0"
-                                            style={{ cursor: 'pointer' }}
-                                        />
-                                        <span>{report.service.panelName || report.service.testId}</span>
-                                    </label>
-                                )
-                            })}
-                        </div>
-                        <div className="d-grid gap-2">
-                            <Button variant="outline-primary" size="sm" onClick={toggleSelectAll}>
-                                {allSelected ? 'Deselect All' : 'Select All'}
-                            </Button>
-                            <Button variant="success" size="sm" onClick={triggerPrint} disabled={validReports.length === 0}>
-                                <Printer size={14} className="me-1" />
-                                Print Combined
-                            </Button>
-                            <Button variant="primary" size="sm" onClick={handleDownloadPdf} disabled={isExporting || validReports.length === 0}>
-                                <Download size={14} className="me-1" />
-                                {isExporting ? 'Preparing PDF...' : 'Download PDF'}
-                            </Button>
-                        </div>
-                        <div className={styles.shortcutCard}>
-                            <div className={styles.shortcutCardTitle}>Keyboard Shortcuts</div>
-                            <div className="d-flex flex-column gap-1">
-                                <div><kbd>Ctrl+P</kbd> Print report</div>
-                                <div><kbd>Ctrl+S</kbd> Download PDF</div>
-                            </div>
-                        </div>
-                    </aside>
-
-                    <div className={styles.reportWrapper} ref={reportContainerRef}>
-                        {validReports.length === 0 ? (
-                            <div className={styles.emptyState}>Select at least one test from the sidebar to preview the combined report.</div>
-                        ) : (
-                            <CombinedLaboratoryReport
-                                reports={validReports.map(r => ({
-                                    ...(r.report as LaboratoryReportData),
-                                    logourl: r.report?.logourl || facilityLogoFallback || undefined,
-                                }))}
-                                settings={primarySettings}
-                                fallbackCompanyInfo={fallbackCompanyInfo}
-                            />
-                        )}
-                    </div>
-                </div>
-            ) : (
-                <div className={styles.reportWrapper} ref={reportContainerRef}>
-                    {validReports.length === 0 ? (
-                        <div className={styles.emptyState}>No report data available.</div>
-                    ) : (
-                        <LaboratoryReport
-                            data={{
-                                ...(validReports[0].report as LaboratoryReportData),
-                                logourl: validReports[0].report?.logourl || facilityLogoFallback || undefined,
-                            }}
-                            settings={primarySettings ?? validReports[0].report?.resultsettings ?? validReports[0].reportSettings}
-                            fallbackCompanyInfo={fallbackCompanyInfo}
-                        />
-                    )}
-                </div>
-            )}
+                )}
+            </div>
         </div>
     )
 }
